@@ -1,0 +1,15 @@
+{
+  "name": "saath",
+  "version": "1.0.0",
+  "description": "Saath — carpooling marketplace for Hyderabad commuters",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test test/",
+    "build:demo": "node scripts/build-demo.js"
+  },
+  "engines": { "node": ">=22.13" },
+  "license": "UNLICENSED",
+  "dependencies": { "express": "^4.21.2" }
+}

@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saath — Hyderabad carpool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: calm, confident consumer mobility — a shipped app, not a mock.
+IDEA: a city transit plate — Hyderabad drawn as a route map, every shared ride a vermilion line.
+PICTURE: the live map of localities, ORR ring, Hussain Sagar and Musi; your route drawn bold.
+COLOUR and TYPE: white / near-black, one vermilion mass; Sofia Sans Condensed 800 + Instrument Sans.
+LAYOUT: app panel left, map fills the rest; on phones the map sits on top and the panel scrolls below.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#15110e,#f5efea);--mut:light-dark(#6d635c,#a99d94);
+--line:light-dark(#ece5df,#2b221d);--card:light-dark(#f8f4f1,#1b1411);--card2:light-dark(#ffffff,#221a16);
+--acc:light-dark(#ff4a1c,#ff6436);--acc2:light-dark(#ffe6dd,#3a1a10);--accInk:#fff;
+--land:light-dark(#f4eee8,#1a120f);--land2:light-dark(#ebe3db,#241a15);--water:light-dark(#cfe2e8,#16262b);
+--ok:light-dark(#17804a,#53c487);--okBg:light-dark(#e3f4ea,#12291c);--warn:light-dark(#a35b00,#f0a640);--warnBg:light-dark(#fdf0dc,#2e210d);
+--shadow:0 1px 2px rgb(0 0 0/.06),0 8px 24px rgb(0 0 0/.08);--r:16px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,.disp{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.2vw,44px)}h2{font-size:26px}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:minmax(360px,440px) minmax(0,1fr);height:100dvh}
+.panel{display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--bg);height:100dvh;order:0}
+.view{flex:1;overflow-y:auto;padding:24px 22px 32px;scroll-behavior:smooth}
+.map{position:relative;background:var(--land);overflow:hidden;order:1}
+.map>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.brand{position:absolute;top:18px;left:20px;display:flex;align-items:center;gap:10px;font:800 28px "Sofia Sans Condensed",sans-serif;pointer-events:none}
+.brand i{width:30px;height:30px;border-radius:9px;background:var(--acc);display:grid;place-items:center}
+.livebox{position:absolute;left:20px;bottom:20px;width:min(340px,calc(100% - 40px));background:var(--card2);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 18px}
+.livebox h3{margin:0 0 2px;font-size:15px}.livebox .sub{font-size:13px;color:var(--mut);margin-bottom:10px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) 92px 44px;gap:10px;align-items:center;font-size:13px;padding:4px 0}
+.mbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.mbar b{display:block;height:100%;background:var(--acc)}
+.mrow .x{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.stats{position:absolute;top:18px;right:20px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pill{background:var(--card2);box-shadow:var(--shadow);border-radius:999px;padding:7px 14px;font-size:13px;white-space:nowrap}.pill b{font-variant-numeric:tabular-nums}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--bg);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;padding:8px 0;min-height:52px;border-radius:12px;color:var(--mut);cursor:pointer}
+.tabs button svg{width:22px;height:22px}
+.tabs button[aria-current=page]{color:var(--acc);font-weight:600}
+.tabs button:hover{background:var(--card)}
+.vh{margin-bottom:18px}.vh p{color:var(--mut);margin-top:8px}
+.card{background:var(--card);border-radius:var(--r);padding:16px}
+.form{display:grid;gap:12px}
+label{display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--mut)}
+input,select,textarea{width:100%;font-size:16px;font-weight:500;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-height:46px}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.rf{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:end}
+.rf .stack2{display:grid;gap:10px}
+.swap{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);cursor:pointer;display:grid;place-items:center;margin-bottom:28px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;min-height:36px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:13px 18px;font-weight:600;font-size:16px;min-height:50px;cursor:pointer;background:var(--card);color:var(--ink);text-decoration:none}
+.btn.primary{background:var(--acc);color:var(--accInk)}.btn.primary:hover{filter:brightness(1.05)}
+.btn.dark{background:var(--ink);color:var(--bg)}
+.btn.ghost{background:none;border:1px solid var(--line)}
+.btn.sm{min-height:40px;padding:8px 14px;font-size:14px;border-radius:12px}
+.btn.block{width:100%}.btn:disabled{opacity:.5;cursor:not-allowed}
+.back{border:0;background:none;color:var(--mut);font-weight:600;padding:6px 0;cursor:pointer;margin-bottom:6px;min-height:44px}
+.mkt{display:flex;gap:10px;align-items:center;margin:20px 0 10px;font-size:14px;color:var(--mut)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--acc);flex:none}
+.ride{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card2);border-radius:var(--r);padding:14px;cursor:pointer;margin-bottom:10px;transition:border-color .15s,transform .15s}
+.ride:hover{border-color:var(--acc)}.ride.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.t{font:800 24px/1 "Sofia Sans Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.t small{display:block;font:500 12px "Instrument Sans";color:var(--mut);margin-top:4px}
+.who{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.av{width:30px;height:30px;border-radius:50%;background:var(--acc2);color:var(--acc);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.av.lg{width:56px;height:56px;font-size:20px}
+.mut{color:var(--mut)}.sm{font-size:13px}
+.path{font-size:13px;color:var(--mut);margin:3px 0 6px}
+.tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:600;border-radius:6px;padding:2px 7px;background:var(--card);white-space:nowrap}
+.tag.high{background:var(--acc2);color:var(--acc)}.tag.low{background:var(--okBg);color:var(--ok)}
+.tag.ok{background:var(--okBg);color:var(--ok)}.tag.warn{background:var(--warnBg);color:var(--warn)}
+.price{text-align:right;white-space:nowrap}.price b{font:800 24px/1 "Sofia Sans Condensed",sans-serif}.price span{display:block;font-size:12px;color:var(--mut);margin-top:4px}
+.empty{text-align:center;padding:30px 12px;color:var(--mut)}
+.tl{position:relative;padding-left:26px;margin:14px 0}
+.tl::before{content:"";position:absolute;left:7px;top:10px;bottom:10px;width:2px;background:var(--acc)}
+.tl div{position:relative;padding:6px 0}
+.tl div::before{content:"";position:absolute;left:-24px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:3px solid var(--acc)}
+.tl div.mid::before{width:8px;height:8px;left:-22px;top:14px;border-width:2px;border-color:var(--mut)}
+.tl b{font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:15px}
+.kv .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kv .tot{font-weight:700;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+.stepper{display:flex;align-items:center;gap:6px}.stepper button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-size:20px;cursor:pointer}
+.stepper output{min-width:28px;text-align:center;font-weight:700;font-size:18px}
+.sp{height:16px}.sp2{height:8px}
+.between{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:12px;padding:4px;margin-bottom:16px}
+.seg button{border:0;background:none;border-radius:9px;padding:9px;font-weight:600;cursor:pointer;min-height:40px;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card2);color:var(--ink);box-shadow:var(--shadow)}
+.status{font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.code{font:800 44px/1 "Sofia Sans Condensed",sans-serif;letter-spacing:.18em;font-variant-numeric:tabular-nums}
+.big{font:800 52px/1 "Sofia Sans Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.list{display:grid;gap:10px}
+.li{border:1px solid var(--line);border-radius:var(--r);padding:14px;background:var(--card2)}
+.ent{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.ent .r{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos{color:var(--ok)}
+.pax{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.otpin{display:flex;gap:6px}.otpin input{width:90px;text-align:center;letter-spacing:.2em;min-height:40px;padding:6px}
+.stars{display:flex;gap:4px}.stars button{border:0;background:none;font-size:26px;cursor:pointer;color:var(--line);min-width:36px;min-height:40px}
+.stars button.on{color:var(--acc)}
+.impact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.impact div{background:var(--card);border-radius:14px;padding:12px}
+.impact b{display:block;font:800 26px/1 "Sofia Sans Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.impact span{font-size:12px;color:var(--mut)}
+.toggle{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);font-weight:500}.toggle input{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
+.quote{border:1px dashed var(--acc);border-radius:var(--r);padding:14px;background:var(--acc2)}
+input[type=range]{padding:0;min-height:30px;accent-color:var(--acc);background:none;border:0}
+.radios{display:grid;gap:8px}
+.radio{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;color:var(--ink);font-weight:500;font-size:15px;background:var(--card2)}
+.radio input{width:20px;height:20px;min-height:0;accent-color:var(--acc);margin-top:1px;flex:none}
+.radio:has(input:checked){border-color:var(--acc)}
+/* sheet */
+.sheetbg{position:fixed;inset:0;background:rgb(10 6 4/.45);display:grid;place-items:end center;z-index:20;animation:fade .2s}
+.sheet{width:min(480px,100%);max-height:92dvh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:22px 22px calc(22px + env(safe-area-inset-bottom));animation:up .25s cubic-bezier(.2,.8,.2,1)}
+@media(min-width:700px){.sheetbg{place-items:center}.sheet{border-radius:22px}}
+.upi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.upi button{border:1px solid var(--line);border-radius:12px;background:var(--card2);padding:10px 4px;font-size:13px;font-weight:600;cursor:pointer;min-height:52px}
+.upi button[aria-pressed=true]{border-color:var(--acc);background:var(--acc2)}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc);animation:rot .8s linear infinite;margin:20px auto}
+.tick{width:64px;height:64px;border-radius:50%;background:var(--okBg);color:var(--ok);display:grid;place-items:center;margin:4px 0 14px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:30;display:grid;gap:8px;width:min(420px,calc(100% - 32px));pointer-events:none}
+.toast{background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-size:14px;box-shadow:var(--shadow);animation:up .2s}
+.toast.err{background:#b3261e;color:#fff}
+@media(min-width:821px){#toast{left:220px;width:396px;bottom:96px}}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.demo{border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:18px}
+.login{display:grid;gap:18px;padding-top:8vh}
+.login .mark{width:56px;height:56px;border-radius:16px;background:var(--acc);display:grid;place-items:center}
+.ph{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px}
+.ph span{display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;font-weight:600;background:var(--card)}
+.route-anim{stroke-dasharray:10 8;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-18}}
+@keyframes up{from{transform:translateY(24px);opacity:0}}@keyframes fade{from{opacity:0}}@keyframes rot{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:1100px){.livebox{display:none}}
+@media(max-width:820px){
+ .app{grid-template-columns:minmax(0,1fr);grid-template-rows:34dvh minmax(0,1fr);height:100dvh}
+ .map{order:0}.panel{order:1;height:auto;min-height:0;border-right:0;border-radius:22px 22px 0 0;margin-top:-22px;position:relative;z-index:2;box-shadow:0 -6px 24px rgb(0 0 0/.08)}
+ .view{padding:20px 18px 24px}.stats{display:none}.brand{font-size:24px}
+ h1{font-size:32px}
+}
+@media(max-width:400px){.ride{grid-template-columns:54px minmax(0,1fr) auto;padding:12px;gap:10px}.t{font-size:21px}.price b{font-size:21px}.upi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="map" id="map" aria-label="Map of Hyderabad showing shared rides">
+    <svg id="mapsvg" role="img" aria-label="Hyderabad localities and ride routes"></svg>
+    <div class="brand"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M4 17c3-7 13-3 16-10"/><circle cx="4" cy="17" r="2" fill="#fff"/><circle cx="20" cy="7" r="2" fill="#fff"/></svg></i>Saath</div>
+    <div class="stats" id="stats"></div>
+    <div class="livebox" id="livebox" hidden></div>
+  </section>
+  <section class="panel">
+    <main class="view" id="view" aria-live="polite"></main>
+    <nav class="tabs" id="tabs" hidden aria-label="Main">
+      <button data-act="go" data-v="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>Find</button>
+      <button data-act="go" data-v="offer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3zM7 19v2M17 19v2"/></svg>Offer</button>
+      <button data-act="go" data-v="trips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Trips</button>
+      <button data-act="go" data-v="wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 9h18"/></svg>Wallet</button>
+      <button data-act="go" data-v="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profile</button>
+    </nav>
+  </section>
+</div>
+<div id="sheetroot"></div>
+<div id="toast" role="status"></div>
+<!--DEMO-BACKEND-->
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rs = p => '₹' + (Math.round(p) / 100).toLocaleString('en-IN', { maximumFractionDigits: (p % 100) ? 2 : 0 });
+const pad = n => String(n).padStart(2, '0');
+const DEMO = !!window.SaathDemoBackend;
+const S = { token: null, me: null, locs: [], by: {}, zones: {}, view: 'find', find: { from: 'KPY', to: 'HTC', after: null, seats: 1, quick: 'now' }, results: null, sel: null, ride: null, rideSeats: 1, tripsTab: 'rider', trips: [], drives: [], wallet: null, offer: { origin: 'KPY', dest: 'HTC', via: [], when: null, seats: 3, mode: 'market', fixed: null, women: false, notes: '', vehicleId: null }, quote: null, focus: null, market: null, config: { provider: 'mock' }, demoCodes: {} };
+
+// ---------- API ----------
+async function api(method, path, body) {
+  if (DEMO) {
+    try { return await SaathDemoBackend.request(method, path, body, S.token); }
+    catch (e) { if (e.status === 401) signOut(); throw { status: e.status || 500, message: e.message || 'Something went wrong' }; }
+  }
+  const res = await fetch('/api' + path, { method, headers: { 'Content-Type': 'application/json', ...(S.token ? { Authorization: 'Bearer ' + S.token } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) { if (res.status === 401 && S.token) signOut(); throw { status: res.status, message: j.error?.message || 'Network error' }; }
+  return j;
+}
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+
+function toast(msg, err) {
+  const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg;
+  $('#toast').appendChild(t); setTimeout(() => t.remove(), err ? 5000 : 3500);
+}
+const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message || String(e), true); } };
+
+// ---------- formatting ----------
+const name = c => S.by[c]?.name || c;
+const initials = n => String(n || '?').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const hm = ts => { const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+function dayLabel(ts) {
+  const d = new Date(ts), n = new Date(); const diff = Math.round((new Date(d.toDateString()) - new Date(n.toDateString())) / 864e5);
+  return diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+const localInput = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const LEVEL = { high: ['High demand', 'high'], low: ['Low demand', 'low'], balanced: ['Balanced', ''] };
+const STATUS = { pending_payment: ['Awaiting payment', 'warn'], confirmed: ['Confirmed', 'ok'], boarded: ['On board', 'ok'], completed: ['Completed', ''], cancelled: ['Cancelled', ''], no_show: ['No-show', 'warn'], scheduled: ['Scheduled', 'ok'], ongoing: ['In progress', 'high'], expired: ['Expired', ''] };
+const st = s => `<span class="status tag ${(STATUS[s] || [])[1] || ''}">${esc((STATUS[s] || [s])[0])}</span>`;
+const fuelTag = f => ({ ev: 'Electric', cng: 'CNG', diesel: 'Diesel', petrol: 'Petrol' }[f] || f);
+const stars = r => r ? `★ ${r}` : 'New';
+
+function locOptions(sel, { blank } = {}) {
+  const groups = {};
+  for (const l of S.locs) (groups[l.zone] ||= []).push(l);
+  return (blank ? `<option value="">${esc(blank)}</option>` : '') + Object.entries(groups).map(([z, ls]) => `<optgroup label="${esc(S.zones[z])}">${ls.map(l => `<option value="${esc(l.code)}"${l.code === sel ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</optgroup>`).join('');
+}
+
+// ---------- map ----------
+const ORR = { lat: 17.395, lng: 78.468, rlat: 0.158, rlng: 0.152 };
+const MUSI = [[17.392, 78.33], [17.386, 78.39], [17.382, 78.43], [17.372, 78.468], [17.377, 78.498], [17.369, 78.53], [17.36, 78.58], [17.35, 78.62]];
+const SAGAR = [[17.437, 78.470], [17.432, 78.481], [17.421, 78.482], [17.412, 78.476], [17.418, 78.466], [17.429, 78.465]];
+function drawMap() {
+  const svg = $('#mapsvg'); if (!svg || !S.locs.length) return;
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
+  const narrow = W < 520;
+  let b = { lat0: 17.225, lat1: 17.575, lng0: 78.30, lng1: 78.63 };
+  const F0 = S.focus;
+  if (narrow && F0 && F0.codes.length) { // phones: zoom to the route
+    const ls = F0.codes.map(c => S.by[c]).filter(Boolean), la = ls.map(l => l.lat), ln = ls.map(l => l.lng);
+    const cy0 = (Math.min(...la) + Math.max(...la)) / 2, cx0 = (Math.min(...ln) + Math.max(...ln)) / 2;
+    const hy = Math.max(0.05, (Math.max(...la) - Math.min(...la)) / 2 + 0.025), hx = Math.max(0.06, (Math.max(...ln) - Math.min(...ln)) / 2 + 0.03);
+    b = { lat0: cy0 - hy, lat1: cy0 + hy, lng0: cx0 - hx, lng1: cx0 + hx };
+  }
+  const kx = Math.cos(17.4 * Math.PI / 180);
+  const spanX = (b.lng1 - b.lng0) * kx, spanY = b.lat1 - b.lat0;
+  const padT = narrow ? 40 : 70, padB = narrow ? 34 : 40, padL = W > 1100 ? 40 : 20;
+  const sc = Math.min((W - padL - 20) / spanX, (H - padT - padB) / spanY);
+  const ox = padL + (W - padL - 20 - spanX * sc) / 2, oy = padT + (H - padT - padB - spanY * sc) / 2;
+  const P = (lat, lng) => [ox + (lng - b.lng0) * kx * sc, oy + (b.lat1 - lat) * sc];
+  const pt = c => P(S.by[c].lat, S.by[c].lng);
+  const line = pts => pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+  const smooth = pts => { if (pts.length < 3) return line(pts); let d = 'M' + pts[0].join(' '); for (let i = 1; i < pts.length - 1; i++) { const m = [(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2]; d += ` Q${pts[i].join(' ')} ${m.join(' ')}`; } return d + ' L' + pts[pts.length - 1].join(' '); };
+  const [cx, cy] = P(ORR.lat, ORR.lng), rx = ORR.rlng * kx * sc, ry = ORR.rlat * sc;
+  // faint road web: link each locality to its nearest neighbours
+  const roads = new Set();
+  for (const a of S.locs) S.locs.filter(x => x !== a).map(x => [x, (x.lat - a.lat) ** 2 + ((x.lng - a.lng) * kx) ** 2]).sort((p, q) => p[1] - q[1]).slice(0, 3).forEach(([x]) => roads.add([a.code, x.code].sort().join('|')));
+  const F = S.focus;
+  const focusSet = new Set(F ? F.codes : []);
+  const rides = (S.results?.results || []).slice(0, 14);
+  let h = `<defs><radialGradient id="glow"><stop offset="0" stop-color="var(--acc)" stop-opacity=".18"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></radialGradient></defs>`;
+  h += `<rect width="${W}" height="${H}" fill="var(--land)"/>`;
+  h += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="var(--land2)" opacity=".7"/>`;
+  h += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="var(--mut)" stroke-opacity=".35" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>`;
+  if (!narrow) h += `<text x="${cx + rx * 0.72}" y="${cy - ry * 0.74}" font-size="12" fill="var(--mut)" font-weight="600">Outer Ring Road</text>`;
+  h += `<path d="${smooth(MUSI.map(p => P(...p)))}" fill="none" stroke="var(--water)" stroke-width="${narrow ? 4 : 6}" stroke-linecap="round"/>`;
+  h += `<path d="${smooth([...SAGAR, SAGAR[0]].map(p => P(...p)))}Z" fill="var(--water)"/>`;
+  if (!narrow) { const [sx, sy] = P(17.424, 78.474); h += `<text x="${sx}" y="${sy + 4}" font-size="11" text-anchor="middle" fill="var(--mut)">Hussain Sagar</text>`; }
+  for (const r of roads) { const [a, c] = r.split('|'); h += `<path d="${line([pt(a), pt(c)])}" stroke="var(--mut)" stroke-opacity=".16" stroke-width="1.5"/>`; }
+  for (const r of rides) {
+    if (F && r.id === F.rideId) continue;
+    h += `<path d="${smooth([r.origin, ...r.via, r.dest].map(pt))}" fill="none" stroke="var(--acc)" stroke-opacity="${F ? .18 : .4}" stroke-width="3" stroke-linecap="round"/>`;
+  }
+  if (F) {
+    const pts = F.codes.map(pt);
+    h += `<path d="${smooth(pts)}" fill="none" stroke="var(--bg)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`;
+    h += `<path d="${smooth(pts)}" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (F.from && F.to) {
+      h += `<path d="${line([pt(F.from), pt(F.to)])}" fill="none" stroke="var(--ink)" stroke-width="2.5" class="route-anim" opacity=".8"/>`;
+    }
+  }
+  const show = new Set(['KPY', 'HTC', 'GCB', 'SC', 'AMP', 'UPL', 'LBN', 'CHM', 'RGI', 'MYP', 'KMP', 'BJH', 'FND', 'DSN', 'MDP', 'ALW', 'MHP']);
+  for (const l of S.locs) {
+    const [x, y] = P(l.lat, l.lng);
+    const on = focusSet.has(l.code), end = F && (l.code === F.from || l.code === F.to || (!F.from && (l.code === F.codes[0] || l.code === F.codes[F.codes.length - 1])));
+    if (end) h += `<circle cx="${x}" cy="${y}" r="26" fill="url(#glow)"/>`;
+    h += `<g class="loc" data-code="${esc(l.code)}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="14" fill="transparent"/>`;
+    h += `<circle cx="${x}" cy="${y}" r="${end ? 7 : on ? 5 : 3.5}" fill="${end ? 'var(--acc)' : on ? 'var(--bg)' : 'var(--mut)'}" stroke="${end || on ? 'var(--acc)' : 'none'}" stroke-width="${end ? 3 : 2.5}" fill-opacity="${end || on ? 1 : .55}"/>`;
+    if ((!narrow && (show.has(l.code) || on)) || (narrow && (end || on))) {
+      const right = x < W - 120 && !['GCB', 'LGP', 'KKP'].includes(l.code);
+      h += `<text x="${x + (right ? 10 : -10)}" y="${y + 4}" font-size="${end ? 14 : 12}" font-weight="${end || on ? 700 : 500}" text-anchor="${right ? 'start' : 'end'}" fill="var(--ink)" fill-opacity="${end || on ? 1 : .7}" paint-order="stroke" stroke="var(--land)" stroke-width="4" stroke-linejoin="round">${esc(l.name)}</text>`;
+    }
+    h += `</g>`;
+  }
+  svg.innerHTML = h;
+}
+const mapRO = new ResizeObserver(() => drawMap()); mapRO.observe($('#map'));
+$('#mapsvg').addEventListener('click', e => {
+  const g = e.target.closest('.loc'); if (!g || S.view !== 'find' || !S.token) return;
+  const c = g.dataset.code, f = S.find;
+  if (S.pickNext === 'to') { f.to = c; S.pickNext = 'from'; } else { f.from = c; S.pickNext = 'to'; }
+  if (f.from === f.to) f.to = '';
+  S.focus = f.from && f.to ? { codes: [f.from, f.to], from: f.from, to: f.to } : { codes: [f.from || f.to] };
+  toast(`${S.pickNext === 'to' ? 'From' : 'To'}: ${name(c)}`); render();
+});
+
+async function loadMarket() {
+  try {
+    S.market = await api('GET', '/market');
+    const t = S.market.totals;
+    $('#stats').innerHTML = `<span class="pill"><b>${t.liveRides}</b> rides open</span><span class="pill"><b>${t.seatsShared}</b> seats shared</span>`;
+    const top = S.market.corridors.slice(0, 5);
+    const SHORT = { WIT: 'IT corridor', NW: 'Kukatpally', CEN: 'Central', SEC: 'Secunderabad', EAST: 'East', OLD: 'Old City', SOUTH: 'Airport' };
+    const lbl = c => c.split('>').map(z => SHORT[z] || z).join(' → ');
+    $('#livebox').hidden = !top.length;
+    $('#livebox').innerHTML = `<h3>Live market, next hour</h3><p class="sub">Price multiplier by corridor — demand vs open seats</p>` + top.map(c => `<div class="mrow"><span>${esc(lbl(c.corridor))}</span><span class="mbar"><b style="width:${Math.round((c.multiplier - 0.8) / 0.8 * 100)}%"></b></span><span class="x">×${c.multiplier.toFixed(2)}</span></div>`).join('');
+  } catch { /* non-critical */ }
+}
+
+// ---------- views ----------
+const V = {};
+V.login = () => `
+  <div class="login">
+    <div class="mark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M4 17c3-7 13-3 16-10"/><circle cx="4" cy="17" r="2" fill="#fff"/><circle cx="20" cy="7" r="2" fill="#fff"/></svg></div>
+    <div><h1>One car, more people, fewer jams.</h1><p class="mut" style="margin-top:10px">Share seats with Hyderabad commuters already driving your way. Pay securely by UPI or card; drivers are paid when the trip ends.</p></div>
+    ${S.otpPhone ? `
+    <form class="form" data-form="verify">
+      <label>Enter the 6-digit code sent to +91 ${esc(S.otpPhone)}<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" required autofocus value="${esc(S.demoCodes[S.otpPhone] || '')}"></label>
+      <button class="btn primary block">Verify and continue</button>
+      <button type="button" class="back" data-act="otpback">Change number</button>
+    </form>` : `
+    <form class="form" data-form="otp">
+      <label>Your name<input name="name" autocomplete="name" placeholder="As shown to co-travellers" value="${esc(S.pendingName || (DEMO ? 'Charan' : ''))}"></label>
+      <label>Mobile number<div class="ph"><span>+91</span><input name="phone" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="98xxxxxxxx" required value="${DEMO ? '9876543210' : ''}"></div></label>
+      <button class="btn primary block">Get OTP</button>
+      <p class="note">By continuing you agree to Saath's community rules: verified profiles, cost-sharing fares and no commercial trips.</p>
+    </form>`}
+  </div>`;
+
+V.find = () => {
+  const f = S.find, me = S.me;
+  const quick = [['now', 'Now'], ['h1', 'In 1 hour'], ['t9', 'Tomorrow 09:00'], ['t18', 'Tomorrow 18:00']];
+  const res = S.results;
+  return `
+  <header class="vh"><h1>Where are you headed, ${esc((me.name || '').split(' ')[0])}?</h1><p>Seats in cars already going your way. Fares follow live demand, capped at the trip's running cost.</p></header>
+  <form class="card form" data-form="search">
+    <div class="rf"><div class="stack2">
+      <label>From<select name="from">${locOptions(f.from, { blank: 'Choose pickup' })}</select></label>
+      <label>To<select name="to">${locOptions(f.to, { blank: 'Choose destination' })}</select></label>
+    </div><button type="button" class="swap" data-act="swap" aria-label="Swap pickup and destination"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button></div>
+    <div class="chips">${quick.map(([k, l]) => `<button type="button" class="chip" data-act="quick" data-k="${k}" aria-pressed="${f.quick === k}">${l}</button>`).join('')}</div>
+    <div class="row2"><label>Leaving after<input type="datetime-local" name="after" value="${esc(localInput(f.after || Date.now()))}"></label><label>Seats<select name="seats">${[1, 2, 3, 4].map(n => `<option${n === f.seats ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <button class="btn primary block">Find rides</button>
+    <p class="sm mut">Tip: tap localities on the map to set pickup, then destination.</p>
+  </form>
+  ${res ? `
+    <div class="mkt"><span class="dot"></span><span><b style="color:var(--ink)">${res.results.length} ride${res.results.length === 1 ? '' : 's'}</b> · ${res.market.supplySeats} open seats · ${esc(LEVEL[res.market.level][0].toLowerCase())} on this route</span></div>
+    ${res.results.length ? res.results.map(rideCard).join('') : `<div class="empty"><p><b style="color:var(--ink)">No cars on this route in the next 3 hours.</b></p><p class="sm" style="margin-top:6px">Try a later time, a nearby pickup, or offer the ride yourself — others are searching too.</p><div class="sp"></div><button class="btn ghost sm" data-act="go" data-v="offer">Offer this ride</button></div>`}
+  ` : impact()}`;
+};
+function impact() {
+  const m = S.me;
+  return `<div class="sp"></div><h2>Your impact</h2><div class="impact"><div><b>${m.trips}</b><span>shared trips</span></div><div><b>${Math.round(m.kmShared)}</b><span>km shared</span></div><div><b>${(m.co2SavedG / 1000).toFixed(1)}</b><span>kg CO₂ avoided</span></div></div>`;
+}
+function rideCard(r) {
+  const q = r.quote, lv = LEVEL[q.level];
+  return `<button class="ride${S.sel === r.id ? ' sel' : ''}" data-act="open" data-id="${esc(r.id)}">
+    <div class="t">${hm(r.pickupAt)}<small>${esc(dayLabel(r.pickupAt))}</small></div>
+    <div><div class="who"><span class="av">${esc(initials(r.driver.name))}</span><span>${esc(r.driver.name)}</span><span class="mut sm">${esc(stars(r.driver.rating))}</span></div>
+      <div class="path">${esc(name(r.origin))} → ${esc(name(r.dest))} · ${esc(r.vehicle.model)}</div>
+      <div class="tags"><span class="tag">${r.seatsLeft} seat${r.seatsLeft > 1 ? 's' : ''} left</span>${lv[1] ? `<span class="tag ${lv[1]}">${lv[0]}</span>` : ''}${r.vehicle.fuel === 'ev' ? '<span class="tag ok">Electric</span>' : ''}${r.womenOnly ? '<span class="tag high">Women only</span>' : ''}${r.match.pickupDetourKm > 0.3 ? `<span class="tag">${r.match.pickupDetourKm} km to pickup</span>` : ''}</div></div>
+    <div class="price"><b>${rs(q.fare)}</b><span>per seat</span></div></button>`;
+}
+
+V.ride = () => {
+  const r = S.ride, q = r.quote, m = r.match, n = S.rideSeats;
+  const adj = q.fare - q.base;
+  return `<button class="back" data-act="go" data-v="find">← Back to results</button>
+  <div class="between"><div><p class="mut sm">${esc(dayLabel(r.pickupAt))} · pickup at</p><div class="big">${hm(r.pickupAt)}</div></div><div class="price"><b style="font-size:34px">${rs(q.fare)}</b><span>per seat</span></div></div>
+  <div class="tl">
+    <div><b>${hm(r.departAt)}</b> &nbsp;Driver leaves ${esc(name(r.origin))}</div>
+    <div class="mid" style="color:var(--ink)"><b>${hm(r.pickupAt)}</b> &nbsp;<b>You board at ${esc(name(S.find.from))}</b>${m.pickupDetourKm > 0.3 ? ` <span class="mut sm">(${m.pickupDetourKm} km from route)</span>` : ''}</div>
+    <div class="mid" style="color:var(--ink)"><b>${hm(r.pickupAt + m.segmentKm / 24 * 36e5)}</b> &nbsp;<b>Drop at ${esc(name(S.find.to))}</b></div>
+    <div><b>${hm(r.departAt + r.distanceKm / 24 * 36e5)}</b> &nbsp;Arrives ${esc(name(r.dest))}</div>
+  </div>
+  <div class="card"><div class="who"><span class="av lg">${esc(initials(r.driver.name))}</span><div><div style="font-size:17px">${esc(r.driver.name)}${r.driver.verified ? ' <span class="tag ok">ID verified</span>' : ''}</div><div class="mut sm" style="font-weight:500">${esc(stars(r.driver.rating))} · ${r.driver.ratingCount} ratings · ${r.driver.trips} trips</div></div></div>
+    <div class="sp2"></div><p class="sm">${esc(r.vehicle.model)} · ${esc(r.vehicle.color)} · ${esc(fuelTag(r.vehicle.fuel))} · plate shared after booking</p>
+    ${r.notes ? `<p class="sm mut" style="margin-top:6px">“${esc(r.notes)}”</p>` : ''}</div>
+  <div class="sp"></div>
+  <h2 style="font-size:20px;margin-bottom:10px">Fare for ${m.segmentKm} km</h2>
+  <div class="kv">
+    <span>Cost share (fuel + upkeep)</span><span class="r">${rs(q.base)}</span>
+    <span>Market adjustment ${q.mode === 'market' ? `×${q.multiplier.toFixed(2)}` : '(driver fixed)'}</span><span class="r">${adj >= 0 ? '+' : '−'}${rs(Math.abs(adj))}</span>
+    <span>Saath service fee</span><span class="r">${rs(q.fee)}</span>
+    <span class="tot">Per seat</span><span class="r tot">${rs(q.total)}</span>
+  </div>
+  <p class="note">${esc(LEVEL[q.level][0])} on this corridor right now. Fares never go below ${rs(q.floor)} or above ${rs(q.ceil)} per seat.</p>
+  <div class="sp"></div>
+  <div class="between"><span style="font-weight:600">Seats</span><div class="stepper"><button data-act="seats" data-d="-1" aria-label="Fewer seats">−</button><output>${n}</output><button data-act="seats" data-d="1" aria-label="More seats">+</button></div></div>
+  <div class="sp"></div>
+  <button class="btn primary block" data-act="book">Book ${n} seat${n > 1 ? 's' : ''} · ${rs(q.total * n)}</button>
+  <p class="note">Free cancellation up to 2 hours before departure (service fee kept). 50% refund until 15 minutes before. Your money is held in escrow and released to the driver only after the trip.</p>`;
+};
+
+V.booked = () => {
+  const b = S.lastBooking;
+  return `<div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg></div>
+  <h1>You're riding with ${esc(b.ride.driver.name.split(' ')[0])}</h1>
+  <p class="mut" style="margin-top:8px">${esc(dayLabel(b.pickupAt))}, ${hm(b.pickupAt)} at ${esc(name(b.pickup))} → ${esc(name(b.drop))}</p>
+  <div class="sp"></div>
+  <div class="card"><p class="sm mut">Boarding code — show it to the driver</p><div class="code">${esc(b.otp)}</div></div>
+  <div class="sp"></div>
+  <div class="kv"><span>Paid (${b.seats} seat${b.seats > 1 ? 's' : ''})</span><span class="r">${rs(b.amount)}</span><span>Car</span><span class="r">${esc(b.ride.vehicle.model)} · ${esc(b.ride.vehicle.plate)}</span></div>
+  <div class="sp"></div><button class="btn dark block" data-act="go" data-v="trips">View my trips</button>`;
+};
+
+V.offer = () => {
+  const me = S.me, o = S.offer;
+  if (!me.vehicles.length) return `<header class="vh"><h1>Offer seats on your commute</h1><p>Add your car once. Riders pay a fair share of your running cost — you choose the route and time.</p></header>${vehicleForm()}`;
+  o.vehicleId ||= me.vehicles[0].id;
+  o.when ||= Math.ceil((Date.now() + 40 * 6e4) / 3e5) * 3e5;
+  const v = me.vehicles.find(x => x.id === o.vehicleId) || me.vehicles[0];
+  const q = S.quote;
+  return `<header class="vh"><h1>Offer a ride</h1><p>Publish your route. Riders along the way can book any part of it.</p></header>
+  <form class="form" data-form="offer">
+    <label>Car<select name="vehicleId">${me.vehicles.map(x => `<option value="${esc(x.id)}"${x.id === v.id ? ' selected' : ''}>${esc(x.model)} · ${esc(x.plate)}</option>`).join('')}</select></label>
+    <label>Starting from<select name="origin">${locOptions(o.origin)}</select></label>
+    <label>Stops on the way (optional)<select name="addvia">${locOptions('', { blank: o.via.length ? 'Add another stop' : 'Add a stop' })}</select></label>
+    ${o.via.length ? `<div class="chips">${o.via.map((c, i) => `<button type="button" class="chip" data-act="rmvia" data-i="${i}" aria-label="Remove ${esc(name(c))}">${esc(name(c))} ✕</button>`).join('')}</div>` : ''}
+    <label>Going to<select name="dest">${locOptions(o.dest)}</select></label>
+    <div class="row2"><label>Departure<input type="datetime-local" name="when" value="${esc(localInput(o.when))}" required></label><label>Seats<select name="seats">${Array.from({ length: v.seats }, (_, i) => i + 1).map(n => `<option${n === Math.min(o.seats, v.seats) ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <div class="radios">
+      <label class="radio"><input type="radio" name="mode" value="market"${o.mode === 'market' ? ' checked' : ''}><span><b>Market price</b> <span class="tag ok">Recommended</span><br><span class="sm mut">Adjusts to demand and supply when each rider books, inside the fair band.</span></span></label>
+      <label class="radio"><input type="radio" name="mode" value="fixed"${o.mode === 'fixed' ? ' checked' : ''}><span><b>Fixed price</b><br><span class="sm mut">You set one price for the full route; shorter trips pay pro rata.</span></span></label>
+    </div>
+    ${q ? `<div class="quote">
+      <div class="between"><span class="sm" style="font-weight:600">${o.mode === 'fixed' ? 'Your price' : 'Price right now'} · full route ${q.distanceKm} km</span><span class="tag ${LEVEL[q.level][1]}">${LEVEL[q.level][0]}</span></div>
+      <div class="between" style="margin-top:6px"><span class="big" style="font-size:40px">${rs(o.mode === 'fixed' ? (o.fixed ?? q.fare) : q.fare)}</span><span class="sm mut" style="text-align:right">per seat<br>band ${rs(q.floor)}–${rs(q.ceil)}</span></div>
+      ${o.mode === 'fixed' ? `<input type="range" name="fixed" min="${q.floor}" max="${q.ceil}" step="500" value="${o.fixed ?? q.fare}" aria-label="Fixed price per seat">` : ''}
+      <p class="sm" style="margin-top:6px">Full car: up to ${rs((o.mode === 'fixed' ? (o.fixed ?? q.fare) : q.fare) * o.seats)} for a trip that costs about ${rs(Math.round(q.base * 3))} to run.</p></div>` : ''}
+    ${me.gender === 'female' ? `<label class="toggle"><input type="checkbox" name="women"${o.women ? ' checked' : ''}> Women riders only</label>` : ''}
+    <label>Note for riders (optional)<input name="notes" maxlength="200" value="${esc(o.notes)}" placeholder="e.g. Leaving on time, AC on"></label>
+    <button class="btn primary block">Publish ride</button>
+  </form>`;
+};
+function vehicleForm() {
+  return `<form class="card form" data-form="vehicle">
+    <label>Car model<input name="model" required placeholder="e.g. Maruti Swift"></label>
+    <div class="row2"><label>Registration no.<input name="plate" required placeholder="TS09AB1234" autocapitalize="characters"></label><label>Seats to share<select name="seats">${[1, 2, 3, 4, 5, 6].map(n => `<option${n === 3 ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <div class="row2"><label>Colour<input name="color" placeholder="White"></label><label>Fuel<select name="fuel"><option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="cng">CNG</option><option value="ev">Electric</option></select></label></div>
+    <button class="btn dark block">Save car</button></form>`;
+}
+
+V.trips = () => {
+  const tab = S.tripsTab;
+  const seg = `<div class="seg"><button data-act="ttab" data-t="rider" aria-pressed="${tab === 'rider'}">As rider</button><button data-act="ttab" data-t="driver" aria-pressed="${tab === 'driver'}">As driver</button></div>`;
+  if (tab === 'rider') {
+    const list = S.trips;
+    return `<header class="vh"><h1>Trips</h1></header>${seg}` + (list.length ? `<div class="list">${list.map(b => `
+      <div class="li"><div class="between"><div><b class="t" style="font-size:22px">${hm(b.pickupAt)}</b> <span class="mut sm">${esc(dayLabel(b.pickupAt))}</span></div>${st(b.status)}</div>
+        <p style="margin-top:4px;font-weight:600">${esc(name(b.pickup))} → ${esc(name(b.drop))}</p>
+        <p class="sm mut">${esc(b.ride.driver.name)} · ${esc(b.ride.vehicle.model)} ${b.status === 'confirmed' ? '· ' + esc(b.ride.vehicle.plate) : ''} · ${b.seats} seat${b.seats > 1 ? 's' : ''} · ${rs(b.amount)}</p>
+        ${b.status === 'confirmed' ? `<div class="sp2"></div><div class="between"><div><p class="sm mut">Boarding code</p><div class="code" style="font-size:34px">${esc(b.otp)}</div></div><button class="btn ghost sm" data-act="cancelb" data-id="${esc(b.id)}">Cancel</button></div>` : ''}
+        ${b.status === 'pending_payment' ? `<div class="sp2"></div><button class="btn ghost sm" data-act="cancelb" data-id="${esc(b.id)}">Release seat</button>` : ''}
+        ${b.refund ? `<p class="sm pos" style="margin-top:6px">Refunded ${rs(b.refund)} to original payment method</p>` : ''}
+        ${b.status === 'completed' && !b.rated ? `<div class="sp2"></div><p class="sm">Rate ${esc(b.ride.driver.name.split(' ')[0])}</p><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button data-act="rate" data-id="${esc(b.id)}" data-s="${n}" aria-label="${n} stars">★</button>`).join('')}</div>` : ''}
+      </div>`).join('')}</div>` : `<div class="empty"><p>No trips yet.</p><div class="sp"></div><button class="btn primary sm" data-act="go" data-v="find">Find a ride</button></div>`);
+  }
+  const list = S.drives;
+  return `<header class="vh"><h1>Trips</h1></header>${seg}` + (list.length ? `<div class="list">${list.map(r => {
+    const soon = r.departAt - Date.now() < 45 * 6e4;
+    return `<div class="li"><div class="between"><div><b class="t" style="font-size:22px">${hm(r.departAt)}</b> <span class="mut sm">${esc(dayLabel(r.departAt))}</span></div>${st(r.status)}</div>
+      <p style="margin-top:4px;font-weight:600">${esc([r.origin, ...r.via, r.dest].map(name).join(' → '))}</p>
+      <p class="sm mut">${r.seatsTotal - r.seatsLeft}/${r.seatsTotal} seats booked · ${r.status === 'completed' ? 'earned' : 'expected'} ${rs(r.earnings)}</p>
+      ${r.passengers.map(p => `<div class="pax"><div><b>${esc(p.rider.name)}</b> <span class="mut sm">${esc(stars(p.rider.rating))}</span><br><span class="sm mut">${hm(p.pickupAt)} ${esc(name(p.pickup))} → ${esc(name(p.drop))} · ${p.seats} seat${p.seats > 1 ? 's' : ''} · ${esc(p.rider.phoneMasked)}</span>${DEMO && S.demoOtps?.[p.bookingId] && p.status === 'confirmed' ? `<br><span class="sm mut">Demo: rider's code is ${esc(S.demoOtps[p.bookingId])}</span>` : ''}</div>
+        ${r.status === 'ongoing' && p.status === 'confirmed' ? `<form class="otpin" data-form="board" data-id="${esc(p.bookingId)}"><input name="otp" inputmode="numeric" maxlength="4" placeholder="Code" aria-label="Boarding code for ${esc(p.rider.name)}" required><button class="btn dark sm">Board</button></form>` : st(p.status)}</div>`).join('')}
+      <div class="sp2"></div><div class="chips">
+      ${r.status === 'scheduled' ? `<button class="btn primary sm" data-act="start" data-id="${esc(r.id)}"${soon ? '' : ' disabled title="Available 45 minutes before departure"'}>Start trip</button><button class="btn ghost sm" data-act="cancelr" data-id="${esc(r.id)}">Cancel ride</button>` : ''}
+      ${r.status === 'ongoing' ? `<button class="btn primary sm" data-act="complete" data-id="${esc(r.id)}">Complete trip</button>` : ''}
+      </div>${r.status === 'scheduled' && !soon ? '<p class="note">You can start the trip 45 minutes before departure.</p>' : ''}</div>`;
+  }).join('')}</div>` : `<div class="empty"><p>You haven't offered any rides.</p><div class="sp"></div><button class="btn primary sm" data-act="go" data-v="offer">Offer a ride</button></div>`);
+};
+
+V.wallet = () => {
+  const w = S.wallet;
+  if (!w) return '<div class="spin"></div>';
+  return `<header class="vh"><h1>Wallet</h1><p>Driver earnings land here when a trip completes. Withdraw any time to UPI.</p></header>
+  <div class="card"><p class="sm mut">Available balance</p><div class="big">${rs(w.balance)}</div></div>
+  <div class="sp"></div>
+  <form class="form" data-form="withdraw"><div class="row2"><label>UPI ID<input name="upi" placeholder="name@okhdfc" required value="${esc(store.get('saath_upi') || '')}"></label><label>Amount ₹<input name="amount" inputmode="decimal" value="${Math.floor(w.balance / 100) || ''}" required></label></div>
+  <button class="btn dark block"${w.balance < 5000 ? ' disabled' : ''}>Withdraw to bank</button><p class="sm mut">Minimum ₹50. Payouts settle instantly via UPI.</p></form>
+  <div class="sp"></div><h2 style="font-size:20px">Activity</h2>
+  ${w.entries.length ? w.entries.map(e => `<div class="ent"><span>${esc(e.memo)}</span><span class="r ${e.amount > 0 ? 'pos' : ''}">${e.amount > 0 ? '+' : '−'}${rs(Math.abs(e.amount))}</span><span class="sm mut">${esc(dayLabel(e.at))}, ${hm(e.at)}</span><span></span></div>`).join('') : '<p class="mut sm" style="margin-top:8px">No activity yet. Complete a trip as a driver to earn.</p>'}`;
+};
+
+V.profile = () => {
+  const m = S.me;
+  return `<div class="who" style="gap:14px"><span class="av lg">${esc(initials(m.name))}</span><div><h2>${esc(m.name)}</h2><p class="sm mut">+91 ${esc(m.phone)} · ${esc(stars(m.rating))}${m.verified ? ' · verified' : ''}</p></div></div>
+  ${impact()}
+  <div class="sp"></div>
+  <form class="form" data-form="profile"><label>Name<input name="name" value="${esc(m.name)}" required></label>
+    <label>Gender <span style="font-weight:500">(enables women-only rides)</span><select name="gender"><option value="">Prefer not to say</option>${['female', 'male', 'other'].map(g => `<option value="${g}"${m.gender === g ? ' selected' : ''}>${g[0].toUpperCase() + g.slice(1)}</option>`).join('')}</select></label>
+    <button class="btn ghost block">Save profile</button></form>
+  <div class="sp"></div><h2 style="font-size:20px;margin-bottom:8px">Your cars</h2>
+  ${m.vehicles.map(v => `<div class="ent"><span><b>${esc(v.model)}</b> · ${esc(v.color)}</span><span class="r">${esc(v.plate)}</span><span class="sm mut">${v.seats} seats · ${esc(fuelTag(v.fuel))}</span><span></span></div>`).join('') || '<p class="mut sm">No car added.</p>'}
+  <div class="sp2"></div><details><summary class="btn ghost sm" style="list-style:none">Add a car</summary><div class="sp2"></div>${vehicleForm()}</details>
+  ${DEMO ? `<div class="demo"><p style="font-weight:600">Demo accounts</p><p class="sm mut" style="margin:4px 0 10px">Switch to a driver to start a trip, board riders with their code and get paid. Priya's Kukatpally → HITEC ride leaves soonest.</p><div class="chips">${[['9800000001', 'Priya (driver)'], ['9800000002', 'Arjun (EV driver)'], [S.homePhone || '9876543210', 'Back to my account']].map(([p, l]) => `<button class="chip" data-act="demoas" data-p="${p}">${l}</button>`).join('')}</div></div>` : ''}
+  <div class="sp"></div><button class="btn ghost block" data-act="signout">Sign out</button>`;
+};
+
+// ---------- render ----------
+function render() {
+  const view = S.token ? S.view : 'login';
+  $('#view').innerHTML = V[view]();
+  $('#tabs').hidden = !S.token;
+  const tabFor = { ride: 'find', booked: 'trips' }[view] || view;
+  document.querySelectorAll('#tabs button').forEach(b => b.dataset.v === tabFor ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  drawMap();
+}
+async function go(v) {
+  S.view = v; $('#view').scrollTop = 0;
+  if (v === 'find') { S.focus = S.ride ? S.focus : (S.find.from && S.find.to ? { codes: [S.find.from, S.find.to], from: S.find.from, to: S.find.to } : null); }
+  if (v === 'trips') {
+    const [t, d] = await Promise.all([api('GET', '/trips'), api('GET', '/drives')]); S.trips = t; S.drives = d;
+    const b = t.find(x => ['confirmed', 'boarded'].includes(x.status)), r = d.find(x => ['scheduled', 'ongoing'].includes(x.status));
+    S.focus = b ? { codes: [b.ride.origin, ...b.ride.via, b.ride.dest], from: b.pickup, to: b.drop } : r ? { codes: [r.origin, ...r.via, r.dest] } : null;
+  }
+  if (v === 'wallet') { S.wallet = null; render(); S.wallet = await api('GET', '/wallet'); }
+  if (v === 'offer') { S.focus = { codes: [S.offer.origin, ...S.offer.via, S.offer.dest] }; if (S.me.vehicles.length) refreshQuote(); }
+  if (v === 'profile') S.me = await api('GET', '/me');
+  render();
+}
+
+async function doSearch() {
+  const f = S.find;
+  if (!f.from || !f.to || f.from === f.to) return toast('Choose a different pickup and destination', true);
+  const after = f.after || Date.now();
+  S.results = await api('GET', `/rides/search?from=${f.from}&to=${f.to}&after=${after}&seats=${f.seats}`);
+  S.sel = null; S.ride = null;
+  S.focus = { codes: [f.from, f.to], from: f.from, to: f.to };
+  render(); loadMarket();
+}
+let qTimer;
+function refreshQuote() {
+  clearTimeout(qTimer);
+  qTimer = setTimeout(guard(async () => {
+    const o = S.offer;
+    if (!o.origin || !o.dest || o.origin === o.dest) { S.quote = null; return render(); }
+    S.quote = await api('POST', '/rides/quote', { origin: o.origin, dest: o.dest, via: o.via, departAt: o.when, vehicleId: o.vehicleId });
+    if (o.fixed != null) o.fixed = Math.min(S.quote.ceil, Math.max(S.quote.floor, o.fixed));
+    const keep = $('#view').scrollTop; render(); $('#view').scrollTop = keep;
+  }), 150);
+}
+
+// ---------- checkout ----------
+function sheet(html) { $('#sheetroot').innerHTML = html ? `<div class="sheetbg" data-act="closesheet"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>` : ''; }
+let holdTimer;
+function openCheckout(res) {
+  const { booking: b, order } = res;
+  S.checkout = { b, order, method: 'upi', app: 'GPay' };
+  if (S.config.provider === 'razorpay' && S.config.razorpayKeyId) return razorpayCheckout(b, order);
+  const draw = () => {
+    const c = S.checkout, left = Math.max(0, b.holdUntil - Date.now());
+    sheet(`<div class="between"><h2>Pay ${rs(b.amount)}</h2><button class="back" data-act="closesheet" aria-label="Close">✕</button></div>
+      <p class="sm mut">${esc(name(b.pickup))} → ${esc(name(b.drop))} · ${b.seats} seat${b.seats > 1 ? 's' : ''} · seat held for <b id="hold">${Math.floor(left / 6e4)}:${pad(Math.floor(left / 1e3) % 60)}</b></p>
+      <div class="sp"></div>
+      <div class="radios">
+        <label class="radio"><input type="radio" name="pm" value="upi"${c.method === 'upi' ? ' checked' : ''} data-act="pm"><span><b>UPI</b><br><span class="sm mut">Pay from any UPI app</span></span></label>
+        ${c.method === 'upi' ? `<div class="upi">${['GPay', 'PhonePe', 'Paytm', 'BHIM'].map(a => `<button type="button" data-act="upiapp" data-a="${a}" aria-pressed="${c.app === a}">${a}</button>`).join('')}</div>` : ''}
+        <label class="radio"><input type="radio" name="pm" value="card"${c.method === 'card' ? ' checked' : ''} data-act="pm"><span><b>Debit / credit card</b><br><span class="sm mut">Visa, Mastercard, RuPay</span></span></label>
+        <label class="radio"><input type="radio" name="pm" value="nb"${c.method === 'nb' ? ' checked' : ''} data-act="pm"><span><b>Netbanking</b><br><span class="sm mut">All major banks</span></span></label>
+      </div>
+      <div class="sp"></div>
+      <div class="kv"><span>Fare</span><span class="r">${rs(b.fare)}</span><span>Service fee</span><span class="r">${rs(b.fee)}</span><span class="tot">Total</span><span class="r tot">${rs(b.amount)}</span></div>
+      <div class="sp"></div><button class="btn primary block" data-act="pay">Pay ${rs(b.amount)}</button>
+      <p class="note">${S.config.provider === 'mock' ? 'Test mode — no real money moves. With Razorpay keys configured this opens Razorpay Checkout.' : 'Secured by Razorpay.'} Funds stay in escrow until your trip is completed.</p>`);
+  };
+  draw(); S.checkout.draw = draw;
+  clearInterval(holdTimer);
+  holdTimer = setInterval(() => { const el = $('#hold'); if (!el) return clearInterval(holdTimer); const left = Math.max(0, b.holdUntil - Date.now()); el.textContent = `${Math.floor(left / 6e4)}:${pad(Math.floor(left / 1e3) % 60)}`; }, 1000);
+}
+function razorpayCheckout(b, order) {
+  const go = () => new window.Razorpay({
+    key: S.config.razorpayKeyId, order_id: order.id, amount: order.amount, currency: 'INR', name: 'Saath', description: `${name(b.pickup)} → ${name(b.drop)}`,
+    prefill: { contact: '+91' + S.me.phone, name: S.me.name }, theme: { color: '#ff4a1c' },
+    handler: guard(async r => finishPayment(b, { orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature })),
+    modal: { ondismiss: () => toast('Payment not completed — your seat is held for 10 minutes') }
+  }).open();
+  if (window.Razorpay) return go();
+  const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = go; s.onerror = () => toast('Could not load Razorpay', true); document.head.appendChild(s);
+}
+async function finishPayment(b, sig) {
+  const conf = await api('POST', `/bookings/${b.id}/confirm`, sig);
+  S.demoOtps = { ...(S.demoOtps || {}), [conf.id]: conf.otp };
+  S.lastBooking = conf; S.checkout = null; clearInterval(holdTimer); sheet(''); S.view = 'booked'; S.results = null; render(); loadMarket();
+}
+
+// ---------- actions ----------
+const A = {
+  go: d => go(d.v),
+  otpback: () => { S.otpPhone = null; render(); },
+  swap: () => { const f = S.find; [f.from, f.to] = [f.to, f.from]; S.focus = { codes: [f.from, f.to], from: f.from, to: f.to }; render(); },
+  quick: d => {
+    const t = new Date(); t.setDate(t.getDate() + 1);
+    S.find.quick = d.k;
+    // tomorrow slots search from 30 minutes before the chosen time
+    S.find.after = d.k === 'now' ? null : d.k === 'h1' ? Date.now() + 36e5 : t.setHours(d.k === 't9' ? 8 : 17, 30, 0, 0);
+    return doSearch();
+  },
+  open: async d => {
+    S.sel = d.id;
+    const r = S.results.results.find(x => x.id === d.id);
+    S.ride = await api('GET', `/rides/${d.id}?from=${S.find.from}&to=${S.find.to}`);
+    S.rideSeats = Math.min(S.find.seats, r.seatsLeft);
+    S.focus = { codes: [r.origin, ...r.via, r.dest], from: S.find.from, to: S.find.to, rideId: r.id };
+    S.view = 'ride'; $('#view').scrollTop = 0; render();
+  },
+  seats: d => { S.rideSeats = Math.max(1, Math.min(S.ride.seatsLeft, 4, S.rideSeats + Number(d.d))); render(); },
+  book: async (d, el) => { el.disabled = true; try { openCheckout(await api('POST', '/bookings', { rideId: S.ride.id, from: S.find.from, to: S.find.to, seats: S.rideSeats })); } finally { el.disabled = false; } },
+  closesheet: async () => {
+    sheet('');
+    const c = S.checkout; S.checkout = null; clearInterval(holdTimer);
+    if (c?.b) { await api('POST', `/bookings/${c.b.id}/cancel`).catch(() => {}); toast('Payment not completed — your seat hold was released'); }
+  },
+  pm: (d, el) => { S.checkout.method = el.value; S.checkout.draw(); },
+  upiapp: d => { S.checkout.app = d.a; S.checkout.draw(); },
+  pay: async () => {
+    const { b, order } = S.checkout;
+    $('.sheet').innerHTML = `<div class="spin"></div><p style="text-align:center;font-weight:600">Waiting for ${S.checkout.method === 'upi' ? esc(S.checkout.app) : 'your bank'}…</p><p class="note" style="text-align:center">Approve the payment request to confirm your seat.</p>`;
+    await new Promise(r => setTimeout(r, 1400));
+    try { const sig = await api('POST', '/payments/mock/pay', { orderId: order.id }); await finishPayment(b, sig); }
+    catch (e) { S.checkout = null; sheet(''); throw e; }
+  },
+  ttab: d => { S.tripsTab = d.t; go('trips'); },
+  cancelb: async d => {
+    sheet(`<h2>Cancel this booking?</h2><p class="mut" style="margin:8px 0 16px">Full fare refund if more than 2 hours before departure, 50% until 15 minutes before, none after. The service fee is non-refundable.</p><div class="chips"><button class="btn primary sm" data-act="cancelb2" data-id="${esc(d.id)}">Yes, cancel</button><button class="btn ghost sm" data-act="closesheet">Keep booking</button></div>`);
+  },
+  cancelb2: async d => { sheet(''); const b = await api('POST', `/bookings/${d.id}/cancel`); toast(b.refund ? `Cancelled · ${rs(b.refund)} refund initiated` : 'Booking cancelled'); go('trips'); },
+  cancelr: d => sheet(`<h2>Cancel your ride?</h2><p class="mut" style="margin:8px 0 16px">All riders get a full refund including fees. Frequent cancellations lower your visibility.</p><div class="chips"><button class="btn primary sm" data-act="cancelr2" data-id="${esc(d.id)}">Cancel ride</button><button class="btn ghost sm" data-act="closesheet">Keep ride</button></div>`),
+  cancelr2: async d => { sheet(''); await api('POST', `/rides/${d.id}/cancel`); toast('Ride cancelled and riders refunded'); go('trips'); },
+  start: async d => { await api('POST', `/rides/${d.id}/start`); toast('Trip started — board riders with their code'); go('trips'); },
+  complete: async d => { const r = await api('POST', `/rides/${d.id}/complete`); toast(`Trip complete · ${rs(r.paidToWallet)} added to your wallet`); S.me = await api('GET', '/me'); loadMarket(); go('trips'); },
+  rate: async d => { await api('POST', `/bookings/${d.id}/rate`, { stars: Number(d.s) }); toast('Thanks for rating'); go('trips'); },
+  rmvia: d => { S.offer.via.splice(Number(d.i), 1); S.focus = { codes: [S.offer.origin, ...S.offer.via, S.offer.dest] }; refreshQuote(); },
+  signout: () => signOut(),
+  demoas: async d => {
+    const o = await api('POST', '/auth/otp', { phone: d.p });
+    await signIn(await api('POST', '/auth/verify', { phone: d.p, code: o.devCode }));
+    toast('Signed in as ' + S.me.name);
+    if (d.p === (S.homePhone || '9876543210')) { await go('find'); await doSearch(); } else { S.tripsTab = 'driver'; await go('trips'); }
+  }
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act; if (!A[act]) return;
+  if (act === 'closesheet') { if (e.target === el || el.tagName === 'BUTTON') guard(A.closesheet)(); return; }
+  if (el.tagName === 'INPUT') return A[act](el.dataset, el, e);
+  e.preventDefault(); guard(A[act])(el.dataset, el, e);
+});
+document.addEventListener('change', e => {
+  const f = e.target.closest('form'); if (!f) return;
+  const n = e.target.name, v = e.target.value;
+  if (f.dataset.form === 'search') {
+    if (n === 'from' || n === 'to') { S.find[n] = v; S.focus = S.find.from && S.find.to ? { codes: [S.find.from, S.find.to], from: S.find.from, to: S.find.to } : null; drawMap(); }
+    if (n === 'after') { S.find.after = new Date(v).getTime() || null; S.find.quick = null; }
+    if (n === 'seats') S.find.seats = Number(v);
+  }
+  if (f.dataset.form === 'offer') {
+    const o = S.offer;
+    if (n === 'addvia' && v) { if (!o.via.includes(v) && v !== o.origin && v !== o.dest) o.via.push(v); }
+    else if (n === 'when') o.when = new Date(v).getTime() || o.when;
+    else if (n === 'seats') o.seats = Number(v);
+    else if (n === 'mode') o.mode = v;
+    else if (n === 'women') o.women = e.target.checked;
+    else if (n === 'notes') o.notes = v;
+    else if (n === 'fixed') o.fixed = Number(v);
+    else if (['origin', 'dest', 'vehicleId'].includes(n)) o[n] = v;
+    S.focus = { codes: [o.origin, ...o.via, o.dest] };
+    if (n !== 'notes' && n !== 'women') refreshQuote();
+  }
+});
+document.addEventListener('input', e => { if (e.target.name === 'fixed') { S.offer.fixed = Number(e.target.value); const big = e.target.closest('.quote').querySelector('.big'); big.textContent = rs(S.offer.fixed); } });
+const F = {
+  otp: async fd => { const phone = fd.get('phone').replace(/\D/g, '').slice(-10); S.pendingName = fd.get('name'); const r = await api('POST', '/auth/otp', { phone }); S.otpPhone = phone; if (r.devCode) { S.demoCodes[phone] = r.devCode; toast(`${DEMO ? 'Demo' : 'Dev'} OTP: ${r.devCode} (filled in for you)`); } render(); },
+  verify: async fd => { S.homePhone ||= S.otpPhone; await signIn(await api('POST', '/auth/verify', { phone: S.otpPhone, code: fd.get('code'), name: S.pendingName })); go('find'); doSearch(); },
+  search: async () => doSearch(),
+  vehicle: async fd => { await api('POST', '/vehicles', Object.fromEntries(fd)); S.me = await api('GET', '/me'); toast('Car saved'); go('offer'); },
+  offer: async () => {
+    const o = S.offer;
+    const r = await api('POST', '/rides', { vehicleId: o.vehicleId, origin: o.origin, dest: o.dest, via: o.via, departAt: o.when, seats: o.seats, priceMode: o.mode, fixedFare: o.mode === 'fixed' ? (o.fixed ?? S.quote?.fare) : undefined, womenOnly: o.women, notes: o.notes });
+    toast(`Ride published · ${hm(r.departAt)} ${name(r.origin)} → ${name(r.dest)}`);
+    S.offer.via = []; S.offer.when = null; S.offer.notes = ''; S.tripsTab = 'driver'; loadMarket(); go('trips');
+  },
+  board: async (fd, form) => { await api('POST', `/bookings/${form.dataset.id}/board`, { otp: fd.get('otp') }); toast('Rider on board'); go('trips'); },
+  withdraw: async fd => { const upi = fd.get('upi').trim(); store.set('saath_upi', upi); const p = await api('POST', '/wallet/withdraw', { upi, amount: Math.round(parseFloat(fd.get('amount')) * 100) }); toast(`${rs(p.amount)} sent to ${upi}`); go('wallet'); },
+  profile: async fd => { S.me = await api('PATCH', '/me', { name: fd.get('name'), gender: fd.get('gender') }); toast('Profile saved'); render(); }
+};
+document.addEventListener('submit', e => {
+  const f = e.target; if (!F[f.dataset.form]) return; e.preventDefault();
+  const btn = f.querySelector('button:not([type=button])'); if (btn) btn.disabled = true;
+  guard(F[f.dataset.form])(new FormData(f), f).finally(() => { if (btn && btn.isConnected) btn.disabled = false; });
+});
+
+async function signIn(res) {
+  S.token = res.token; S.me = res.user; if (!DEMO) store.set('saath_token', res.token);
+  S.otpPhone = null; S.results = null; S.ride = null;
+}
+function signOut() { S.token = null; S.me = null; store.set('saath_token', null); S.view = 'find'; S.focus = null; render(); }
+
+(async function boot() {
+  try {
+    if (!DEMO) S.config = await fetch('/api/config').then(r => r.json()); else S.config = SaathDemoBackend.config;
+    const L = await api('GET', '/localities'); S.locs = L.localities; S.zones = L.zones; S.by = Object.fromEntries(S.locs.map(l => [l.code, l]));
+    S.focus = { codes: ['KPY', 'KPH', 'MDP', 'HTC'] };
+    const tok = DEMO ? null : store.get('saath_token');
+    if (tok) { S.token = tok; try { S.me = await api('GET', '/me'); } catch { S.token = null; } }
+    render(); loadMarket();
+    if (S.token) doSearch();
+  } catch (e) { $('#view').innerHTML = `<div class="empty"><p>Could not reach Saath. ${esc(e.message || '')}</p></div>`; }
+})();
+}
+</script>
+</body>
+</html>
