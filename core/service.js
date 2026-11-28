@@ -18,7 +18,7 @@
   const fail = (s, c, m) => { throw new AppError(s, c, m); };
   const must = (cond, s, c, m) => { if (!cond) fail(s, c, m); };
 
-  function createService({ store, payments, now = () => Date.now(), id, randomDigits, exposeOtp = false }) {
+  function createService({ store, payments, kyc, traffic, notify, now = () => Date.now(), id, randomDigits, randomToken, exposeOtp = false, appUrl = '' }) {
     const S = store;
     const DAY = 864e5;
 
@@ -31,7 +31,18 @@
       rating: u.rating_count ? Math.round((u.rating_sum / u.rating_count) * 10) / 10 : null,
       ratingCount: u.rating_count || 0, trips: u.trips || 0, since: u.created_at
     });
-    const vehicleView = v => v && ({ id: v.id, model: v.model, plate: v.plate, color: v.color, seats: v.seats, fuel: v.fuel });
+    const vehicleView = v => v && ({ id: v.id, model: v.model, plate: v.plate, color: v.color, seats: v.seats, fuel: v.fuel, verified: !!v.verified, registrationType: v.reg_type || null, vehicleClass: v.vehicle_class || null, ownerRelation: v.owner_relation || null });
+    const token = () => (randomToken ? randomToken() : randomDigits(8) + randomDigits(8));
+    const shareUrl = t => `${appUrl}#trip-${t}`;
+    // Loose name match for KYC: any shared word of 3+ letters ("B. Charan Naik" ~ "BHUKYA CHARAN NAIK").
+    const words = n => new Set(String(n || '').toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(w => w.length >= 3));
+    const nameMatch = (a, b) => { const A = words(a); return [...words(b)].some(w => A.has(w)); };
+    async function send(to, text, kind) {
+      if (!notify || !to) return;
+      const r = await notify.send({ to, text, kind });
+      S.insert('notifications', { id: id('ntf'), to_phone: to, kind, text, created_at: now(), provider_ref: r?.id || null });
+    }
+    const contactsOf = u => (Array.isArray(u?.contacts) ? u.contacts : []);
 
     // Double-entry ledger: every posting must net to zero.
     function post(ref, memo, lines) {
@@ -113,12 +124,21 @@
 
     async function me(uid) {
       const u = user(uid);
-      return { ...publicUser(u), phone: u.phone, email: u.email, co2SavedG: u.co2_g || 0, kmShared: u.km_shared || 0, wallet: balance('user:' + uid), vehicles: S.find('vehicles', { user_id: uid }).map(vehicleView) };
+      return { ...publicUser(u), phone: u.phone, email: u.email, co2SavedG: u.co2_g || 0, kmShared: u.km_shared || 0, wallet: balance('user:' + uid), vehicles: S.find('vehicles', { user_id: uid }).map(vehicleView),
+        licenceVerified: !!u.dl_verified, licenceMasked: u.dl_number ? u.dl_number.slice(0, 4) + '•••••••' + u.dl_number.slice(-4) : null,
+        contacts: contactsOf(u), autoShare: !!u.auto_share };
     }
 
-    async function updateProfile(uid, { name, email, gender }) {
+    async function updateProfile(uid, { name, email, gender, contacts, autoShare }) {
       user(uid);
       const patch = {};
+      if (contacts != null) {
+        must(Array.isArray(contacts) && contacts.length <= 3, 400, 'CONTACTS', 'Add up to 3 emergency contacts');
+        patch.contacts = contacts.map(c => ({ name: String(c.name || '').trim().slice(0, 40), phone: String(c.phone || '').replace(/\D/g, '').slice(-10) }))
+          .filter(c => c.name || c.phone);
+        for (const c of patch.contacts) must(c.name.length >= 2 && /^[6-9]\d{9}$/.test(c.phone), 400, 'CONTACTS', 'Each contact needs a name and a 10-digit mobile number');
+      }
+      if (autoShare != null) patch.auto_share = autoShare ? 1 : 0;
       if (name != null) { must(String(name).trim().length >= 2, 400, 'NAME', 'Name is too short'); patch.name = String(name).trim().slice(0, 60); }
       if (email != null) patch.email = String(email).slice(0, 120);
       if (gender != null) { must(['female', 'male', 'other', ''].includes(gender), 400, 'GENDER', 'Invalid value'); patch.gender = gender || null; }
@@ -126,14 +146,45 @@
       return me(uid);
     }
 
-    async function addVehicle(uid, { model, plate, color, seats, fuel }) {
-      user(uid);
-      plate = String(plate || '').toUpperCase().replace(/\s+/g, '');
-      must(String(model || '').trim().length >= 2, 400, 'MODEL', 'Enter the car model');
-      must(/^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}$/.test(plate), 400, 'PLATE', 'Enter a valid registration number, e.g. TS09EA1234');
+    // ---------- KYC: driving licence + private vehicles only ----------
+    async function verifyLicence(uid, { dlNumber, dob }) {
+      const u = user(uid);
+      const dl = String(dlNumber || '').toUpperCase().replace(/[\s-]/g, '');
+      must(/^[A-Z]{2}\d{13}$/.test(dl), 400, 'DL', 'Enter the 15-character licence number, e.g. TS0920190001234');
+      must(/^\d{4}-\d{2}-\d{2}$/.test(String(dob || '')), 400, 'DOB', 'Enter your date of birth');
+      const r = await kyc.verifyLicence({ dlNumber: dl, dob, expectedName: u.name });
+      must(r?.found, 400, 'DL_NOT_FOUND', 'Licence not found in Sarathi — check the number and date of birth');
+      must(r.status !== 'SUSPENDED' && (!r.validTill || r.validTill >= new Date(now()).toISOString().slice(0, 10)), 400, 'DL_INVALID', 'This licence is not currently valid');
+      must(nameMatch(r.name, u.name), 400, 'DL_NAME', `The licence is in the name of ${r.name}. Update your profile name to match your licence.`);
+      must(!S.find('users', { dl_number: dl }, x => x.id !== uid).length, 409, 'DL_USED', 'This licence is already linked to another account');
+      S.update('users', uid, { dl_verified: 1, dl_number: dl, dl_name: r.name });
+      return me(uid);
+    }
+
+    // Only privately registered (non-transport, white-plate) cars, owned by the driver or a declared family member.
+    async function addVehicle(uid, { plate, seats, ownerRelation, model, color, fuel }) {
+      const u = user(uid);
+      must(u.dl_verified, 400, 'DL_REQUIRED', 'Verify your driving licence first');
+      plate = String(plate || '').toUpperCase().replace(/[\s-]/g, '');
+      must(/^([A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}|\d{2}BH\d{4}[A-Z]{1,2})$/.test(plate), 400, 'PLATE', 'Enter a valid registration number, e.g. TS09EA1234');
+      must(S.find('vehicles', { user_id: uid }).length < E.CFG.MAX_VEHICLES, 400, 'MAX_VEHICLES', 'You can register up to 2 cars');
+      must(!S.find('vehicles', { plate }).length, 409, 'PLATE_USED', 'This car is already registered on Saath');
+      const rc = await kyc.lookupRC({ plate, expectedOwner: u.dl_name || u.name });
+      must(rc?.found, 400, 'RC_NOT_FOUND', 'Registration not found on Vahan');
+      must(rc.status !== 'BLACKLISTED', 400, 'RC_BLOCKED', 'This vehicle is blacklisted on Vahan');
+      if (rc.registrationType !== 'non-transport' || /cab|taxi|tr\)|transport|maxi|omni bus/i.test(rc.vehicleClass || '') || rc.permit) {
+        fail(403, 'COMMERCIAL_VEHICLE', `${plate} is registered as a commercial vehicle (${rc.vehicleClass}${rc.permit ? ', ' + rc.permit : ''}). Saath is only for privately owned cars — taxis and cabs can't offer rides.`);
+      }
+      must(!rc.insuranceUpto || rc.insuranceUpto >= new Date(now()).toISOString().slice(0, 10), 400, 'INSURANCE', 'Vehicle insurance has expired on Vahan');
+      const own = nameMatch(rc.ownerName, u.dl_name || u.name);
+      const relation = ['spouse', 'parent', 'child', 'sibling'].includes(ownerRelation) ? ownerRelation : null;
+      must(own || relation, 400, 'OWNER_MISMATCH', `The RC is in the name of ${rc.ownerName}. If this is a family car, choose your relationship to the owner.`);
       seats = Number(seats); must(seats >= 1 && seats <= 6, 400, 'SEATS', 'Seats must be 1–6');
-      must(E.RUN_COST[fuel], 400, 'FUEL', 'Choose a fuel type');
-      const v = { id: id('veh'), user_id: uid, model: String(model).trim().slice(0, 40), plate, color: String(color || '').slice(0, 20), seats, fuel, created_at: now() };
+      const v = {
+        id: id('veh'), user_id: uid, plate, seats, model: String(rc.model || model || 'Car').slice(0, 40), color: String(rc.color || color || '').slice(0, 20),
+        fuel: E.RUN_COST[rc.fuel] ? rc.fuel : E.RUN_COST[fuel] ? fuel : 'petrol', verified: 1, reg_type: rc.registrationType, vehicle_class: rc.vehicleClass,
+        owner_name: rc.ownerName, owner_relation: own ? null : relation, rc_checked_at: now(), created_at: now()
+      };
       S.insert('vehicles', v);
       return vehicleView(v);
     }
@@ -161,7 +212,13 @@
       const via = validateRoute(b);
       const v = S.get('vehicles', b.vehicleId);
       must(v && v.user_id === uid, 400, 'VEHICLE', 'Add or choose your vehicle');
+      must(u.dl_verified && v.verified && v.reg_type === 'non-transport', 403, 'NOT_VERIFIED', 'Only verified private cars can offer rides');
       const departAt = Number(b.departAt);
+      // Anti-commercial guardrails: a commuter drives out and back, not all day.
+      const mine = S.find('rides', { driver_id: uid }, r => r.status !== 'cancelled');
+      const dayStart = new Date(departAt); dayStart.setHours(0, 0, 0, 0);
+      must(mine.filter(r => r.depart_at >= +dayStart && r.depart_at < +dayStart + DAY).length < E.CFG.MAX_RIDES_PER_DAY, 429, 'DAILY_LIMIT', `Saath allows ${E.CFG.MAX_RIDES_PER_DAY} rides a day per driver — enough for a commute there and back`);
+      must(mine.filter(r => Math.abs(r.depart_at - departAt) < 3.5 * DAY).length < E.CFG.MAX_RIDES_PER_WEEK, 429, 'WEEKLY_LIMIT', `Saath allows ${E.CFG.MAX_RIDES_PER_WEEK} rides a week per driver`);
       must(departAt > now() + 5 * 6e4 && departAt < now() + 14 * DAY, 400, 'TIME', 'Departure must be between 5 minutes and 14 days from now');
       const seats = Number(b.seats); must(seats >= 1 && seats <= v.seats, 400, 'SEATS', `Offer 1–${v.seats} seats`);
       const clash = S.find('rides', { driver_id: uid }, r => ['scheduled', 'ongoing'].includes(r.status) && Math.abs(r.depart_at - departAt) < 60 * 6e4);
@@ -186,6 +243,32 @@
     }
 
     // ---------- rider: search & book ----------
+    // Traffic-aware pickup and drop times (Google Routes API when configured, else the congestion model).
+    const tCache = new Map();
+    async function trafficFor(from, to, via, at) {
+      const k = [from, to, (via || []).join(','), Math.round(at / 9e5)].join('|');
+      const hit = tCache.get(k);
+      if (hit && hit.exp > now()) return hit.v;
+      let v;
+      try { v = await traffic.estimate({ from, to, via, departAt: Math.max(at, now()) }); }
+      catch { const km = E.routeKm([from, ...(via || []), to]), t = E.trafficModel(from, to, at); v = { source: 'model', distanceKm: km, freeMin: E.freeFlowMin(km), durationMin: Math.round(E.freeFlowMin(km) * t.factor), factor: t.factor, level: t.level }; }
+      tCache.set(k, { v, exp: now() + 10 * 6e4 });
+      if (tCache.size > 2000) tCache.clear();
+      return v;
+    }
+    async function timing(r, m, from, to) {
+      const lead = E.trafficModel(r.origin, from, r.depart_at).factor;
+      const pickupAt = r.depart_at + Math.round(m.pickupEtaMin * 0.75 * lead) * 6e4;
+      const t = await trafficFor(from, to, [], pickupAt);
+      return { pickupAt, dropAt: pickupAt + t.durationMin * 6e4, traffic: { level: t.level, factor: t.factor, durationMin: t.durationMin, delayMin: Math.max(0, t.durationMin - t.freeMin), source: t.source } };
+    }
+    async function routeTraffic(uid, { from, to, via, at }) {
+      user(uid);
+      via = String(via || '').split(',').filter(c => E.BY_CODE[c]);
+      must(E.BY_CODE[from] && E.BY_CODE[to], 400, 'ROUTE', 'Choose a route');
+      return trafficFor(from, to, via, Number(at) || now());
+    }
+
     async function search(uid, { from, to, after, seats = 1, windowHrs = 3 }) {
       const u = user(uid);
       must(E.BY_CODE[from] && E.BY_CODE[to] && from !== to, 400, 'ROUTE', 'Choose where you are going');
@@ -200,7 +283,7 @@
         const m = E.match(r, from, to);
         if (!m) continue;
         const q = quoteFor(r, m, from, to);
-        out.push(rideCard(r, { match: m, quote: q, pickupAt: r.depart_at + m.pickupEtaMin * 6e4 }));
+        out.push(rideCard(r, { match: m, quote: q, ...(await timing(r, m, from, to)) }));
       }
       out.sort((a, b) => a.pickupAt - b.pickupAt);
       return { from, to, results: out, market: { level: out[0]?.quote.level || 'balanced', supplySeats: out.reduce((a, r) => a + r.seatsLeft, 0) } };
@@ -212,7 +295,7 @@
       const extra = {};
       if (from && to) {
         const m = E.match(r, from, to);
-        if (m) Object.assign(extra, { match: m, quote: quoteFor(r, m, from, to), pickupAt: r.depart_at + m.pickupEtaMin * 6e4 });
+        if (m) Object.assign(extra, { match: m, quote: quoteFor(r, m, from, to), ...(await timing(r, m, from, to)) });
       }
       return rideCard(r, extra);
     }
@@ -251,7 +334,7 @@
       must(b.status === 'pending_payment', 409, 'HOLD_EXPIRED', 'Seat hold expired — the payment will be refunded');
       S.tx(() => {
         S.update('payments', pay.id, { status: 'captured', payment_id: paymentId });
-        S.update('bookings', b.id, { status: 'confirmed', hold_until: null });
+        S.update('bookings', b.id, { status: 'confirmed', hold_until: null, share_token: token() });
         // Rider's money: gateway -> escrow (fare) + platform (service fee)
         post(b.id, 'Booking paid', [['gateway', -b.amount], ['escrow', b.fare], ['platform', b.fee]]);
       });
@@ -292,8 +375,11 @@
       return {
         id: b.id, status: b.status, seats: b.seats, pickup: b.pickup, drop: b.drop, segmentKm: b.segment_km,
         farePerSeat: b.fare_per_seat, fare: b.fare, fee: b.fee, amount: b.amount, multiplier: b.multiplier,
-        holdUntil: b.hold_until, pickupAt: b.pickup_at, otp: ['confirmed'].includes(b.status) ? b.otp : null,
-        refund: b.refund || 0, rated: !!b.rated_driver, ride: r && rideCard(r), createdAt: b.created_at
+        holdUntil: b.hold_until, pickupAt: b.pickup_at, otp: ['confirmed', 'boarded'].includes(b.status) ? b.otp : null,
+        refund: b.refund || 0, rated: !!b.rated_driver, ride: r && rideCard(r), createdAt: b.created_at,
+        shareToken: ['confirmed', 'boarded', 'completed'].includes(b.status) ? b.share_token : null,
+        boardedBy: b.boarded_by || null, sosAt: b.sos_at || null,
+        live: r && ['ongoing'].includes(r.status) ? { lat: r.last_lat, lng: r.last_lng, at: r.last_at, deviationKm: r.deviation_km || 0 } : null
       };
     }
 
@@ -347,10 +433,11 @@
       user(uid);
       return S.find('rides', { driver_id: uid }).sort((a, b) => b.depart_at - a.depart_at).map(r => rideCard(r, {
         passengers: S.find('bookings', { ride_id: r.id }, b => ['confirmed', 'boarded', 'completed', 'no_show'].includes(b.status)).map(b => ({
-          bookingId: b.id, status: b.status, seats: b.seats, pickup: b.pickup, drop: b.drop, pickupAt: b.pickup_at, fare: b.fare, rated: !!b.rated_rider,
+          bookingId: b.id, status: b.status, boardedBy: b.boarded_by || null, seats: b.seats, pickup: b.pickup, drop: b.drop, pickupAt: b.pickup_at, fare: b.fare, rated: !!b.rated_rider,
           rider: { ...publicUser(S.get('users', b.rider_id)), phoneMasked: '******' + (S.get('users', b.rider_id)?.phone || '').slice(-4) }
         })),
-        earnings: S.find('bookings', { ride_id: r.id }, b => ['confirmed', 'boarded', 'completed'].includes(b.status)).reduce((a, b) => a + b.fare, 0)
+        earnings: S.find('bookings', { ride_id: r.id }, b => ['confirmed', 'boarded', 'completed'].includes(b.status)).reduce((a, b) => a + b.fare, 0),
+        live: r.status === 'ongoing' ? { lat: r.last_lat, lng: r.last_lng, at: r.last_at, deviationKm: r.deviation_km || 0 } : null
       }));
     }
 
@@ -359,7 +446,13 @@
       must(r.driver_id === uid, 403, 'FORBIDDEN', 'Not your ride');
       must(r.status === 'scheduled', 409, 'STATE', 'Ride already started or closed');
       must(r.depart_at - now() < 45 * 6e4, 409, 'TOO_EARLY', 'You can start up to 45 minutes before departure');
-      S.update('rides', r.id, { status: 'ongoing', started_at: now() });
+      S.update('rides', r.id, { status: 'ongoing', started_at: now(), board_code: token().slice(0, 10) });
+      const d = S.get('users', uid), v = S.get('vehicles', r.vehicle_id);
+      for (const b of S.find('bookings', { ride_id: r.id, status: 'confirmed' })) {
+        const ru = S.get('users', b.rider_id);
+        await send(ru.phone, `Saath: ${d.name} has started the trip in ${v.color} ${v.model} ${v.plate}. Scan the QR on the driver's phone when you board.`, 'trip_started');
+        if (ru.auto_share) for (const c of contactsOf(ru)) await send(c.phone, `${ru.name.split(' ')[0]} is taking a Saath carpool with ${d.name} (${v.model}, ${v.plate}). Follow the trip live: ${shareUrl(b.share_token)}`, 'auto_share');
+      }
       return rideCard(S.get('rides', r.id));
     }
 
@@ -369,7 +462,7 @@
       must(r.status === 'ongoing', 409, 'STATE', 'Start the ride first');
       must(b.status === 'confirmed', 409, 'STATE', 'Rider is not awaiting pickup');
       must(String(otp) === b.otp, 400, 'OTP_WRONG', 'Boarding code does not match');
-      S.update('bookings', b.id, { status: 'boarded', boarded_at: now() });
+      S.update('bookings', b.id, { status: 'boarded', boarded_at: now(), boarded_by: 'driver_code' });
       return { ok: true };
     }
 
@@ -423,6 +516,88 @@
       return { ok: true };
     }
 
+    // ---------- safety: QR boarding, live location, deviation alerts, SOS, trip sharing ----------
+    const QR_PREFIX = 'SAATH1';
+    async function boardQr(uid, rideId) {
+      const r = rideOr404(rideId);
+      must(r.driver_id === uid, 403, 'FORBIDDEN', 'Not your ride');
+      must(r.status === 'ongoing' && r.board_code, 409, 'STATE', 'Start the trip to show the boarding QR');
+      const v = S.get('vehicles', r.vehicle_id);
+      return { payload: `${QR_PREFIX}:${r.id}:${r.board_code}`, plate: v.plate };
+    }
+    // Rider scans the QR on the driver's phone: proves both are in the right car, then boards.
+    async function scanBoard(uid, bookingId, { code }) {
+      const b = bookingOr404(bookingId);
+      must(b.rider_id === uid, 403, 'FORBIDDEN', 'Not your booking');
+      const r = S.get('rides', b.ride_id), v = S.get('vehicles', r.vehicle_id), d = S.get('users', r.driver_id);
+      const [pfx, rid, codeIn] = String(code || '').trim().split(':');
+      must(pfx === QR_PREFIX && rid, 400, 'QR_INVALID', 'This is not a Saath boarding QR');
+      must(rid === r.id, 409, 'WRONG_CAR', 'Wrong car! This QR belongs to a different Saath ride. Do not board — check the number plate.');
+      must(r.status === 'ongoing', 409, 'STATE', 'The driver has not started this trip yet');
+      must(codeIn === r.board_code, 400, 'QR_EXPIRED', 'This QR has expired — ask the driver to refresh it');
+      if (b.status === 'confirmed') S.update('bookings', b.id, { status: 'boarded', boarded_at: now(), boarded_by: 'rider_scan' });
+      else must(b.status === 'boarded', 409, 'STATE', 'This booking is not awaiting pickup');
+      await send(d.phone, `Saath: ${S.get('users', uid).name} has boarded (QR verified).`, 'boarded');
+      return { ok: true, plate: v.plate, vehicle: `${v.color} ${v.model}`, driver: d.name };
+    }
+
+    async function postLocation(uid, { rideId, bookingId, lat, lng }) {
+      lat = Number(lat); lng = Number(lng);
+      must(Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180, 400, 'LOCATION', 'Invalid location');
+      let r, by;
+      if (bookingId) { const b = bookingOr404(bookingId); must(b.rider_id === uid, 403, 'FORBIDDEN', 'Not your booking'); r = S.get('rides', b.ride_id); by = 'rider'; }
+      else { r = rideOr404(rideId); must(r.driver_id === uid, 403, 'FORBIDDEN', 'Not your ride'); by = 'driver'; }
+      must(r.status === 'ongoing', 409, 'STATE', 'Trip is not in progress');
+      const dev = E.distToRoute(r, lat, lng);
+      S.update('rides', r.id, { last_lat: lat, last_lng: lng, last_at: now(), last_by: by, deviation_km: dev });
+      let alerted = false;
+      if (dev > E.CFG.DEVIATION_KM && (!r.deviation_alert_at || now() - r.deviation_alert_at > 10 * 6e4)) {
+        alerted = true;
+        S.update('rides', r.id, { deviation_alert_at: now() });
+        S.insert('alerts', { id: id('alr'), ride_id: r.id, kind: 'route_deviation', detail: `${dev} km off route`, lat, lng, created_at: now() });
+        const d = S.get('users', r.driver_id);
+        for (const b of S.find('bookings', { ride_id: r.id, status: 'boarded' })) {
+          const ru = S.get('users', b.rider_id);
+          await send(ru.phone, `Saath safety: your car is ${dev} km away from the planned route. Are you safe? Open the app to share your trip or press SOS.`, 'deviation');
+          if (ru.auto_share) for (const c of contactsOf(ru)) await send(c.phone, `Saath alert: ${ru.name.split(' ')[0]}'s car (${d.name}) is ${dev} km off its planned route. Live trip: ${shareUrl(b.share_token)}`, 'deviation');
+        }
+      }
+      return { ok: true, deviationKm: dev, alert: alerted };
+    }
+
+    async function sos(uid, bookingId, { lat, lng } = {}) {
+      const b = bookingOr404(bookingId);
+      const r = S.get('rides', b.ride_id);
+      must(b.rider_id === uid || r.driver_id === uid, 403, 'FORBIDDEN', 'Not your trip');
+      const u = S.get('users', uid), d = S.get('users', r.driver_id), v = S.get('vehicles', r.vehicle_id);
+      const where = Number.isFinite(Number(lat)) ? `${Number(lat).toFixed(5)},${Number(lng).toFixed(5)}` : (r.last_lat ? `${r.last_lat.toFixed(5)},${r.last_lng.toFixed(5)}` : 'unknown');
+      const inc = { id: id('sos'), booking_id: b.id, ride_id: r.id, raised_by: uid, location: where, status: 'open', created_at: now() };
+      S.insert('incidents', inc);
+      S.update('bookings', b.id, { sos_at: now() });
+      const link = shareUrl(b.share_token);
+      const text = `SOS from ${u.name} on Saath. Car: ${v.color} ${v.model} ${v.plate}, driver ${d.name}. Last location: https://maps.google.com/?q=${where}. Live trip: ${link}`;
+      for (const c of contactsOf(u)) await send(c.phone, text, 'sos');
+      await send('SAFETY_DESK', text, 'sos');
+      return { incidentId: inc.id, contactsAlerted: contactsOf(u).length, emergency: '112', shareUrl: link };
+    }
+
+    // Public, no-login trip view for whoever the rider shares the link with.
+    async function sharedTrip(tok) {
+      must(/^[a-z0-9]{12,40}$/i.test(String(tok || '')), 404, 'NO_TRIP', 'Trip link not found');
+      const b = S.find('bookings', { share_token: tok })[0];
+      must(b, 404, 'NO_TRIP', 'Trip link not found');
+      const r = S.get('rides', b.ride_id), d = S.get('users', r.driver_id), v = S.get('vehicles', r.vehicle_id), ru = S.get('users', b.rider_id);
+      const ended = r.completed_at && now() - r.completed_at > 6 * 36e5;
+      must(!ended, 410, 'EXPIRED', 'This trip ended more than 6 hours ago');
+      return {
+        rider: ru.name.split(' ')[0], status: b.status, rideStatus: r.status, pickup: b.pickup, drop: b.drop, pickupAt: b.pickup_at, boardedAt: b.boarded_at || null,
+        route: [r.origin, ...(r.via || []), r.dest], driver: { name: d.name, rating: publicUser(d).rating, verified: !!d.dl_verified },
+        vehicle: { model: v.model, color: v.color, plate: v.plate, privateVerified: v.reg_type === 'non-transport' },
+        live: r.last_at ? { lat: r.last_lat, lng: r.last_lng, at: r.last_at, by: r.last_by } : null,
+        deviationKm: r.status === 'ongoing' ? r.deviation_km || 0 : 0, sos: !!b.sos_at, completedAt: r.completed_at || null
+      };
+    }
+
     // ---------- wallet & payouts ----------
     async function wallet(uid) {
       user(uid);
@@ -473,6 +648,7 @@
       requestOtp, verifyOtp, me, updateProfile, addVehicle, suggestPrice, createRide, search, getRide,
       createBooking, confirmPayment, handleWebhook, cancelBooking, cancelRide, myTrips, myDrives,
       startRide, boardRider, completeRide, rate, wallet, withdraw, market, expireHolds,
+      verifyLicence, routeTraffic, boardQr, scanBoard, postLocation, sos, sharedTrip,
       localities: async () => ({ zones: E.ZONES, localities: E.LOCALITIES })
     };
   }

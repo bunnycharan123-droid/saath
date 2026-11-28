@@ -38,9 +38,9 @@
   return function seed(store, { now, id }) {
     const t = now();
     const users = DRIVERS.map(([phone, name, gender, model, plate, color, seats, fuel, rs, rc]) => {
-      const u = { id: id('usr'), phone, name, gender, email: null, verified: 1, rating_sum: Math.round(rc * (4.5 + (rs % 5) / 10)), rating_count: rc, trips: rc + 3, co2_g: rc * 2100, km_shared: rc * 17, created_at: t - 200 * 864e5 };
+      const u = { id: id('usr'), phone, name, gender, email: null, verified: 1, dl_verified: 1, dl_number: 'TS09' + phone.slice(-11).padStart(11, '2'), dl_name: name, contacts: [], auto_share: 0, rating_sum: Math.round(rc * (4.5 + (rs % 5) / 10)), rating_count: rc, trips: rc + 3, co2_g: rc * 2100, km_shared: rc * 17, created_at: t - 200 * 864e5 };
       store.insert('users', u);
-      const v = { id: id('veh'), user_id: u.id, model, plate, color, seats, fuel, created_at: u.created_at };
+      const v = { id: id('veh'), user_id: u.id, model, plate, color, seats, fuel, verified: 1, reg_type: 'non-transport', vehicle_class: 'Motor Car (LMV)', owner_name: name, owner_relation: null, rc_checked_at: t, created_at: u.created_at };
       store.insert('vehicles', v);
       return { u, v };
     });

@@ -38,8 +38,17 @@ test('full ride, payment, escrow and payout lifecycle', async () => {
   const rider = await login('9123456781', 'Test Rider');
   const D = driver.token, R = rider.token;
 
+  assert.strictEqual((await call('POST', '/vehicles', { plate: 'TS09AB1234', seats: 4 }, D)).status, 400, 'licence required first');
+  const lic = await call('POST', '/me/licence', { dlNumber: 'TS09 2019 0001234', dob: '1995-04-12' }, D);
+  assert.ok(lic.licenceVerified);
+  const cab = await call('POST', '/vehicles', { plate: 'TS08UC5678', seats: 4 }, D);
+  assert.strictEqual(cab.status, 403); assert.match(cab.error.message, /commercial/);
+  const notMine = await call('POST', '/vehicles', { plate: 'TS10AB9999', seats: 4 }, D);
+  assert.strictEqual(notMine.error.code, 'OWNER_MISMATCH');
   const veh = await call('POST', '/vehicles', { model: 'Maruti Swift', plate: 'TS 09 AB 1234', color: 'Red', seats: 4, fuel: 'petrol' }, D);
-  assert.strictEqual(veh.plate, 'TS09AB1234');
+  assert.strictEqual(veh.plate, 'TS09AB1234'); assert.ok(veh.verified); assert.strictEqual(veh.registrationType, 'non-transport');
+  assert.strictEqual((await call('POST', '/vehicles', { plate: 'TS09AB1234', seats: 4 }, R)).status, 400);
+  await call('PATCH', '/me', { contacts: [{ name: 'Amma', phone: '9900011122' }], autoShare: true }, R);
   const departAt = clock + 40 * 60e3;
   const q = await call('POST', '/rides/quote', { origin: 'KPY', dest: 'GCB', via: ['KPH', 'HTC'], departAt, vehicleId: veh.id }, D);
   assert.ok(q.fare > 0 && q.distanceKm > 5);
@@ -49,6 +58,7 @@ test('full ride, payment, escrow and payout lifecycle', async () => {
   const s = await call('GET', `/rides/search?from=KPH&to=HTC&after=${clock}`, null, R);
   const hit = s.results.find(r => r.id === ride.id);
   assert.ok(hit, 'ride is found for a sub-segment');
+  assert.ok(hit.traffic && hit.traffic.durationMin > 0 && hit.dropAt > hit.pickupAt, 'traffic-aware ETA');
 
   const bk = await call('POST', '/bookings', { rideId: ride.id, from: 'KPH', to: 'HTC', seats: 2 }, R);
   assert.strictEqual(bk.booking.status, 'pending_payment');
@@ -65,9 +75,24 @@ test('full ride, payment, escrow and payout lifecycle', async () => {
   const escrow = () => store.find('ledger', { account: 'escrow' }).reduce((a, l) => a + l.amount, 0);
   assert.strictEqual(escrow(), conf.fare);
 
+  assert.ok(conf.shareToken);
   assert.strictEqual((await call('POST', `/rides/${ride.id}/start`, null, D)).status, 'ongoing');
   assert.strictEqual((await call('POST', `/bookings/${bk.booking.id}/board`, { otp: '0000' === conf.otp ? '1111' : '0000' }, D)).status, 400);
-  assert.ok((await call('POST', `/bookings/${bk.booking.id}/board`, { otp: conf.otp }, D)).ok);
+  const qr = await call('GET', `/rides/${ride.id}/board-qr`, null, D);
+  assert.match(qr.payload, /^SAATH1:/);
+  assert.strictEqual((await call('POST', `/bookings/${bk.booking.id}/scan`, { code: 'SAATH1:ride_other:xyz' }, R)).error.code, 'WRONG_CAR');
+  const scanned = await call('POST', `/bookings/${bk.booking.id}/scan`, { code: qr.payload }, R);
+  assert.strictEqual(scanned.plate, 'TS09AB1234');
+  // live location on route, then a deviation
+  const onRoute = await call('POST', `/rides/${ride.id}/location`, { lat: 17.484, lng: 78.389 }, D);
+  assert.ok(onRoute.deviationKm < 0.5 && !onRoute.alert);
+  const off = await call('POST', `/rides/${ride.id}/location`, { lat: 17.36, lng: 78.47 }, D);
+  assert.ok(off.alert && off.deviationKm > 5);
+  const shared = await call('GET', `/share/${conf.shareToken}`);
+  assert.strictEqual(shared.vehicle.plate, 'TS09AB1234'); assert.ok(shared.deviationKm > 5); assert.ok(shared.live);
+  const help = await call('POST', `/bookings/${bk.booking.id}/sos`, { lat: 17.36, lng: 78.47 }, R);
+  assert.strictEqual(help.contactsAlerted, 1); assert.strictEqual(help.emergency, '112');
+  assert.ok(store.find('notifications', { kind: 'sos' }).length >= 2 && store.find('notifications', { kind: 'auto_share' }).length === 1);
   const done = await call('POST', `/rides/${ride.id}/complete`, null, D);
   assert.strictEqual(done.paidToWallet, conf.fare);
   assert.strictEqual(escrow(), 0);
@@ -84,6 +109,11 @@ test('full ride, payment, escrow and payout lifecycle', async () => {
   assert.strictEqual(all, 0, 'ledger balances');
   const me = await call('GET', '/me', null, R);
   assert.ok(me.co2SavedG > 0);
+  // anti-commercial cap: 2 rides a day
+  const t0 = clock + 26 * 36e5;
+  await call('POST', '/rides', { origin: 'KPY', dest: 'HTC', departAt: t0, seats: 3, vehicleId: veh.id }, D);
+  await call('POST', '/rides', { origin: 'HTC', dest: 'KPY', departAt: t0 + 9 * 36e5, seats: 3, vehicleId: veh.id }, D);
+  assert.strictEqual((await call('POST', '/rides', { origin: 'KPY', dest: 'GCB', departAt: t0 + 5 * 36e5, seats: 3, vehicleId: veh.id }, D)).error.code, 'DAILY_LIMIT');
 });
 
 test('cancellation refunds and seat hold expiry', async () => {

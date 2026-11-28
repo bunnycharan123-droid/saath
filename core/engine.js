@@ -53,7 +53,12 @@
     CO2_G_PER_KM: 121,          // avg Indian car, g CO2/km (one car off the road)
     PEAK: [[8 * 60, 10 * 60 + 30], [17 * 60 + 30, 20 * 60 + 30]],
     DEMAND_WINDOW_MIN: 90,
-    HOLD_MIN: 10                // seat hold while payment is pending
+    HOLD_MIN: 10,               // seat hold while payment is pending
+    FREE_FLOW_KMPH: 32,         // Hyderabad free-flow average for ETA
+    MAX_RIDES_PER_DAY: 2,       // commute out + back: keeps it carpooling, not cab work
+    MAX_RIDES_PER_WEEK: 10,
+    DEVIATION_KM: 1.5,          // off-route distance that triggers a safety alert
+    MAX_VEHICLES: 2
   };
 
   const rad = d => d * Math.PI / 180;
@@ -144,6 +149,27 @@
     return { base, multiplier: fixedFare != null ? 1 : mult, fare, fee, total: fare + fee, floor, ceil, level, mode: fixedFare != null ? 'fixed' : 'market' };
   }
 
+  /*
+   * Fallback congestion model (used when Google Routes API is not configured):
+   * time-of-day profile, heavier into the IT corridor in the morning and out of it in the evening.
+   */
+  function trafficModel(fromCode, toCode, ts) {
+    const m = minutesOfDay(ts), day = new Date(ts).getDay(), weekend = day === 0 || day === 6;
+    const bump = (c, w) => Math.exp(-(((m - c) / w) ** 2));
+    let f = 1.05 + (weekend ? 0.35 : 0.75) * bump(9 * 60 + 30, 75) + (weekend ? 0.45 : 0.85) * bump(18 * 60 + 45, 90) + 0.2 * bump(13 * 60 + 30, 90);
+    const a = BY_CODE[fromCode]?.zone, b = BY_CODE[toCode]?.zone;
+    if (!weekend && b === 'WIT' && m < 13 * 60) f += 0.25;
+    if (!weekend && a === 'WIT' && m >= 16 * 60) f += 0.25;
+    if (m < 6 * 60 || m > 23 * 60) f = 1;
+    f = Math.round(f * 100) / 100;
+    return { factor: f, level: trafficLevel(f) };
+  }
+  const trafficLevel = f => (f >= 1.9 ? 'severe' : f >= 1.5 ? 'heavy' : f >= 1.2 ? 'moderate' : 'light');
+  const freeFlowMin = km => Math.round((km / CFG.FREE_FLOW_KMPH) * 60);
+
+  // Distance (km) from a live GPS point to the ride's planned route.
+  function distToRoute(ride, lat, lng) { return Math.round(project(routePoints(ride), { lat, lng }).d * 100) / 100; }
+
   const co2SavedG = km => Math.round(km * CFG.CO2_G_PER_KM);
 
   // Cancellation policy -> share of fare refunded to the rider.
@@ -155,5 +181,5 @@
     return { fare: 0, fee: 0 };
   }
 
-  return { ZONES, LOCALITIES, BY_CODE, RUN_COST, CFG, haversine, roadKm, routeKm, routePoints, project, match, isPeak, corridor, marketMultiplier, baseSeatFare, quote, co2SavedG, refundShare };
+  return { trafficModel, trafficLevel, freeFlowMin, distToRoute, ZONES, LOCALITIES, BY_CODE, RUN_COST, CFG, haversine, roadKm, routeKm, routePoints, project, match, isPeak, corridor, marketMultiplier, baseSeatFare, quote, co2SavedG, refundShare };
 });

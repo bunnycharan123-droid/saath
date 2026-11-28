@@ -7,6 +7,7 @@ const routes = require('../core/routes');
 const seed = require('../core/seed');
 const { createSqliteStore } = require('./sqlite-store');
 const providers = require('./payments');
+const services = require('./providers');
 
 function loadEnv() {
   try {
@@ -33,7 +34,10 @@ function createApp(opts = {}) {
   const now = opts.now || (() => Date.now());
   const id = p => `${p}_${crypto.randomBytes(8).toString('hex')}`;
   const randomDigits = n => String(crypto.randomInt(0, 10 ** n)).padStart(n, '0');
-  const svc = createService({ store, payments, now, id, randomDigits, exposeOtp: !prod });
+  const { traffic, kyc, notify } = { ...services.fromEnv(env), ...(opts.providers || {}) };
+  if (prod && (kyc.name === 'mock')) throw new Error('Configure KYC_API_BASE for licence and RC verification in production');
+  const randomToken = () => crypto.randomBytes(12).toString('hex');
+  const svc = createService({ store, payments, kyc, traffic, notify, now, id, randomDigits, randomToken, exposeOtp: !prod, appUrl: env.APP_URL || '' });
 
   if (env.SEED !== 'false' && !store.find('users', {}).length) seed(store, { now, id });
 
@@ -65,7 +69,7 @@ function createApp(opts = {}) {
 
   app.use(express.json({ limit: '100kb' }));
   app.get('/api/health', (req, res) => res.json({ ok: true, provider: payments.name }));
-  app.get('/api/config', (req, res) => res.json({ provider: payments.name, razorpayKeyId: env.RAZORPAY_KEY_ID || null, demo: !prod }));
+  app.get('/api/config', (req, res) => res.json({ provider: payments.name, razorpayKeyId: env.RAZORPAY_KEY_ID || null, googleMapsKey: env.GOOGLE_MAPS_BROWSER_KEY || null, traffic: traffic.name, kyc: kyc.name, demo: !prod }));
 
   for (const [method, p, auth, handler] of routes) {
     if (p === '/payments/mock/pay' && payments.name !== 'mock') continue;
@@ -85,6 +89,8 @@ function createApp(opts = {}) {
     });
   }
   app.use('/api', (req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No such endpoint' } }));
+  app.get('/vendor/qrcode.js', (req, res) => res.sendFile(require.resolve('qrcode-generator/qrcode.js')));
+  app.get('/vendor/jsQR.js', (req, res) => res.sendFile(require.resolve('jsqr/dist/jsQR.js')));
   app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
 
   const timer = setInterval(() => svc.expireHolds(), 60e3); timer.unref();
