@@ -45,6 +45,22 @@ Drivers must pass these checks before they can offer a ride:
 | **SOS** | One tap sends the rider's location, the car number, the driver's details and the live link to their emergency contacts and the Saath safety desk. It also opens a one-tap call to **112**. |
 | **Women-only rides** | Women drivers can restrict a ride to women riders. |
 
+## TGSRTC bus data (GTFS)
+
+Saath uses TGSRTC's open GTFS feed (stops, routes, trips and timetables), published under the Telangana Open Data policy. TGSRTC's terms allow commercial and non-commercial use **with the attribution "Contains data provided by TGSRTC"**, which the app shows wherever the data appears. Saath must not suggest it is endorsed by TGSRTC.
+
+```bash
+node scripts/import-gtfs.js Telangana_opendata_gtfs_TGSRTC_25_September_2026.zip   # writes core/transit-data.js
+```
+
+What the app does with it:
+- **Bus alternative:** search results show direct TGSRTC routes between pickup and drop, how often they run at peak, the typical bus travel time, and the first and last bus. Routes with no direct bus are marked as gaps that a shared car can fill.
+- **Safe meeting points:** each locality's busiest TGSRTC stop becomes the suggested pickup and drop point. These are public, well-known places, and the drop is shown to the driver.
+- **More places to pick from:** busy bus hubs that are more than 2.2 km from any built-in locality are added as extra places riders can choose.
+- **Planning:** `transitGap()` flags corridors with thin bus service (no direct bus, or one less often than every 20 minutes at peak). That's where to recruit drivers first.
+
+The feed is refreshed monthly. Re-request it from https://www.tgsrtc.telangana.gov.in/open-data and run the importer again.
+
 ## Run it
 
 ```bash

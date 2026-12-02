@@ -17,7 +17,7 @@
   const now = () => Date.now();
   const P = SaathMockProviders;
   const randomToken = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
-  const svc = SaathService.createService({ store, payments, kyc: P.kyc(), traffic: P.traffic(), notify: P.notify(m => console.info('[demo notify]', m.kind, m.to, m.text)), now, id, randomDigits: rnd, randomToken, exposeOtp: true, appUrl: location.href.split('#')[0] });
+  const svc = SaathService.createService({ store, payments, transit: window.SaathTransit, kyc: P.kyc(), traffic: P.traffic(), notify: P.notify(m => console.info('[demo notify]', m.kind, m.to, m.text)), now, id, randomDigits: rnd, randomToken, exposeOtp: true, appUrl: location.href.split('#')[0] });
   SaathSeed(store, { now, id });
   const compiled = SaathRoutes.map(([m, p, auth, h]) => ({ m, auth, h, re: new RegExp('^' + p.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$') }));
   window.SaathDemoBackend = {
