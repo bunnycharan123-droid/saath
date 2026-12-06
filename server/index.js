@@ -9,6 +9,7 @@ const { createSqliteStore } = require('./sqlite-store');
 const providers = require('./payments');
 const services = require('./providers');
 const transit = require('../core/transit');
+const metro = require('../core/metro');
 
 function loadEnv() {
   try {
@@ -38,7 +39,7 @@ function createApp(opts = {}) {
   const { traffic, kyc, notify } = { ...services.fromEnv(env), ...(opts.providers || {}) };
   if (prod && (kyc.name === 'mock')) throw new Error('Configure KYC_API_BASE for licence and RC verification in production');
   const randomToken = () => crypto.randomBytes(12).toString('hex');
-  const svc = createService({ store, payments, kyc, traffic, notify, transit, now, id, randomDigits, randomToken, exposeOtp: !prod, appUrl: env.APP_URL || '' });
+  const svc = createService({ store, payments, kyc, traffic, notify, transit, metro, now, id, randomDigits, randomToken, exposeOtp: !prod, appUrl: env.APP_URL || '' });
 
   if (env.SEED !== 'false' && !store.find('users', {}).length) seed(store, { now, id });
 

@@ -283,6 +283,7 @@ const I = {
   share: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg>',
   sos: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 21h22zm-1 7h2v6h-2zm0 8h2v2h-2z"/></svg>',
   bus: '<svg viewBox="0 0 64 40"><rect x="8" y="4" width="48" height="28" rx="6" fill="#1f1f1f"/><rect x="12" y="8" width="40" height="11" rx="2" fill="#cfe3f3"/><rect x="12" y="22" width="8" height="5" rx="1" fill="#ffc043"/><rect x="44" y="22" width="8" height="5" rx="1" fill="#ffc043"/><circle cx="19" cy="34" r="4" fill="#111"/><circle cx="45" cy="34" r="4" fill="#111"/></svg>',
+  metro: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1f3a93"/><path d="M6.5 17V7h2l3.5 5 3.5-5h2v10h-2.2v-6.2L12 15.3l-3.3-4.5V17z" fill="#fff"/></svg>',
   wallet: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6a3 3 0 0 1 3-3h12v3h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3zm3-1a1 1 0 0 0 0 2h10V5zm11 8a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>',
   leaf: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 3S8 2 5 9c-2 4.6 1 9 1 9L4 21l1.4 1.4 2.3-2.3S12 22 16 18c5-5 4-15 4-15z"/></svg>',
   user: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6z"/></svg>',
@@ -367,6 +368,7 @@ function drawGoogle() {
   const ll = c => ({ lat: S.by[c].lat, lng: S.by[c].lng });
   const add = o => (G.overlays.push(o), o);
   const F = S.focus;
+  for (const ml of S.metroLines || []) add(new google.maps.Polyline({ map: G.map, path: ml.shape.map(p => ({ lat: p[0], lng: p[1] })), strokeColor: ml.color, strokeOpacity: .7, strokeWeight: 4 }));
   for (const r of (S.view === 'results' ? S.results?.results || [] : []).slice(0, 12)) if (r.id !== S.sel) add(new google.maps.Polyline({ map: G.map, path: [r.origin, ...r.via, r.dest].map(ll), strokeColor: '#000', strokeOpacity: .18, strokeWeight: 3 }));
   if (F && F.codes.length) {
     const path = F.polyline && google.maps.geometry ? google.maps.geometry.encoding.decodePath(F.polyline) : F.codes.map(ll);
@@ -418,6 +420,9 @@ function drawMap() {
   h += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="var(--road)" stroke-width="${Math.min(14, Math.max(5, kmPx * .3))}"/>`;
   h += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#f7c948" stroke-opacity=".55" stroke-width="${Math.min(4, Math.max(1.5, kmPx * .08))}"/>`;
   for (const r of roads) { const [a, c] = r.split('|'); h += `<path d="${line([pt(a), pt(c)])}" stroke="var(--road)" stroke-width="${Math.min(9, Math.max(3, kmPx * .18))}" stroke-linecap="round"/>`; }
+  const mo = F && F.codes.length > 1 ? .35 : .8;
+  for (const ml of S.metroLines || []) h += `<path d="${line(ml.shape.map(p => P(p[0], p[1])))}" fill="none" stroke="${ml.color}" stroke-opacity="${mo}" stroke-width="${Math.min(6, Math.max(2.5, kmPx * .12))}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (kmPx > 18) for (const st of S.metroStations || []) { const [x, y] = P(st.lat, st.lng); h += `<circle cx="${x}" cy="${y}" r="${st.lines.length > 1 ? 4.5 : 3}" fill="var(--bg)" stroke="var(--ink)" stroke-opacity="${mo}" stroke-width="1.5"/>`; }
   const rides = S.view === 'results' ? (S.results?.results || []).slice(0, 12) : [];
   for (const r of rides) if (r.id !== S.sel) h += `<path d="${smooth([r.origin, ...r.via, r.dest].map(pt))}" fill="none" stroke="var(--ink)" stroke-opacity=".16" stroke-width="3.5" stroke-linecap="round"/>`;
   if (F && F.codes.length > 1) {
@@ -504,7 +509,7 @@ V.home = () => {
   <div class="tiles">
     <button class="tile" data-act="search" data-p="to">${carSvg('white')}Ride</button>
     <button class="tile" data-act="go" data-v="drive">${carSvg('black')}Offer</button>
-    <button class="tile" data-act="search" data-p="to" data-bus="1">${I.bus}Bus info${S.config.transit || window.SaathTransit?.available ? '' : ''}</button>
+    <button class="tile" data-act="search" data-p="to" data-bus="1">${I.metro.replace('<svg', '<svg style="width:30px;height:30px"')}Metro & bus</button>
     <button class="tile" data-act="go" data-v="account" data-s="safety"><svg viewBox="0 0 64 40"><path d="M32 3 16 9v11c0 9.4 6.8 17.8 16 20 9.2-2.2 16-10.6 16-20V9z" fill="#05944f"/><path d="m24 21 6 6 11-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>Safety</button>
   </div>
   <div class="promo"><div><b>${(me.co2SavedG / 1000).toFixed(1)} kg CO₂ saved</b><span>${me.trips} shared trips · ${Math.round(me.kmShared)} km shared. Every seat you fill is one car fewer on Hyderabad's roads.</span></div>${I.leaf.replace('<svg', '<svg width="80" height="80" style="color:#3ccf7e"')}</div>`;
@@ -526,7 +531,7 @@ V.search = () => {
   ${!q && rec.length ? `<p class="sec">Recent</p><div class="rows">${rec.map(c => placeRow(c, true)).join('')}</div><p class="sec">All places</p>` : ''}
   <div class="rows">${list.map(l => placeRow(l.code)).join('') || '<div class="empty"><b>No place by that name</b>Try a nearby locality or bus stop.</div>'}</div>`;
 };
-const placeRow = (c, rec) => `<button class="rowi" data-act="place" data-c="${esc(c)}"><span class="ic">${rec ? I.clock : S.by[c]?.source === 'tgsrtc' ? I.bus.replace('viewBox="0 0 64 40"', 'viewBox="0 0 64 40" width="22"') : I.pin}</span><span><b>${esc(name(c))}</b><small>${esc(zoneOf(c))}${S.by[c]?.source === 'tgsrtc' ? ' · TGSRTC bus hub' : ''}</small></span></button>`;
+const placeRow = (c, rec) => `<button class="rowi" data-act="place" data-c="${esc(c)}"><span class="ic">${rec ? I.clock : S.by[c]?.source === 'metro' ? I.metro : S.by[c]?.source === 'tgsrtc' ? I.bus.replace('viewBox="0 0 64 40"', 'viewBox="0 0 64 40" width="22"') : I.pin}</span><span><b>${esc(name(c))}</b><small>${esc(zoneOf(c))}${S.by[c]?.source === 'tgsrtc' ? ' · TGSRTC bus hub' : S.by[c]?.source === 'metro' ? ' · Metro station' : ''}</small></span></button>`;
 
 function sortResults(list) {
   const f = S.filter, out = list.filter(r => f !== 'women' || r.womenOnly).filter(r => f !== 'ev' || r.vehicle.fuel === 'ev');
@@ -547,6 +552,7 @@ V.results = () => {
   <p class="sm mut" style="margin:4px 0 10px">${res.results.length} car${res.results.length === 1 ? '' : 's'} on your route · prices ${esc({ high: 'higher than usual — high demand', low: 'lower than usual', balanced: 'normal for this time' }[res.market.level])}</p>
   <div class="hscroll" style="margin-bottom:8px">${fl.map(([k, l]) => `<button class="chip" data-act="filter" data-k="${k}" aria-pressed="${S.filter === k}">${l}</button>`).join('')}</div>
   ${list.length ? list.map(rideOpt).join('') : `<div class="empty"><b>No cars on this route yet</b>Try a later time or a nearby pickup — or offer this ride yourself, others are searching too.<div class="sp"></div><button class="btn sm primary" data-act="go" data-v="drive">Offer this ride</button></div>`}
+  ${metroCard(res)}
   ${busCard(res)}
   ${sel ? `<div class="sticky"><button class="btn primary block" data-act="open" data-id="${esc(sel.id)}">Choose ${esc(sel.driver.name.split(' ')[0])} · ${rs(sel.quote.total * f.seats)}</button></div>` : ''}`;
 };
@@ -558,6 +564,13 @@ function rideOpt(r) {
       <span class="meta" style="display:block">${hm(r.pickupAt)} pickup · ${esc(inMin(r.pickupAt))} · drop ${hm(r.dropAt)}</span>
       <span class="tags">${r.vehicle.fuel === 'ev' ? '<span class="tag g">Electric</span>' : ''}${r.womenOnly ? '<span class="tag b">Women only</span>' : ''}${q.level === 'high' ? '<span class="tag a">Busy</span>' : q.level === 'low' ? '<span class="tag g">Great price</span>' : ''}${tTag(r.traffic)}<span class="tag">${r.seatsLeft} left</span></span></span>
     <span class="pr"><b>${rs(q.total)}</b><s>${esc(r.vehicle.model)}</s></span></button>`;
+}
+function metroCard(res) {
+  const m = res.metro; if (!m) return '';
+  const pills = m.lines.map(l => `<span class="tag" style="background:${esc(l.color)};color:#fff">${esc(l.name)}</span>`).join(' ');
+  return `<p class="sec">Or take the Metro</p><div class="opt" style="cursor:default;grid-template-columns:76px minmax(0,1fr) auto">${I.metro.replace('<svg', '<svg style="width:44px;height:44px;justify-self:center"')}
+    <span><b>${esc(m.from.name)} → ${esc(m.to.name)}</b><span class="meta" style="display:block">${m.changeAt ? `Change at ${esc(m.changeAt)} · ` : ''}every ~${m.everyMin} min · ${m.rideMin} min on the train · ${m.from.walkMin + m.to.walkMin} min walking</span><span class="tags">${pills}</span><span class="xs mut" style="display:block;margin-top:4px">${esc(m.attribution)}</span></span>
+    <span class="pr"><b>${m.fare != null ? '₹' + m.fare : ''}</b><s>~${m.totalMin} min</s></span></div>`;
 }
 function busCard(res) {
   const b = res.bus;
@@ -576,7 +589,7 @@ V.ride = () => {
   <p class="sm" style="margin:10px 0 2px">${esc(r.vehicle.color)} ${esc(r.vehicle.model)} · ${esc(fuelTag(r.vehicle.fuel))} · <span class="badge">${I.shield.replace('<svg', '<svg width="13" height="13"')}Private car, checked on Vahan</span></p>
   ${r.notes ? `<p class="sm mut">“${esc(r.notes)}”</p>` : ''}
   <div class="stops">
-    <div><b>${hm(r.pickupAt)} · ${esc(r.meetPickup ? r.meetPickup.name : name(S.find.from))}</b><small>${r.meetPickup ? `Busy TGSRTC stop in ${esc(name(S.find.from))} — public, easy to find` : `${esc(zoneOf(S.find.from))}${m.pickupDetourKm > 0.3 ? ` · ${m.pickupDetourKm} km from the car's route` : ' · on the car\'s route'}`}</small></div>
+    <div><b>${hm(r.pickupAt)} · ${esc(r.meetPickup ? r.meetPickup.name : name(S.find.from))}</b><small>${r.meetPickup ? (r.meetPickup.kind === 'metro' ? `Meet outside the station — CCTV-covered and staffed · ${r.meetPickup.walkMin} min walk from ${esc(name(S.find.from))}` : `Busy TGSRTC stop in ${esc(name(S.find.from))} — public, easy to find`) : `${esc(zoneOf(S.find.from))}${m.pickupDetourKm > 0.3 ? ` · ${m.pickupDetourKm} km from the car's route` : ' · on the car\'s route'}`}</small></div>
     <div class="d"><b>${hm(r.dropAt)} · ${esc(r.meetDrop ? r.meetDrop.name : name(S.find.to))}</b><small>${m.segmentKm} km · ${r.traffic.durationMin} min · ${esc(TRAFFIC[r.traffic.level].toLowerCase())}${r.traffic.delayMin >= 3 ? ` (+${r.traffic.delayMin} min)` : ''}${r.traffic.source === 'google' ? ' · live' : ''}</small></div>
   </div>
   <details class="fare"><summary><span>Fare per seat</span><span>${rs(q.total)} ${I.chev}</span></summary>
@@ -725,7 +738,7 @@ V.account = () => {
   ${m.licenceVerified ? `<details><summary class="btn sm" style="list-style:none;margin-top:8px">+ Add a car</summary><div class="sp2"></div>${vehicleForm()}</details>` : ''}
   ${DEMO ? `<div class="demo"><b>Demo accounts</b><p class="xs mut" style="margin:4px 0 10px">Switch to a driver to start a trip, show the boarding QR and get paid. Priya's Kukatpally → HITEC ride leaves soonest.</p><div class="chips">${[['9800000001', 'Priya (driver)'], ['9800000002', 'Arjun (EV driver)'], [S.homePhone || '9876543210', 'Back to my account']].map(([p, l]) => `<button class="chip" data-act="demoas" data-p="${p}">${l}</button>`).join('')}</div></div>` : ''}
   <div class="sp"></div><button class="btn ghost block" data-act="signout">${I.out.replace('<svg', '<svg width="18" height="18"')} Sign out</button>
-  ${window.SaathTransit?.available || S.config.transit ? `<p class="xs mut" style="margin-top:14px">Bus routes and stops: Contains data provided by TGSRTC.</p>` : ''}`;
+  <p class="xs mut" style="margin-top:14px">${S.metroAttr ? esc(S.metroAttr) + ' ' : ''}${window.SaathTransit?.available || S.config.transit ? 'Bus routes and stops: Contains data provided by TGSRTC.' : ''}</p>`;
 };
 
 V.track = () => {
@@ -1109,7 +1122,7 @@ function signOut() { S.token = null; S.me = null; store.set('saath_token', null)
 (async function boot() {
   try {
     if (!DEMO) S.config = await fetch('/api/config').then(r => r.json()); else S.config = SaathDemoBackend.config;
-    const L = await api('GET', '/localities'); S.locs = L.localities; S.zones = L.zones; S.by = Object.fromEntries(S.locs.map(l => [l.code, l]));
+    const L = await api('GET', '/localities'); S.locs = L.localities; S.zones = L.zones; S.metroLines = L.metroLines || []; S.metroStations = L.metroStations || []; S.metroAttr = L.metroAttribution; S.by = Object.fromEntries(S.locs.map(l => [l.code, l]));
     S.focus = { codes: ['KPY', 'KPH', 'MDP', 'HTC'] };
     const tok = DEMO ? null : store.get('saath_token');
     if (tok) { S.token = tok; try { S.me = await api('GET', '/me'); S.find.from ||= 'KPY'; S.focus = null; } catch { S.token = null; } }

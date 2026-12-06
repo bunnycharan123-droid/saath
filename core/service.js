@@ -18,7 +18,7 @@
   const fail = (s, c, m) => { throw new AppError(s, c, m); };
   const must = (cond, s, c, m) => { if (!cond) fail(s, c, m); };
 
-  function createService({ store, payments, kyc, traffic, notify, transit = null, now = () => Date.now(), id, randomDigits, randomToken, exposeOtp = false, appUrl = '' }) {
+  function createService({ store, payments, kyc, traffic, notify, transit = null, metro = null, now = () => Date.now(), id, randomDigits, randomToken, exposeOtp = false, appUrl = '' }) {
     const S = store;
     const DAY = 864e5;
 
@@ -42,6 +42,8 @@
       const r = await notify.send({ to, text, kind });
       S.insert('notifications', { id: id('ntf'), to_phone: to, kind, text, created_at: now(), provider_ref: r?.id || null });
     }
+    // Safe public meeting point: a metro station within 800 m (CCTV, staff), else the busiest bus stop.
+    const meet = code => metro?.meetAt(code) || (transit?.meetAt(code) ? { ...transit.meetAt(code), kind: 'bus' } : null);
     const contactsOf = u => (Array.isArray(u?.contacts) ? u.contacts : []);
 
     // Double-entry ledger: every posting must net to zero.
@@ -260,7 +262,7 @@
       const lead = E.trafficModel(r.origin, from, r.depart_at).factor;
       const pickupAt = r.depart_at + Math.round(m.pickupEtaMin * 0.75 * lead) * 6e4;
       const t = await trafficFor(from, to, [], pickupAt);
-      return { pickupAt, dropAt: pickupAt + t.durationMin * 6e4, meetPickup: transit?.meetAt(from) || null, meetDrop: transit?.meetAt(to) || null, traffic: { level: t.level, factor: t.factor, durationMin: t.durationMin, delayMin: Math.max(0, t.durationMin - t.freeMin), source: t.source } };
+      return { pickupAt, dropAt: pickupAt + t.durationMin * 6e4, meetPickup: meet(from), meetDrop: meet(to), traffic: { level: t.level, factor: t.factor, durationMin: t.durationMin, delayMin: Math.max(0, t.durationMin - t.freeMin), source: t.source } };
     }
     async function routeTraffic(uid, { from, to, via, at }) {
       user(uid);
@@ -286,7 +288,7 @@
         out.push(rideCard(r, { match: m, quote: q, ...(await timing(r, m, from, to)) }));
       }
       out.sort((a, b) => a.pickupAt - b.pickupAt);
-      return { from, to, results: out, bus: transit?.busOption(from, to) || null, transit: transit?.available ? { attribution: transit.attribution } : null, market: { level: out[0]?.quote.level || 'balanced', supplySeats: out.reduce((a, r) => a + r.seatsLeft, 0) } };
+      return { from, to, results: out, bus: transit?.busOption(from, to) || null, metro: metro?.metroOption(from, to, after) || null, transit: transit?.available ? { attribution: transit.attribution } : null, market: { level: out[0]?.quote.level || 'balanced', supplySeats: out.reduce((a, r) => a + r.seatsLeft, 0) } };
     }
 
     async function getRide(uid, rideId, { from, to } = {}) {
@@ -376,7 +378,7 @@
         id: b.id, status: b.status, seats: b.seats, pickup: b.pickup, drop: b.drop, segmentKm: b.segment_km,
         farePerSeat: b.fare_per_seat, fare: b.fare, fee: b.fee, amount: b.amount, multiplier: b.multiplier,
         holdUntil: b.hold_until, pickupAt: b.pickup_at, otp: ['confirmed', 'boarded'].includes(b.status) ? b.otp : null,
-        meetPickup: transit?.meetAt(b.pickup) || null, refund: b.refund || 0, rated: !!b.rated_driver, ride: r && rideCard(r), createdAt: b.created_at,
+        meetPickup: meet(b.pickup), refund: b.refund || 0, rated: !!b.rated_driver, ride: r && rideCard(r), createdAt: b.created_at,
         shareToken: ['confirmed', 'boarded', 'completed'].includes(b.status) ? b.share_token : null,
         boardedBy: b.boarded_by || null, sosAt: b.sos_at || null,
         live: r && ['ongoing'].includes(r.status) ? { lat: r.last_lat, lng: r.last_lng, at: r.last_at, deviationKm: r.deviation_km || 0 } : null
@@ -433,7 +435,7 @@
       user(uid);
       return S.find('rides', { driver_id: uid }).sort((a, b) => b.depart_at - a.depart_at).map(r => rideCard(r, {
         passengers: S.find('bookings', { ride_id: r.id }, b => ['confirmed', 'boarded', 'completed', 'no_show'].includes(b.status)).map(b => ({
-          bookingId: b.id, status: b.status, boardedBy: b.boarded_by || null, meetPickup: transit?.meetAt(b.pickup) || null, seats: b.seats, pickup: b.pickup, drop: b.drop, pickupAt: b.pickup_at, fare: b.fare, rated: !!b.rated_rider,
+          bookingId: b.id, status: b.status, boardedBy: b.boarded_by || null, meetPickup: meet(b.pickup), seats: b.seats, pickup: b.pickup, drop: b.drop, pickupAt: b.pickup_at, fare: b.fare, rated: !!b.rated_rider,
           rider: { ...publicUser(S.get('users', b.rider_id)), phoneMasked: '******' + (S.get('users', b.rider_id)?.phone || '').slice(-4) }
         })),
         earnings: S.find('bookings', { ride_id: r.id }, b => ['confirmed', 'boarded', 'completed'].includes(b.status)).reduce((a, b) => a + b.fare, 0),
@@ -649,7 +651,7 @@
       createBooking, confirmPayment, handleWebhook, cancelBooking, cancelRide, myTrips, myDrives,
       startRide, boardRider, completeRide, rate, wallet, withdraw, market, expireHolds,
       verifyLicence, routeTraffic, boardQr, scanBoard, postLocation, sos, sharedTrip,
-      localities: async () => ({ zones: E.ZONES, localities: E.LOCALITIES })
+      localities: async () => ({ zones: E.ZONES, localities: E.LOCALITIES, metroLines: metro?.available ? metro.lines() : [], metroStations: metro?.available ? metro.stations.map(s => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng, lines: s.lines })) : [], metroAttribution: metro?.attribution || null })
     };
   }
 

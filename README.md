@@ -45,6 +45,20 @@ Drivers must pass these checks before they can offer a ride:
 | **SOS** | One tap sends the rider's location, the car number, the driver's details and the live link to their emergency contacts and the Saath safety desk. It also opens a one-tap call to **112**. |
 | **Women-only rides** | Women drivers can restrict a ride to women riders. |
 
+## Hyderabad Metro data (HMRL GTFS) — loaded
+
+The real HMRL feed (version of 1 December 2026: 57 stations, Red, Green and Blue lines, 2,840 trips, the full fare table and the track shapes) is imported into `core/metro-data.js`. HMRL's terms allow commercial and non-commercial use **with the attribution "Contains data provided by Hyderabad Metro Rail Ltd."**, which the app shows wherever the data appears.
+
+```bash
+node scripts/import-metro.js Telangana_opendata_gtfs_hmrl_01_December_2026.zip   # regenerate core/metro-data.js
+```
+
+What the app does with it:
+- **Metro option on every search:** nearest stations at both ends (within a 1.6 km walk), the lines, the interchange (Ameerpet, MGBS, or the Parade Ground walkway), how often trains run at peak and off-peak, time on the train, door-to-door time including walking and waiting, and the HMRL fare.
+- **Safe meeting points:** if a metro station is within 800 m, pickup and drop happen outside it, because stations are CCTV-covered and staffed. Otherwise the app uses the busiest TGSRTC stop.
+- **More places:** 23 stations away from the built-in localities (Paradise, Nagole, RTC Cross Roads and others) are added as pickup and drop places.
+- **Map:** the three lines are drawn in their official colours, with stations shown when you zoom in.
+
 ## TGSRTC bus data (GTFS)
 
 Saath uses TGSRTC's open GTFS feed (stops, routes, trips and timetables), published under the Telangana Open Data policy. TGSRTC's terms allow commercial and non-commercial use **with the attribution "Contains data provided by TGSRTC"**, which the app shows wherever the data appears. Saath must not suggest it is endorsed by TGSRTC.
