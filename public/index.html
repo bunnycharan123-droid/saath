@@ -2,200 +2,256 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <title>Saath — Hyderabad carpool</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /*
-VOICE: calm, confident consumer mobility — a shipped app, not a mock.
-IDEA: a city transit plate — Hyderabad drawn as a route map, every shared ride a vermilion line.
-PICTURE: the live map of localities, ORR ring, Hussain Sagar and Musi; your route drawn bold.
-COLOUR and TYPE: white / near-black, one vermilion mass; Sofia Sans Condensed 800 + Instrument Sans.
-LAYOUT: app panel left, map fills the rest; on phones the map sits on top and the panel scrolls below.
+VOICE: a shipped ride-hailing product — calm, black and white, nothing decorative.
+IDEA: the city map is the app; one floating sheet carries the task in hand.
+PICTURE: a greyscale Hyderabad map with your route drawn in black, pickup dot and drop square.
+COLOUR and TYPE: white/black with grey surfaces, blue for live, green for safe, red for SOS; Inter.
+LAYOUT: full-bleed map; floating panel on the left (desktop) or a bottom sheet (phone).
 */
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#15110e,#f5efea);--mut:light-dark(#6d635c,#a99d94);
---line:light-dark(#ece5df,#2b221d);--card:light-dark(#f8f4f1,#1b1411);--card2:light-dark(#ffffff,#221a16);
---acc:light-dark(#ff4a1c,#ff6436);--acc2:light-dark(#ffe6dd,#3a1a10);--accInk:#fff;
---land:light-dark(#f4eee8,#1a120f);--land2:light-dark(#ebe3db,#241a15);--water:light-dark(#cfe2e8,#16262b);
---ok:light-dark(#17804a,#53c487);--okBg:light-dark(#e3f4ea,#12291c);--warn:light-dark(#a35b00,#f0a640);--warnBg:light-dark(#fdf0dc,#2e210d);
---shadow:0 1px 2px rgb(0 0 0/.06),0 8px 24px rgb(0 0 0/.08);--r:16px}
+--bg:light-dark(#fff,#0c0c0c);--ink:light-dark(#000,#fff);--ink2:light-dark(#5e5e5e,#a6a6a6);--ink3:light-dark(#8a8a8a,#7a7a7a);
+--fill:light-dark(#f3f3f3,#1c1c1c);--fill2:light-dark(#e8e8e8,#262626);--line:light-dark(#ececec,#262626);
+--land:light-dark(#eceef0,#17191c);--block:light-dark(#e2e5e8,#1d2024);--road:light-dark(#fff,#2a2d31);--water:light-dark(#c9dbe6,#1a2a33);
+--blue:#276ef1;--green:light-dark(#05944f,#3ccf7e);--greenBg:light-dark(#e6f4ec,#10261a);--red:#e11900;--redBg:light-dark(#ffe9e5,#3a120c);--amber:light-dark(#bc8a00,#ffc043);--amberBg:light-dark(#fff3d6,#33270a);
+--r:16px;--shadow:0 4px 24px rgb(0 0 0/.16);--shadow2:0 2px 8px rgb(0 0 0/.12)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
-h1,h2,.disp{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
-h1{font-size:clamp(32px,4.2vw,44px)}h2{font-size:26px}
-p{margin:0}
+html,body{height:100%;margin:0}
+body{background:var(--land);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
-.app{display:grid;grid-template-columns:minmax(360px,440px) minmax(0,1fr);height:100dvh}
-.panel{display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--bg);height:100dvh;order:0}
-.view{flex:1;overflow-y:auto;padding:24px 22px 32px;scroll-behavior:smooth}
-.map{position:relative;background:var(--land);overflow:hidden;order:1}
-.map>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.brand{position:absolute;top:18px;left:20px;display:flex;align-items:center;gap:10px;font:800 28px "Sofia Sans Condensed",sans-serif;pointer-events:none}
-.brand i{width:30px;height:30px;border-radius:9px;background:var(--acc);display:grid;place-items:center}
-.livebox{position:absolute;left:20px;bottom:20px;width:min(340px,calc(100% - 40px));background:var(--card2);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 18px}
-.livebox h3{margin:0 0 2px;font-size:15px}.livebox .sub{font-size:13px;color:var(--mut);margin-bottom:10px}
-.mrow{display:grid;grid-template-columns:minmax(0,1fr) 92px 44px;gap:10px;align-items:center;font-size:13px;padding:4px 0}
-.mbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.mbar b{display:block;height:100%;background:var(--acc)}
-.mrow .x{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
-.stats{position:absolute;top:18px;right:20px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.pill{background:var(--card2);box-shadow:var(--shadow);border-radius:999px;padding:7px 14px;font-size:13px;white-space:nowrap}.pill b{font-variant-numeric:tabular-nums}
-.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--bg);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;padding:8px 0;min-height:52px;border-radius:12px;color:var(--mut);cursor:pointer}
-.tabs button svg{width:22px;height:22px}
-.tabs button[aria-current=page]{color:var(--acc);font-weight:600}
-.tabs button:hover{background:var(--card)}
-.vh{margin-bottom:18px}.vh p{color:var(--mut);margin-top:8px}
-.card{background:var(--card);border-radius:var(--r);padding:16px}
+h1,h2,h3,p{margin:0}
+h1{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:22px;font-weight:700;letter-spacing:-.01em}
+h3{font-size:17px;font-weight:700}
+.map{position:fixed;inset:0}
+.map>svg,.gmap{position:absolute;inset:0;width:100%;height:100%}
+.brand{position:fixed;top:calc(14px + env(safe-area-inset-top));right:16px;z-index:3;display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:999px;padding:8px 14px 8px 10px;box-shadow:var(--shadow2);font-weight:800;font-size:17px;letter-spacing:-.02em}
+.brand i{width:22px;height:22px;border-radius:50%;background:var(--ink);display:grid;place-items:center}
+.mstats{position:fixed;right:16px;top:calc(64px + env(safe-area-inset-top));z-index:3;display:grid;gap:6px;justify-items:end}
+.pill{background:var(--bg);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;box-shadow:var(--shadow2);white-space:nowrap}
+.pill .lv{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px;vertical-align:1px}
+/* panel */
+.panel{position:fixed;z-index:4;left:16px;top:16px;bottom:16px;width:min(420px,calc(100vw - 32px));background:var(--bg);border-radius:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+.view{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:20px 20px 24px}
+.grab{display:none}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--bg)}
+.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:600;padding:7px 0;min-height:50px;color:var(--ink3);cursor:pointer;border-radius:12px}
+.tabs svg{width:23px;height:23px}
+.tabs button[aria-current=page]{color:var(--ink)}
+@media(max-width:820px){
+ .panel{left:0;right:0;bottom:0;top:auto;width:auto;height:min(64dvh,620px);border-radius:22px 22px 0 0;transition:height .28s cubic-bezier(.2,.8,.2,1)}
+ .panel.tall{height:calc(100dvh - 56px - env(safe-area-inset-top))}
+ .panel.short{height:min(44dvh,420px)}
+ .grab{display:block;border:0;background:none;width:100%;padding:8px 0 0;cursor:grab}
+ .grab::before{content:"";display:block;margin:0 auto;width:40px;height:5px;border-radius:3px;background:var(--fill2)}
+ .view{padding:12px 16px 20px}
+ .mstats{display:none}
+ h1{font-size:25px}
+}
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:0 18px;min-height:52px;font-weight:600;font-size:16px;cursor:pointer;background:var(--fill);color:var(--ink);text-decoration:none;white-space:nowrap;transition:transform .08s,background .15s}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.btn.danger{background:var(--red);color:#fff}
+.btn.ghost{background:none;border:1.5px solid var(--fill2)}
+.btn.sm{min-height:40px;padding:0 14px;font-size:14px;border-radius:999px}
+.btn.block{width:100%}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--fill);display:grid;place-items:center;cursor:pointer;flex:none}
+.iconbtn svg{width:20px;height:20px}
+label.f{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--ink2)}
+input,select,textarea{width:100%;font-size:16px;font-weight:500;background:var(--fill);border:2px solid transparent;border-radius:10px;padding:12px 14px;min-height:50px;color:var(--ink)}
+input:focus,select:focus{border-color:var(--ink);background:var(--bg);outline:none}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
 .form{display:grid;gap:12px}
-label{display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--mut)}
-input,select,textarea{width:100%;font-size:16px;font-weight:500;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-height:46px}
-select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
-input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.rf{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:end}
-.rf .stack2{display:grid;gap:10px}
-.swap{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);cursor:pointer;display:grid;place-items:center;margin-bottom:28px}
-.row2{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;min-height:36px}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:13px 18px;font-weight:600;font-size:16px;min-height:50px;cursor:pointer;background:var(--card);color:var(--ink);text-decoration:none}
-.btn.primary{background:var(--acc);color:var(--accInk)}.btn.primary:hover{filter:brightness(1.05)}
-.btn.dark{background:var(--ink);color:var(--bg)}
-.btn.ghost{background:none;border:1px solid var(--line)}
-.btn.sm{min-height:40px;padding:8px 14px;font-size:14px;border-radius:12px}
-.btn.block{width:100%}.btn:disabled{opacity:.5;cursor:not-allowed}
-.back{border:0;background:none;color:var(--mut);font-weight:600;padding:6px 0;cursor:pointer;margin-bottom:6px;min-height:44px}
-.mkt{display:flex;gap:10px;align-items:center;margin:20px 0 10px;font-size:14px;color:var(--mut)}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--acc);flex:none}
-.ride{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card2);border-radius:var(--r);padding:14px;cursor:pointer;margin-bottom:10px;transition:border-color .15s,transform .15s}
-.ride:hover{border-color:var(--acc)}.ride.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
-.t{font:800 24px/1 "Sofia Sans Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
-.t small{display:block;font:500 12px "Instrument Sans";color:var(--mut);margin-top:4px}
-.who{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
-.av{width:30px;height:30px;border-radius:50%;background:var(--acc2);color:var(--acc);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
-.av.lg{width:56px;height:56px;font-size:20px}
-.mut{color:var(--mut)}.sm{font-size:13px}
-.path{font-size:13px;color:var(--mut);margin:3px 0 6px}
-.tags{display:flex;gap:5px;flex-wrap:wrap}
-.tag{font-size:12px;font-weight:600;border-radius:6px;padding:2px 7px;background:var(--card);white-space:nowrap}
-.tag.high{background:var(--acc2);color:var(--acc)}.tag.low{background:var(--okBg);color:var(--ok)}
-.tag.ok{background:var(--okBg);color:var(--ok)}.tag.warn{background:var(--warnBg);color:var(--warn)}
-.price{text-align:right;white-space:nowrap}.price b{font:800 24px/1 "Sofia Sans Condensed",sans-serif}.price span{display:block;font-size:12px;color:var(--mut);margin-top:4px}
-.empty{text-align:center;padding:30px 12px;color:var(--mut)}
-.tl{position:relative;padding-left:26px;margin:14px 0}
-.tl::before{content:"";position:absolute;left:7px;top:10px;bottom:10px;width:2px;background:var(--acc)}
-.tl div{position:relative;padding:6px 0}
-.tl div::before{content:"";position:absolute;left:-24px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:3px solid var(--acc)}
-.tl div.mid::before{width:8px;height:8px;left:-22px;top:14px;border-width:2px;border-color:var(--mut)}
-.tl b{font-variant-numeric:tabular-nums}
-.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:15px}
-.kv .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.kv .tot{font-weight:700;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
-.stepper{display:flex;align-items:center;gap:6px}.stepper button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-size:20px;cursor:pointer}
-.stepper output{min-width:28px;text-align:center;font-weight:700;font-size:18px}
-.sp{height:16px}.sp2{height:8px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.sp{height:18px}.sp2{height:10px}
 .between{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:12px;padding:4px;margin-bottom:16px}
-.seg button{border:0;background:none;border-radius:9px;padding:9px;font-weight:600;cursor:pointer;min-height:40px;color:var(--mut)}
-.seg button[aria-pressed=true]{background:var(--card2);color:var(--ink);box-shadow:var(--shadow)}
-.status{font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px;white-space:nowrap}
-.code{font:800 44px/1 "Sofia Sans Condensed",sans-serif;letter-spacing:.18em;font-variant-numeric:tabular-nums}
-.big{font:800 52px/1 "Sofia Sans Condensed",sans-serif;font-variant-numeric:tabular-nums}
-.list{display:grid;gap:10px}
-.li{border:1px solid var(--line);border-radius:var(--r);padding:14px;background:var(--card2)}
-.ent{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
-.ent .r{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.pos{color:var(--ok)}
-.pax{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-.otpin{display:flex;gap:6px}.otpin input{width:90px;text-align:center;letter-spacing:.2em;min-height:40px;padding:6px}
-.stars{display:flex;gap:4px}.stars button{border:0;background:none;font-size:26px;cursor:pointer;color:var(--line);min-width:36px;min-height:40px}
-.stars button.on{color:var(--acc)}
-.impact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
-.impact div{background:var(--card);border-radius:14px;padding:12px}
-.impact b{display:block;font:800 26px/1 "Sofia Sans Condensed",sans-serif;font-variant-numeric:tabular-nums}
-.impact span{font-size:12px;color:var(--mut)}
-.toggle{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);font-weight:500}.toggle input{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
-.quote{border:1px dashed var(--acc);border-radius:var(--r);padding:14px;background:var(--acc2)}
-input[type=range]{padding:0;min-height:30px;accent-color:var(--acc);background:none;border:0}
+.mut{color:var(--ink2)}.sm{font-size:14px}.xs{font-size:12.5px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:0;background:var(--fill);border-radius:999px;padding:0 14px;min-height:38px;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chip svg{width:16px;height:16px}
+.hscroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+.hscroll::-webkit-scrollbar{display:none}
+.hscroll>*,.chips>*{flex:none}
+.toggle{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:500;cursor:pointer}
+.toggle input{width:22px;height:22px;min-height:0;accent-color:var(--ink);flex:none}
+/* home */
+.greet{font-size:14px;color:var(--ink2);font-weight:600;margin-bottom:4px}
+.whereto{width:100%;display:flex;align-items:center;gap:12px;border:0;background:var(--fill);border-radius:999px;padding:6px 6px 6px 18px;min-height:56px;cursor:pointer;text-align:left;margin:14px 0 6px}
+.whereto b{flex:1;font-size:19px;font-weight:700}
+.whereto .when{display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:999px;padding:9px 14px;font-weight:600;font-size:14px;white-space:nowrap}
+.rows{display:grid}
+.rowi{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left;cursor:pointer}
+.rowi:last-child{border-bottom:0}
+.rowi .ic{width:40px;height:40px;border-radius:50%;background:var(--fill);display:grid;place-items:center}
+.rowi .ic svg{width:19px;height:19px}
+.rowi b{display:block;font-weight:600}
+.rowi small{display:block;color:var(--ink2);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.tile{border:0;background:var(--fill);border-radius:14px;padding:12px 6px 10px;display:grid;justify-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;min-height:92px;position:relative}
+.tile svg{width:44px;height:30px}
+.tile .new{position:absolute;top:6px;right:6px;background:var(--green);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px}
+.promo{border-radius:16px;background:var(--ink);color:var(--bg);padding:18px;display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:10px;align-items:center;margin-top:18px}
+.promo b{font-size:20px;font-weight:800;letter-spacing:-.02em;display:block}
+.promo span{font-size:13.5px;opacity:.8}
+/* search */
+.routebox{display:grid;grid-template-columns:22px minmax(0,1fr) 44px;gap:6px 10px;align-items:center;margin:6px 0 10px}
+.routebox .dots{grid-row:span 2;display:grid;justify-items:center;gap:3px;align-self:stretch;padding:18px 0}
+.routebox .dots i{width:9px;height:9px;border-radius:50%;background:var(--ink)}
+.routebox .dots s{flex:1;width:2px;background:var(--ink3);min-height:26px}
+.routebox .dots u{width:9px;height:9px;background:var(--ink)}
+.routebox input{background:var(--fill)}
+.routebox .swapb{grid-row:span 2}
+.useloc{display:flex;align-items:center;gap:12px;border:0;background:none;padding:12px 0;width:100%;text-align:left;cursor:pointer;font-weight:600;color:var(--blue)}
+/* results */
+.rhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.rsum{flex:1;border:0;background:var(--fill);border-radius:12px;padding:8px 12px;text-align:left;cursor:pointer;min-height:48px}
+.rsum b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rsum small{color:var(--ink2);font-size:12.5px}
+.opt{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;border:2px solid transparent;background:none;border-radius:14px;padding:10px 10px;text-align:left;cursor:pointer;margin-bottom:4px;transition:background .15s}
+.opt:hover{background:var(--fill)}
+.opt.sel{border-color:var(--ink);background:var(--bg)}
+.opt .car{width:76px;height:38px}
+.opt b{font-weight:700;font-size:16px}
+.opt .meta{font-size:13px;color:var(--ink2);margin-top:1px}
+.opt .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.opt .pr{text-align:right;white-space:nowrap}
+.opt .pr b{font-size:17px}
+.opt .pr s{display:block;font-size:12px;color:var(--ink3);text-decoration:none}
+.tag{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--fill);white-space:nowrap;display:inline-flex;gap:4px;align-items:center}
+.tag.g{background:var(--greenBg);color:var(--green)}.tag.b{background:#e7efff;color:var(--blue)}.tag.a{background:var(--amberBg);color:var(--amber)}.tag.r{background:var(--redBg);color:var(--red)}
+:root[data-theme=dark] .tag.b{background:#14213d}
+.tag svg{width:12px;height:12px}
+.sticky{position:sticky;bottom:-24px;margin:12px -20px -24px;padding:12px 20px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 18px);display:grid;gap:8px}
+@media(max-width:820px){.sticky{margin:12px -16px -20px;padding:12px 16px 16px;bottom:-20px}.hscroll{margin:0 -16px;padding:0 16px}}
+.sec{font-size:13px;font-weight:700;color:var(--ink2);margin:16px 0 6px}
+.skel{height:64px;border-radius:14px;background:linear-gradient(90deg,var(--fill) 25%,var(--fill2) 50%,var(--fill) 75%);background-size:200% 100%;animation:sh 1.2s infinite;margin-bottom:8px}
+@keyframes sh{to{background-position:-200% 0}}
+.empty{text-align:center;padding:26px 8px;color:var(--ink2)}
+.empty b{color:var(--ink);display:block;font-size:17px;margin-bottom:6px}
+/* ride confirm / trip */
+.head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.head .t{flex:1}
+.drv{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center}
+.av{width:48px;height:48px;border-radius:50%;background:var(--fill2);display:grid;place-items:center;font-weight:700;font-size:16px;flex:none;position:relative}
+.av.lg{width:56px;height:56px;font-size:18px}
+.av .st{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);background:var(--bg);border-radius:999px;padding:0 6px;font-size:11px;font-weight:700;box-shadow:var(--shadow2);white-space:nowrap}
+.plate{display:inline-block;background:var(--fill);border-radius:8px;padding:4px 10px;font-weight:800;font-size:22px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.carbig{width:110px;height:56px}
+.stops{position:relative;padding-left:28px;margin:6px 0}
+.stops div{position:relative;padding:9px 0}
+.stops div::before{content:"";position:absolute;left:-24px;top:15px;width:10px;height:10px;border-radius:50%;background:var(--ink)}
+.stops div.d::before{border-radius:1px}
+.stops::before{content:"";position:absolute;left:8px;top:24px;bottom:24px;width:2px;background:var(--ink3)}
+.stops b{font-weight:600}
+.stops small{display:block;color:var(--ink2);font-size:13px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;font-size:15px}
+.kv .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kv .tot{font-weight:700;border-top:1px solid var(--line);padding-top:10px}
+details.fare summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:12px 0;font-weight:600}
+details.fare summary::-webkit-details-marker{display:none}
+.stepper{display:flex;align-items:center;gap:4px;background:var(--fill);border-radius:999px;padding:3px}
+.stepper button{width:38px;height:38px;border-radius:50%;border:0;background:var(--bg);font-size:20px;font-weight:600;cursor:pointer;box-shadow:var(--shadow2)}
+.stepper output{min-width:26px;text-align:center;font-weight:700}
+.pmrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:12px 0}
+.pmrow .upiic{width:38px;height:26px;border-radius:6px;background:var(--fill2);display:grid;place-items:center;font-size:10px;font-weight:800}
+.status{background:var(--ink);color:var(--bg);border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.status b{font-size:20px;font-weight:700;display:block;letter-spacing:-.01em}
+.status span{opacity:.8;font-size:14px}
+.status.ok{background:var(--green);color:#fff}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.acts button{border:0;background:var(--fill);border-radius:14px;padding:12px 4px;display:grid;justify-items:center;gap:5px;font-size:13px;font-weight:600;cursor:pointer;min-height:72px}
+.acts svg{width:22px;height:22px}
+.acts .sos{background:var(--redBg);color:var(--red)}
+.alert{border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600;background:var(--redBg);color:var(--red);margin:10px 0}
+.okbar{border-radius:12px;padding:12px 14px;font-size:14px;background:var(--greenBg);color:var(--green);font-weight:600;margin:10px 0}
+.code{font-size:30px;font-weight:800;letter-spacing:.2em;font-variant-numeric:tabular-nums}
+.big{font-size:44px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.card{background:var(--fill);border-radius:var(--r);padding:16px}
+.card.dark{background:var(--ink);color:var(--bg)}
+.li{border-radius:var(--r);border:1px solid var(--line);padding:14px;margin-bottom:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--fill);border-radius:999px;padding:4px;margin:10px 0 14px}
+.seg button{border:0;background:none;border-radius:999px;min-height:38px;font-weight:600;cursor:pointer;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:var(--shadow2)}
+.pax{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.otpin{display:flex;gap:6px}.otpin input{width:84px;text-align:center;letter-spacing:.2em;min-height:40px;padding:6px}
+.stars{display:flex;gap:2px}.stars button{border:0;background:none;font-size:28px;cursor:pointer;color:var(--fill2);min-width:38px;min-height:42px}
+.stars button:hover,.stars button:hover~button{color:var(--ink)}
+.quote{border-radius:var(--r);padding:16px;background:var(--fill)}
+input[type=range]{padding:0;min-height:28px;accent-color:var(--ink);background:none;border:0}
 .radios{display:grid;gap:8px}
-.radio{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;color:var(--ink);font-weight:500;font-size:15px;background:var(--card2)}
-.radio input{width:20px;height:20px;min-height:0;accent-color:var(--acc);margin-top:1px;flex:none}
-.radio:has(input:checked){border-color:var(--acc)}
-/* sheet */
-.sheetbg{position:fixed;inset:0;background:rgb(10 6 4/.45);display:grid;place-items:end center;z-index:20;animation:fade .2s}
-.sheet{width:min(480px,100%);max-height:92dvh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:22px 22px calc(22px + env(safe-area-inset-bottom));animation:up .25s cubic-bezier(.2,.8,.2,1)}
-@media(min-width:700px){.sheetbg{place-items:center}.sheet{border-radius:22px}}
+.radio{display:flex;gap:12px;align-items:center;border:2px solid var(--fill);border-radius:14px;padding:12px 14px;cursor:pointer;font-weight:500;font-size:15px}
+.radio input{width:20px;height:20px;min-height:0;accent-color:var(--ink);flex:none}
+.radio:has(input:checked){border-color:var(--ink)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;color:var(--green)}
+.note{font-size:13px;color:var(--ink2);margin-top:10px}
+.impact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.impact div{background:var(--fill);border-radius:14px;padding:12px}
+.impact b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.impact span{font-size:12px;color:var(--ink2)}
+.ent{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.ent .r{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos{color:var(--green)}
+.login{display:grid;gap:22px;padding-top:4vh}
+.login .mark{width:56px;height:56px;border-radius:16px;background:var(--ink);display:grid;place-items:center}
+.ph{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px}
+.ph span{display:grid;place-items:center;background:var(--fill);border-radius:10px;font-weight:600}
+.back{border:0;background:none;color:var(--ink2);font-weight:600;padding:6px 0;cursor:pointer;min-height:44px}
+/* sheets & toast */
+.sheetbg{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:end center;z-index:20;animation:fade .2s}
+.sheet{width:min(460px,100%);max-height:92dvh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));animation:up .26s cubic-bezier(.2,.8,.2,1)}
+@media(min-width:821px){.sheetbg{place-items:center}.sheet{border-radius:22px}}
 .upi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.upi button{border:1px solid var(--line);border-radius:12px;background:var(--card2);padding:10px 4px;font-size:13px;font-weight:600;cursor:pointer;min-height:52px}
-.upi button[aria-pressed=true]{border-color:var(--acc);background:var(--acc2)}
-.spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc);animation:rot .8s linear infinite;margin:20px auto}
-.tick{width:64px;height:64px;border-radius:50%;background:var(--okBg);color:var(--ok);display:grid;place-items:center;margin:4px 0 14px}
-#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:30;display:grid;gap:8px;width:min(420px,calc(100% - 32px));pointer-events:none}
-.toast{background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-size:14px;box-shadow:var(--shadow);animation:up .2s}
-.toast.err{background:#b3261e;color:#fff}
-@media(min-width:821px){#toast{left:220px;width:396px;bottom:96px}}
-.note{font-size:13px;color:var(--mut);margin-top:10px}
-.demo{border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:18px}
-.login{display:grid;gap:18px;padding-top:8vh}
-.login .mark{width:56px;height:56px;border-radius:16px;background:var(--acc);display:grid;place-items:center}
-.ph{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px}
-.ph span{display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;font-weight:600;background:var(--card)}
-.gmap{position:absolute;inset:0}
-.tl-light{color:#1f8a4c}.tl-moderate{color:#b07800}.tl-heavy{color:#e0541c}.tl-severe{color:#b3261e}
-.tag.t-light{background:var(--okBg);color:var(--ok)}.tag.t-moderate{background:var(--warnBg);color:var(--warn)}.tag.t-heavy,.tag.t-severe{background:var(--acc2);color:var(--acc)}
-.safety{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.safety button{border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:10px 6px;font-size:13px;font-weight:600;cursor:pointer;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:4px}
-.safety button svg{width:20px;height:20px}
-.safety .sos{background:#b3261e;color:#fff;border-color:#b3261e}
-.alert{border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;background:#fde7e4;color:#8c1d18;margin-top:10px}
-:root[data-theme=dark] .alert{background:#3a1512;color:#ffb4ab}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .alert{background:#3a1512;color:#ffb4ab}}
-.okbar{border-radius:12px;padding:10px 12px;font-size:14px;background:var(--okBg);color:var(--ok);font-weight:600;margin-top:10px}
-.qrbox{background:#fff;border-radius:18px;padding:14px;display:grid;place-items:center;margin:12px auto;width:min(300px,100%)}
+.upi button{border:2px solid var(--fill);border-radius:12px;background:var(--bg);padding:10px 4px;font-size:13px;font-weight:700;cursor:pointer;min-height:54px}
+.upi button[aria-pressed=true]{border-color:var(--ink)}
+.spin{width:46px;height:46px;border-radius:50%;border:4px solid var(--fill2);border-top-color:var(--ink);animation:rot .8s linear infinite;margin:22px auto}
+.tick{width:64px;height:64px;border-radius:50%;background:var(--greenBg);color:var(--green);display:grid;place-items:center;margin:4px 0 14px}
+.qrbox{background:#fff;border-radius:18px;padding:14px;display:grid;place-items:center;margin:14px auto;width:min(300px,100%)}
 .qrbox svg{width:100%;height:auto}
 .cam{width:100%;border-radius:16px;background:#000;aspect-ratio:1;object-fit:cover}
+#toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;display:grid;gap:8px;width:min(440px,calc(100% - 32px));pointer-events:none}
+.toast{background:var(--ink);color:var(--bg);padding:13px 16px;border-radius:14px;font-size:14px;font-weight:500;box-shadow:var(--shadow);animation:drop .25s cubic-bezier(.2,.8,.2,1)}
+.toast.err{background:var(--red);color:#fff}
+@media(min-width:821px){#toast{left:calc(50% + 218px)}}
+.demo{border-radius:var(--r);background:var(--fill);padding:14px;margin-top:18px}
 .live-dot{animation:pulse 1.6s ease-out infinite;transform-origin:center;transform-box:fill-box}
-@keyframes pulse{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
-.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--ok)}
-.route-anim{stroke-dasharray:10 8;animation:dash 1.2s linear infinite}
-@keyframes dash{to{stroke-dashoffset:-18}}
-@keyframes up{from{transform:translateY(24px);opacity:0}}@keyframes fade{from{opacity:0}}@keyframes rot{to{transform:rotate(360deg)}}
+.route-anim{stroke-dasharray:2 10;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-12}}
+@keyframes pulse{0%{opacity:.5;transform:scale(1)}100%{opacity:0;transform:scale(3)}}
+@keyframes up{from{transform:translateY(28px);opacity:0}}@keyframes drop{from{transform:translateY(-14px);opacity:0}}@keyframes fade{from{opacity:0}}@keyframes rot{to{transform:rotate(360deg)}}
+.view>*{animation:fadein .22s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media(max-width:1100px){.livebox{display:none}}
-@media(max-width:820px){
- .app{grid-template-columns:minmax(0,1fr);grid-template-rows:34dvh minmax(0,1fr);height:100dvh}
- .map{order:0}.panel{order:1;height:auto;min-height:0;border-right:0;border-radius:22px 22px 0 0;margin-top:-22px;position:relative;z-index:2;box-shadow:0 -6px 24px rgb(0 0 0/.08)}
- .view{padding:20px 18px 24px}.stats{display:none}.brand{font-size:24px}
- h1{font-size:32px}
-}
-@media(max-width:400px){.ride{grid-template-columns:54px minmax(0,1fr) auto;padding:12px;gap:10px}.t{font-size:21px}.price b{font-size:21px}.upi{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-<div class="app">
-  <section class="map" id="map" aria-label="Map of Hyderabad showing shared rides">
-    <div id="gmap" class="gmap" hidden></div><svg id="mapsvg" role="img" aria-label="Hyderabad localities and ride routes"></svg>
-    <div class="brand"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M4 17c3-7 13-3 16-10"/><circle cx="4" cy="17" r="2" fill="#fff"/><circle cx="20" cy="7" r="2" fill="#fff"/></svg></i>Saath</div>
-    <div class="stats" id="stats"></div>
-    <div class="livebox" id="livebox" hidden></div>
-  </section>
-  <section class="panel">
-    <main class="view" id="view" aria-live="polite"></main>
-    <nav class="tabs" id="tabs" hidden aria-label="Main">
-      <button data-act="go" data-v="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>Find</button>
-      <button data-act="go" data-v="offer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3zM7 19v2M17 19v2"/></svg>Offer</button>
-      <button data-act="go" data-v="trips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Trips</button>
-      <button data-act="go" data-v="wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 9h18"/></svg>Wallet</button>
-      <button data-act="go" data-v="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profile</button>
-    </nav>
-  </section>
-</div>
+<section class="map" id="map" aria-label="Map of Hyderabad">
+  <div id="gmap" class="gmap" hidden></div>
+  <svg id="mapsvg" role="img" aria-label="Hyderabad localities and ride routes"></svg>
+</section>
+<div class="brand"><i><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"><path d="M4 17c3-7 13-3 16-10"/></svg></i>Saath</div>
+<div class="mstats" id="stats"></div>
+<section class="panel" id="panel">
+  <button class="grab" id="grab" aria-label="Resize panel"></button>
+  <main class="view" id="view" aria-live="polite"></main>
+  <nav class="tabs" id="tabs" hidden aria-label="Main">
+    <button data-act="go" data-v="home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 10.2V21h6.5v-6h5v6H21V10.2z"/></svg>Home</button>
+    <button data-act="go" data-v="drive"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 6c-.2-.6-.8-1-1.4-1h-11c-.7 0-1.2.4-1.4 1L3 12v8c0 .6.4 1 1 1h1c.6 0 1-.4 1-1v-1h12v1c0 .6.4 1 1 1h1c.6 0 1-.4 1-1v-8zM6.5 16a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM5 11l1.5-4.5h11L19 11z"/></svg>Drive</button>
+    <button data-act="go" data-v="activity"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16v2H4zm0 5h16v2H4zm0 5h10v2H4zm0 5h10v2H4z"/></svg>Activity</button>
+    <button data-act="go" data-v="account"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3 21c1-4.6 4.6-7 9-7s8 2.4 9 7z"/></svg>Account</button>
+  </nav>
+</section>
 <div id="sheetroot"></div>
 <div id="toast" role="status"></div>
 <script src="/vendor/qrcode.js"></script>
@@ -207,21 +263,44 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const rs = p => '₹' + (Math.round(p) / 100).toLocaleString('en-IN', { maximumFractionDigits: (p % 100) ? 2 : 0 });
 const pad = n => String(n).padStart(2, '0');
 const DEMO = !!window.SaathDemoBackend;
-const S = { token: null, me: null, locs: [], by: {}, zones: {}, view: 'find', find: { from: 'KPY', to: 'HTC', after: null, seats: 1, quick: 'now' }, results: null, sel: null, ride: null, rideSeats: 1, tripsTab: 'rider', trips: [], drives: [], wallet: null, offer: { origin: 'KPY', dest: 'HTC', via: [], when: null, seats: 3, mode: 'market', fixed: null, women: false, notes: '', vehicleId: null }, quote: null, focus: null, market: null, config: { provider: 'mock' }, demoCodes: {}, live: null, trackToken: null, track: null, demoQr: {}, sims: {} };
-const TRAFFIC = { light: 'Light traffic', moderate: 'Moderate traffic', heavy: 'Heavy traffic', severe: 'Severe congestion' };
-const ICON = {
-  qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>',
-  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>',
-  sos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3 2 20h20L12 3zM12 10v4M12 17v.01"/></svg>',
-  shield: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg>'
+const S = {
+  token: null, me: null, locs: [], by: {}, zones: {}, view: 'home',
+  find: { from: '', to: '', after: null, seats: 1, quick: 'now' }, pick: 'to', q: '', results: null, sel: null, ride: null, rideSeats: 1, filter: 'best',
+  actTab: 'rides', trips: [], drives: [], wallet: null, trip: null,
+  offer: { origin: '', dest: '', via: [], when: null, seats: 3, mode: 'market', fixed: null, women: false, notes: '', vehicleId: null }, quote: null,
+  focus: null, market: null, config: { provider: 'mock' }, demoCodes: {}, live: null, trackToken: null, track: null, demoQr: {}, sims: {}, demoOtps: {}
 };
-const tTag = t => t ? `<span class="tag t-${esc(t.level)}">${esc(TRAFFIC[t.level])}${t.delayMin >= 3 ? ' +' + t.delayMin + ' min' : ''}</span>` : '';
+const TRAFFIC = { light: 'Light traffic', moderate: 'Moderate traffic', heavy: 'Heavy traffic', severe: 'Severe congestion' };
+const I = {
+  search: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.5 3a7.5 7.5 0 0 1 5.96 12.05l4.25 4.24-1.42 1.42-4.24-4.25A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm1 5h-2v6l5 3 1-1.7-4-2.4z"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>',
+  swap: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3 3 7h3v10h2V7h3zm10 18 4-4h-3V7h-2v10h-3z"/></svg>',
+  gps: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m21 3-9 18-2-7-7-2z"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5.2 3.4 9.7 8 11 4.6-1.3 8-5.8 8-11V5zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4z"/></svg>',
+  qr: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3z"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg>',
+  sos: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 21h22zm-1 7h2v6h-2zm0 8h2v2h-2z"/></svg>',
+  bus: '<svg viewBox="0 0 64 40"><rect x="8" y="4" width="48" height="28" rx="6" fill="#1f1f1f"/><rect x="12" y="8" width="40" height="11" rx="2" fill="#cfe3f3"/><rect x="12" y="22" width="8" height="5" rx="1" fill="#ffc043"/><rect x="44" y="22" width="8" height="5" rx="1" fill="#ffc043"/><circle cx="19" cy="34" r="4" fill="#111"/><circle cx="45" cy="34" r="4" fill="#111"/></svg>',
+  wallet: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6a3 3 0 0 1 3-3h12v3h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3zm3-1a1 1 0 0 0 0 2h10V5zm11 8a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>',
+  leaf: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 3S8 2 5 9c-2 4.6 1 9 1 9L4 21l1.4 1.4 2.3-2.3S12 22 16 18c5-5 4-15 4-15z"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6z"/></svg>',
+  id: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h18v14H3zm2 2v10h14V7zm2 2h5v2H7zm0 4h8v2H7z"/></svg>',
+  out: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3H4v18h6v-2H6V5h4zm6 4-1.4 1.4 2.6 2.6H9v2h8.2l-2.6 2.6L16 17l5-5z"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="m9 6 6 6-6 6-1.4-1.4 4.6-4.6-4.6-4.6z"/></svg>'
+};
+const CARCOL = { white: '#f0f0f0', silver: '#c3c7cc', grey: '#8b9096', gray: '#8b9096', black: '#2a2a2a', blue: '#2f5fd0', red: '#c8352b', teal: '#1d8a8a', green: '#2e7d4f', brown: '#7a5235', orange: '#e0782b', yellow: '#e8c12f' };
+function carSvg(color, cls = 'car') {
+  const c = CARCOL[String(color || '').toLowerCase()] || '#d4d6d9';
+  return `<svg class="${cls}" viewBox="0 0 80 40" aria-hidden="true"><ellipse cx="40" cy="35" rx="34" ry="3" fill="rgb(0 0 0/.12)"/><path d="M8 26c0-3.6 2-6 5-7.2l7.4-8.2C22.2 8.7 24.8 7.5 27.6 7.5h18.2c3 0 5.7 1.3 7.6 3.5l6.4 7.6c6 .8 12.2 2.4 12.2 7.2v2.7c0 1.4-1.1 2.5-2.5 2.5H10.5C9.1 31 8 29.9 8 28.5z" fill="${c}" stroke="rgb(0 0 0/.18)" stroke-width="1"/><path d="M24.5 11.6 19 18h17.5V10.2h-8.6c-1.3 0-2.6.5-3.4 1.4zM39.5 10.2V18H58l-5.4-6.4c-1-1.1-2.3-1.4-3.8-1.4z" fill="#bcd4e6"/><rect x="66" y="21" width="5" height="2.6" rx="1.2" fill="#ffd45e"/><circle cx="21" cy="30" r="5.4" fill="#1b1b1b"/><circle cx="21" cy="30" r="2.3" fill="#9a9a9a"/><circle cx="59" cy="30" r="5.4" fill="#1b1b1b"/><circle cx="59" cy="30" r="2.3" fill="#9a9a9a"/></svg>`;
+}
 
 // ---------- API ----------
 async function api(method, path, body) {
   if (DEMO) {
     try { return await SaathDemoBackend.request(method, path, body, S.token); }
-    catch (e) { if (e.status === 401) signOut(); throw { status: e.status || 500, message: e.message || 'Something went wrong' }; }
+    catch (e) { if (e.status === 401 && S.token) signOut(); throw { status: e.status || 500, message: e.message || 'Something went wrong' }; }
   }
   const res = await fetch('/api' + path, { method, headers: { 'Content-Type': 'application/json', ...(S.token ? { Authorization: 'Bearer ' + S.token } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await res.json().catch(() => ({}));
@@ -229,40 +308,45 @@ async function api(method, path, body) {
   return j;
 }
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
-
 function toast(msg, err) {
   const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg;
-  $('#toast').appendChild(t); setTimeout(() => t.remove(), err ? 5000 : 3500);
+  const box = $('#toast'); while (box.children.length > 1) box.firstChild.remove();
+  box.appendChild(t); setTimeout(() => t.remove(), err ? 5000 : 3200);
 }
 const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message || String(e), true); } };
 
 // ---------- formatting ----------
-const name = c => S.by[c]?.name || c;
+const name = c => S.by[c]?.name || c || '';
 const initials = n => String(n || '?').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 const hm = ts => { const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 function dayLabel(ts) {
   const d = new Date(ts), n = new Date(); const diff = Math.round((new Date(d.toDateString()) - new Date(n.toDateString())) / 864e5);
-  return diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  return diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : diff === -1 ? 'Yesterday' : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 }
+const inMin = ts => { const m = Math.round((ts - Date.now()) / 6e4); return m <= 0 ? 'now' : m < 60 ? `in ${m} min` : `${dayLabel(ts) === 'Today' ? '' : dayLabel(ts) + ' '}${hm(ts)}`; };
 const localInput = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const LEVEL = { high: ['High demand', 'high'], low: ['Low demand', 'low'], balanced: ['Balanced', ''] };
-const STATUS = { pending_payment: ['Awaiting payment', 'warn'], confirmed: ['Confirmed', 'ok'], boarded: ['On board', 'ok'], completed: ['Completed', ''], cancelled: ['Cancelled', ''], no_show: ['No-show', 'warn'], scheduled: ['Scheduled', 'ok'], ongoing: ['In progress', 'high'], expired: ['Expired', ''] };
-const st = s => `<span class="status tag ${(STATUS[s] || [])[1] || ''}">${esc((STATUS[s] || [s])[0])}</span>`;
+const STATUS = { pending_payment: ['Awaiting payment', 'a'], confirmed: ['Confirmed', 'g'], boarded: ['On board', 'g'], completed: ['Completed', ''], cancelled: ['Cancelled', ''], no_show: ['No-show', 'a'], scheduled: ['Scheduled', 'g'], ongoing: ['In progress', 'b'], expired: ['Expired', ''] };
+const st = s => `<span class="tag ${(STATUS[s] || [])[1] || ''}">${esc((STATUS[s] || [s])[0])}</span>`;
 const fuelTag = f => ({ ev: 'Electric', cng: 'CNG', diesel: 'Diesel', petrol: 'Petrol' }[f] || f);
 const stars = r => r ? `★ ${r}` : 'New';
-
+const SHORTZ = { WIT: 'IT corridor', NW: 'Kukatpally–Miyapur', CEN: 'Central Hyderabad', SEC: 'Secunderabad & North', EAST: 'East Hyderabad', OLD: 'Old City', SOUTH: 'Airport & South' };
+const zoneOf = c => SHORTZ[S.by[c]?.zone] || '';
+const tTag = t => t ? `<span class="tag ${t.level === 'light' ? 'g' : t.level === 'moderate' ? 'a' : 'r'}">${esc(TRAFFIC[t.level])}</span>` : '';
 function locOptions(sel, { blank } = {}) {
   const groups = {};
   for (const l of S.locs) (groups[l.zone] ||= []).push(l);
-  return (blank ? `<option value="">${esc(blank)}</option>` : '') + Object.entries(groups).map(([z, ls]) => `<optgroup label="${esc(S.zones[z])}">${ls.map(l => `<option value="${esc(l.code)}"${l.code === sel ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</optgroup>`).join('');
+  return (blank ? `<option value="">${esc(blank)}</option>` : '') + Object.entries(groups).map(([z, ls]) => `<optgroup label="${esc(SHORTZ[z] || z)}">${ls.map(l => `<option value="${esc(l.code)}"${l.code === sel ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</optgroup>`).join('');
 }
+const recent = () => { try { return JSON.parse(store.get('saath_recent') || '[]').filter(c => S.by[c]); } catch { return []; } };
+const addRecent = c => store.set('saath_recent', JSON.stringify([c, ...recent().filter(x => x !== c)].slice(0, 6)));
 
 // ---------- map ----------
 const ORR = { lat: 17.395, lng: 78.468, rlat: 0.158, rlng: 0.152 };
 const MUSI = [[17.392, 78.33], [17.386, 78.39], [17.382, 78.43], [17.372, 78.468], [17.377, 78.498], [17.369, 78.53], [17.36, 78.58], [17.35, 78.62]];
 const SAGAR = [[17.437, 78.470], [17.432, 78.481], [17.421, 78.482], [17.412, 78.476], [17.418, 78.466], [17.429, 78.465]];
-// Google Maps with the live TrafficLayer when a browser key is configured; otherwise the drawn city map.
+const LAKES = [[17.452, 78.505, .008], [17.497, 78.335, .009], [17.405, 78.343, .007], [17.36, 78.38, .011], [17.505, 78.43, .006]];
 const G = { map: null, overlays: [] };
+const narrowUI = () => innerWidth <= 820;
 function initGoogle(key) {
   return new Promise((resolve, reject) => {
     window.__saathMaps = resolve;
@@ -271,9 +355,10 @@ function initGoogle(key) {
     sc.onerror = reject; document.head.appendChild(sc);
   }).then(() => {
     $('#gmap').hidden = false; $('#mapsvg').style.display = 'none';
-    G.map = new google.maps.Map($('#gmap'), { center: { lat: 17.42, lng: 78.43 }, zoom: 11, disableDefaultUI: true, zoomControl: true, clickableIcons: false, gestureHandling: 'greedy' });
+    G.map = new google.maps.Map($('#gmap'), { center: { lat: 17.42, lng: 78.43 }, zoom: 11, disableDefaultUI: true, clickableIcons: false, gestureHandling: 'greedy',
+      styles: [{ elementType: 'geometry', stylers: [{ saturation: -100 }, { lightness: 10 }] }, { featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'transit', stylers: [{ visibility: 'simplified' }] }] });
     new google.maps.TrafficLayer().setMap(G.map);
-    const p = document.createElement('span'); p.className = 'pill'; p.innerHTML = '<b>Live traffic</b> · Google Maps'; $('#stats').prepend(p);
+    const p = document.createElement('span'); p.className = 'pill'; p.innerHTML = '<span class="lv"></span>Live traffic'; $('#stats').prepend(p);
     drawMap();
   });
 }
@@ -282,107 +367,107 @@ function drawGoogle() {
   const ll = c => ({ lat: S.by[c].lat, lng: S.by[c].lng });
   const add = o => (G.overlays.push(o), o);
   const F = S.focus;
-  for (const r of (S.results?.results || []).slice(0, 14)) if (!F || r.id !== F.rideId) add(new google.maps.Polyline({ map: G.map, path: [r.origin, ...r.via, r.dest].map(ll), strokeColor: '#ff4a1c', strokeOpacity: F ? .25 : .5, strokeWeight: 3 }));
-  if (F) {
+  for (const r of (S.view === 'results' ? S.results?.results || [] : []).slice(0, 12)) if (r.id !== S.sel) add(new google.maps.Polyline({ map: G.map, path: [r.origin, ...r.via, r.dest].map(ll), strokeColor: '#000', strokeOpacity: .18, strokeWeight: 3 }));
+  if (F && F.codes.length) {
     const path = F.polyline && google.maps.geometry ? google.maps.geometry.encoding.decodePath(F.polyline) : F.codes.map(ll);
-    add(new google.maps.Polyline({ map: G.map, path, strokeColor: '#ffffff', strokeWeight: 9, strokeOpacity: .9 }));
-    add(new google.maps.Polyline({ map: G.map, path, strokeColor: '#ff4a1c', strokeWeight: 5 }));
-    const ends = [F.from || F.codes[0], F.to || F.codes[F.codes.length - 1]];
-    ends.forEach(c => add(new google.maps.Marker({ map: G.map, position: ll(c), title: S.by[c].name, icon: { path: google.maps.SymbolPath.CIRCLE, scale: 8, fillColor: '#ff4a1c', fillOpacity: 1, strokeColor: '#fff', strokeWeight: 3 } })));
+    add(new google.maps.Polyline({ map: G.map, path, strokeColor: '#000', strokeWeight: 5 }));
+    const a = F.from || F.codes[0], z = F.to || F.codes[F.codes.length - 1];
+    add(new google.maps.Marker({ map: G.map, position: ll(a), icon: { path: google.maps.SymbolPath.CIRCLE, scale: 7, fillColor: '#fff', fillOpacity: 1, strokeColor: '#000', strokeWeight: 4 } }));
+    add(new google.maps.Marker({ map: G.map, position: ll(z), icon: { path: 'M-6,-6 6,-6 6,6 -6,6z', scale: 1, fillColor: '#000', fillOpacity: 1, strokeColor: '#fff', strokeWeight: 2 } }));
     const b = new google.maps.LatLngBounds(); path.forEach(p => b.extend(p)); if (S.live?.lat) b.extend(S.live);
-    G.map.fitBounds(b, 60);
+    G.map.fitBounds(b, narrowUI() ? { top: 70, bottom: innerHeight * .62, left: 40, right: 40 } : { top: 80, bottom: 80, left: 470, right: 80 });
   }
-  if (S.live?.lat) add(new google.maps.Marker({ map: G.map, position: { lat: S.live.lat, lng: S.live.lng }, title: 'Car', zIndex: 9, icon: { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: '#15110e', fillOpacity: 1, strokeColor: '#fff', strokeWeight: 3 } }));
+  if (S.live?.lat) add(new google.maps.Marker({ map: G.map, position: { lat: S.live.lat, lng: S.live.lng }, zIndex: 9, icon: { path: google.maps.SymbolPath.CIRCLE, scale: 8, fillColor: '#276ef1', fillOpacity: 1, strokeColor: '#fff', strokeWeight: 3 } }));
 }
 function drawMap() {
   if (G.map && S.locs.length) return drawGoogle();
   const svg = $('#mapsvg'); if (!svg || !S.locs.length) return;
   const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
-  const narrow = W < 520;
+  const narrow = narrowUI();
+  const sheetH = narrow ? $('#panel').offsetHeight : 0;
+  const padT = narrow ? 60 : 70, padB = narrow ? Math.min(sheetH + 18, H * 0.62) : 50, padL = narrow ? 24 : Math.min(470, W * .4), padR = narrow ? 24 : 70;
+  const F = S.focus;
   let b = { lat0: 17.225, lat1: 17.575, lng0: 78.30, lng1: 78.63 };
-  const F0 = S.focus;
-  if (narrow && F0 && F0.codes.length) { // phones: zoom to the route
-    const ls = [...F0.codes.map(c => S.by[c]).filter(Boolean), ...(S.live?.lat ? [S.live] : [])], la = ls.map(l => l.lat), ln = ls.map(l => l.lng);
+  if (F && F.codes.length) {
+    const ls = [...F.codes.map(c => S.by[c]).filter(Boolean), ...(S.live?.lat ? [S.live] : [])], la = ls.map(l => l.lat), ln = ls.map(l => l.lng);
     const cy0 = (Math.min(...la) + Math.max(...la)) / 2, cx0 = (Math.min(...ln) + Math.max(...ln)) / 2;
-    const hy = Math.max(0.05, (Math.max(...la) - Math.min(...la)) / 2 + 0.025), hx = Math.max(0.06, (Math.max(...ln) - Math.min(...ln)) / 2 + 0.03);
+    const hy = Math.max(0.03, (Math.max(...la) - Math.min(...la)) / 2 + 0.012), hx = Math.max(0.035, (Math.max(...ln) - Math.min(...ln)) / 2 + 0.014);
     b = { lat0: cy0 - hy, lat1: cy0 + hy, lng0: cx0 - hx, lng1: cx0 + hx };
   }
   const kx = Math.cos(17.4 * Math.PI / 180);
   const spanX = (b.lng1 - b.lng0) * kx, spanY = b.lat1 - b.lat0;
-  const padT = narrow ? 40 : 70, padB = narrow ? 34 : 40, padL = W > 1100 ? 40 : 20;
-  const sc = Math.min((W - padL - 20) / spanX, (H - padT - padB) / spanY);
-  const ox = padL + (W - padL - 20 - spanX * sc) / 2, oy = padT + (H - padT - padB - spanY * sc) / 2;
+  const aw = Math.max(80, W - padL - padR), ah = Math.max(80, H - padT - padB);
+  const sc = Math.min(aw / spanX, ah / spanY);
+  const ox = padL + (aw - spanX * sc) / 2, oy = padT + (ah - spanY * sc) / 2;
   const P = (lat, lng) => [ox + (lng - b.lng0) * kx * sc, oy + (b.lat1 - lat) * sc];
   const pt = c => P(S.by[c].lat, S.by[c].lng);
   const line = pts => pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
   const smooth = pts => { if (pts.length < 3) return line(pts); let d = 'M' + pts[0].join(' '); for (let i = 1; i < pts.length - 1; i++) { const m = [(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2]; d += ` Q${pts[i].join(' ')} ${m.join(' ')}`; } return d + ' L' + pts[pts.length - 1].join(' '); };
+  const kmPx = sc / 111; // pixels per km
   const [cx, cy] = P(ORR.lat, ORR.lng), rx = ORR.rlng * kx * sc, ry = ORR.rlat * sc;
-  // faint road web: link each locality to its nearest neighbours
   const roads = new Set();
   for (const a of S.locs) S.locs.filter(x => x !== a).map(x => [x, (x.lat - a.lat) ** 2 + ((x.lng - a.lng) * kx) ** 2]).sort((p, q) => p[1] - q[1]).slice(0, 3).forEach(([x]) => roads.add([a.code, x.code].sort().join('|')));
-  const F = S.focus;
-  const focusSet = new Set(F ? F.codes : []);
-  const rides = (S.results?.results || []).slice(0, 14);
-  let h = `<defs><radialGradient id="glow"><stop offset="0" stop-color="var(--acc)" stop-opacity=".18"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></radialGradient></defs>`;
-  h += `<rect width="${W}" height="${H}" fill="var(--land)"/>`;
-  h += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="var(--land2)" opacity=".7"/>`;
-  h += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="var(--mut)" stroke-opacity=".35" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>`;
-  if (!narrow) h += `<text x="${cx + rx * 0.72}" y="${cy - ry * 0.74}" font-size="12" fill="var(--mut)" font-weight="600">Outer Ring Road</text>`;
-  h += `<path d="${smooth(MUSI.map(p => P(...p)))}" fill="none" stroke="var(--water)" stroke-width="${narrow ? 4 : 6}" stroke-linecap="round"/>`;
+  let h = `<rect width="${W}" height="${H}" fill="var(--land)"/>`;
+  // city blocks: a soft grid gives the street-map texture
+  const step = Math.max(14, kmPx * 0.9);
+  h += `<defs><pattern id="blk" width="${step}" height="${step}" patternUnits="userSpaceOnUse" patternTransform="rotate(8)"><rect x="1.5" y="1.5" width="${step - 3}" height="${step - 3}" rx="2" fill="var(--block)"/></pattern></defs>`;
+  h += `<ellipse cx="${cx}" cy="${cy}" rx="${rx * 1.08}" ry="${ry * 1.08}" fill="url(#blk)" opacity=".9"/>`;
+  for (const [la, lo, r] of LAKES) { const [x, y] = P(la, lo); h += `<ellipse cx="${x}" cy="${y}" rx="${r * kx * sc}" ry="${r * sc * .8}" fill="var(--water)"/>`; }
+  h += `<path d="${smooth(MUSI.map(p => P(...p)))}" fill="none" stroke="var(--water)" stroke-width="${Math.min(16, Math.max(4, kmPx * .25))}" stroke-linecap="round"/>`;
   h += `<path d="${smooth([...SAGAR, SAGAR[0]].map(p => P(...p)))}Z" fill="var(--water)"/>`;
-  if (!narrow) { const [sx, sy] = P(17.424, 78.474); h += `<text x="${sx}" y="${sy + 4}" font-size="11" text-anchor="middle" fill="var(--mut)">Hussain Sagar</text>`; }
-  for (const r of roads) { const [a, c] = r.split('|'); h += `<path d="${line([pt(a), pt(c)])}" stroke="var(--mut)" stroke-opacity=".16" stroke-width="1.5"/>`; }
-  for (const r of rides) {
-    if (F && r.id === F.rideId) continue;
-    h += `<path d="${smooth([r.origin, ...r.via, r.dest].map(pt))}" fill="none" stroke="var(--acc)" stroke-opacity="${F ? .18 : .4}" stroke-width="3" stroke-linecap="round"/>`;
-  }
-  if (F) {
+  h += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="var(--road)" stroke-width="${Math.min(14, Math.max(5, kmPx * .3))}"/>`;
+  h += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#f7c948" stroke-opacity=".55" stroke-width="${Math.min(4, Math.max(1.5, kmPx * .08))}"/>`;
+  for (const r of roads) { const [a, c] = r.split('|'); h += `<path d="${line([pt(a), pt(c)])}" stroke="var(--road)" stroke-width="${Math.min(9, Math.max(3, kmPx * .18))}" stroke-linecap="round"/>`; }
+  const rides = S.view === 'results' ? (S.results?.results || []).slice(0, 12) : [];
+  for (const r of rides) if (r.id !== S.sel) h += `<path d="${smooth([r.origin, ...r.via, r.dest].map(pt))}" fill="none" stroke="var(--ink)" stroke-opacity=".16" stroke-width="3.5" stroke-linecap="round"/>`;
+  if (F && F.codes.length > 1) {
     const pts = F.codes.map(pt);
-    h += `<path d="${smooth(pts)}" fill="none" stroke="var(--bg)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`;
-    h += `<path d="${smooth(pts)}" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
-    if (F.from && F.to) {
-      h += `<path d="${line([pt(F.from), pt(F.to)])}" fill="none" stroke="var(--ink)" stroke-width="2.5" class="route-anim" opacity=".8"/>`;
-    }
+    h += `<path d="${smooth(pts)}" fill="none" stroke="var(--ink)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (F.from && F.to && F.rideId) h += `<path d="${line([pt(F.from), pt(F.to)])}" fill="none" stroke="var(--blue)" stroke-width="3" class="route-anim" stroke-linecap="round"/>`;
   }
-  const show = new Set(['KPY', 'HTC', 'GCB', 'SC', 'AMP', 'UPL', 'LBN', 'CHM', 'RGI', 'MYP', 'KMP', 'BJH', 'FND', 'DSN', 'MDP', 'ALW', 'MHP']);
+  // labels for a curated set + focus stops
+  const show = new Set(['KPY', 'HTC', 'GCB', 'SC', 'AMP', 'UPL', 'LBN', 'CHM', 'RGI', 'MYP', 'KMP', 'BJH', 'FND', 'DSN', 'MDP', 'ALW', 'MHP', 'JBH']);
+  const focusSet = new Set(F ? F.codes : []);
+  const ends = F ? [F.from || F.codes[0], F.to || (F.codes.length > 1 ? F.codes[F.codes.length - 1] : null)] : [];
   for (const l of S.locs) {
     const [x, y] = P(l.lat, l.lng);
-    const on = focusSet.has(l.code), end = F && (l.code === F.from || l.code === F.to || (!F.from && (l.code === F.codes[0] || l.code === F.codes[F.codes.length - 1])));
-    if (end) h += `<circle cx="${x}" cy="${y}" r="26" fill="url(#glow)"/>`;
-    h += `<g class="loc" data-code="${esc(l.code)}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="14" fill="transparent"/>`;
-    h += `<circle cx="${x}" cy="${y}" r="${end ? 7 : on ? 5 : 3.5}" fill="${end ? 'var(--acc)' : on ? 'var(--bg)' : 'var(--mut)'}" stroke="${end || on ? 'var(--acc)' : 'none'}" stroke-width="${end ? 3 : 2.5}" fill-opacity="${end || on ? 1 : .55}"/>`;
-    if ((!narrow && (show.has(l.code) || on)) || (narrow && (end || on))) {
-      const right = x < W - 120 && !['GCB', 'LGP', 'KKP'].includes(l.code);
-      h += `<text x="${x + (right ? 10 : -10)}" y="${y + 4}" font-size="${end ? 14 : 12}" font-weight="${end || on ? 700 : 500}" text-anchor="${right ? 'start' : 'end'}" fill="var(--ink)" fill-opacity="${end || on ? 1 : .7}" paint-order="stroke" stroke="var(--land)" stroke-width="4" stroke-linejoin="round">${esc(l.name)}</text>`;
+    if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
+    const isA = l.code === ends[0], isZ = l.code === ends[1], on = focusSet.has(l.code);
+    h += `<g class="loc" data-code="${esc(l.code)}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="16" fill="transparent"/>`;
+    if (isA) h += `<circle cx="${x}" cy="${y}" r="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="5"/>`;
+    else if (isZ) h += `<rect x="${x - 8}" y="${y - 8}" width="16" height="16" fill="var(--ink)" stroke="var(--bg)" stroke-width="2.5"/>`;
+    else h += `<circle cx="${x}" cy="${y}" r="${on ? 5 : 3}" fill="${on ? 'var(--bg)' : 'var(--ink3)'}" stroke="${on ? 'var(--ink)' : 'none'}" stroke-width="2.5" opacity="${on ? 1 : .55}"/>`;
+    const lbl = isA || isZ || (F ? on && !narrow : show.has(l.code) && !narrow);
+    if (lbl) {
+      const right = x < W - 140, big = isA || isZ;
+      const tx = x + (right ? 14 : -14), ty = y + 5;
+      h += big
+        ? `<g><rect x="${right ? tx - 4 : tx - l.name.length * 7.6 - 12}" y="${ty - 17}" width="${l.name.length * 7.6 + 16}" height="25" rx="6" fill="var(--bg)" filter="drop-shadow(0 1px 3px rgb(0 0 0/.25))"/><text x="${right ? tx + 4 : tx - 4}" y="${ty}" font-size="13" font-weight="700" text-anchor="${right ? 'start' : 'end'}" fill="var(--ink)">${esc(l.name)}</text></g>`
+        : `<text x="${tx}" y="${ty}" font-size="12" font-weight="600" text-anchor="${right ? 'start' : 'end'}" fill="var(--ink2)" paint-order="stroke" stroke="var(--land)" stroke-width="4" stroke-linejoin="round">${esc(l.name)}</text>`;
     }
     h += `</g>`;
   }
-  if (S.live?.lat) {
-    const [lx, ly] = P(S.live.lat, S.live.lng);
-    h += `<circle cx="${lx}" cy="${ly}" r="9" fill="var(--ink)" class="live-dot"/><circle cx="${lx}" cy="${ly}" r="8" fill="var(--ink)" stroke="var(--bg)" stroke-width="3"/>`;
-  }
+  if (S.live?.lat) { const [lx, ly] = P(S.live.lat, S.live.lng); h += `<circle cx="${lx}" cy="${ly}" r="10" fill="var(--blue)" class="live-dot"/><circle cx="${lx}" cy="${ly}" r="9" fill="var(--blue)" stroke="#fff" stroke-width="3.5"/>`; }
   svg.innerHTML = h;
 }
 const mapRO = new ResizeObserver(() => drawMap()); mapRO.observe($('#map'));
 $('#mapsvg').addEventListener('click', e => {
-  const g = e.target.closest('.loc'); if (!g || S.view !== 'find' || !S.token) return;
-  const c = g.dataset.code, f = S.find;
-  if (S.pickNext === 'to') { f.to = c; S.pickNext = 'from'; } else { f.from = c; S.pickNext = 'to'; }
-  if (f.from === f.to) f.to = '';
-  S.focus = f.from && f.to ? { codes: [f.from, f.to], from: f.from, to: f.to } : { codes: [f.from || f.to] };
-  toast(`${S.pickNext === 'to' ? 'From' : 'To'}: ${name(c)}`); render();
+  const g = e.target.closest('.loc'); if (!g || !S.token || !['home', 'search'].includes(S.view)) return;
+  const c = g.dataset.code;
+  if (!S.find.from) S.find.from = c; else { S.find.to = c; }
+  addRecent(c);
+  if (S.find.from && S.find.to && S.find.from !== S.find.to) return guard(doSearch)();
+  S.focus = { codes: [c], from: c }; toast(`Pickup: ${name(c)} — now tap your destination`); render();
 });
+// mobile sheet: tap the grab bar to cycle heights
+$('#grab').addEventListener('click', () => { const p = $('#panel'); p.classList.toggle('tall', !p.classList.contains('tall') && !p.classList.contains('short') ? true : false); if (!p.classList.contains('tall')) p.classList.toggle('short'); setTimeout(drawMap, 300); });
 
 async function loadMarket() {
   try {
     S.market = await api('GET', '/market');
     const t = S.market.totals;
-    $('#stats').innerHTML = `<span class="pill"><b>${t.liveRides}</b> rides open</span><span class="pill"><b>${t.seatsShared}</b> seats shared</span>`;
-    const top = S.market.corridors.slice(0, 5);
-    const SHORT = { WIT: 'IT corridor', NW: 'Kukatpally', CEN: 'Central', SEC: 'Secunderabad', EAST: 'East', OLD: 'Old City', SOUTH: 'Airport' };
-    const lbl = c => c.split('>').map(z => SHORT[z] || z).join(' → ');
-    $('#livebox').hidden = !top.length;
-    $('#livebox').innerHTML = `<h3>Live market, next hour</h3><p class="sub">Price multiplier by corridor — demand vs open seats</p>` + top.map(c => `<div class="mrow"><span>${esc(lbl(c.corridor))}</span><span class="mbar"><b style="width:${Math.round((c.multiplier - 0.8) / 0.8 * 100)}%"></b></span><span class="x">×${c.multiplier.toFixed(2)}</span></div>`).join('');
+    const top = S.market.corridors[0];
+    $('#stats').innerHTML = (G.map ? '<span class="pill"><span class="lv"></span>Live traffic</span>' : '') + `<span class="pill"><span class="lv"></span>${t.liveRides} cars sharing now</span>` + (top ? `<span class="pill">Busiest: ${esc(top.corridor.split('>').map(z => (SHORTZ[z] || z).split(/[ –&]/)[0]).join(' → '))} · ×${top.multiplier.toFixed(2)}</span>` : '');
   } catch { /* non-critical */ }
 }
 
@@ -390,274 +475,312 @@ async function loadMarket() {
 const V = {};
 V.login = () => `
   <div class="login">
-    <div class="mark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M4 17c3-7 13-3 16-10"/><circle cx="4" cy="17" r="2" fill="#fff"/><circle cx="20" cy="7" r="2" fill="#fff"/></svg></div>
-    <div><h1>One car, more people, fewer jams.</h1><p class="mut" style="margin-top:10px">Share seats with Hyderabad commuters already driving your way. Pay securely by UPI or card; drivers are paid when the trip ends.</p></div>
+    <div class="mark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M4 17c3-7 13-3 16-10"/><circle cx="4" cy="17" r="2" fill="#fff"/><circle cx="20" cy="7" r="2" fill="#fff"/></svg></div>
+    <div><h1>Share the ride.<br>Split the cost.</h1><p class="mut" style="margin-top:10px">Seats in private cars already heading your way across Hyderabad — verified drivers, live trip sharing and pay-after-ride escrow.</p></div>
     ${S.otpPhone ? `
     <form class="form" data-form="verify">
-      <label>Enter the 6-digit code sent to +91 ${esc(S.otpPhone)}<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" required autofocus value="${esc(S.demoCodes[S.otpPhone] || '')}"></label>
+      <label class="f">Enter the 6-digit code sent to +91 ${esc(S.otpPhone)}<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" required autofocus value="${esc(S.demoCodes[S.otpPhone] || '')}" style="font-size:22px;letter-spacing:.3em;font-weight:700"></label>
       <button class="btn primary block">Verify and continue</button>
       <button type="button" class="back" data-act="otpback">Change number</button>
     </form>` : `
     <form class="form" data-form="otp">
-      <label>Your name<input name="name" autocomplete="name" placeholder="As shown to co-travellers" value="${esc(S.pendingName || (DEMO ? 'Charan' : ''))}"></label>
-      <label>Mobile number<div class="ph"><span>+91</span><input name="phone" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="98xxxxxxxx" required value="${DEMO ? '9876543210' : ''}"></div></label>
-      <button class="btn primary block">Get OTP</button>
-      <p class="note">By continuing you agree to Saath's community rules: verified profiles, cost-sharing fares and no commercial trips.</p>
+      <label class="f">Mobile number<div class="ph"><span>🇮🇳 +91</span><input name="phone" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="98xxxxxxxx" required value="${DEMO ? '9876543210' : ''}"></div></label>
+      <label class="f">Your name<input name="name" autocomplete="name" placeholder="As shown to co-travellers" value="${esc(S.pendingName || (DEMO ? 'Charan' : ''))}"></label>
+      <button class="btn primary block">Continue</button>
+      <p class="xs mut">By continuing you agree to Saath's community rules: verified profiles, cost-sharing fares and no commercial trips. We'll send an OTP by SMS.</p>
     </form>`}
   </div>`;
 
-V.find = () => {
-  const f = S.find, me = S.me;
-  const quick = [['now', 'Now'], ['h1', 'In 1 hour'], ['t9', 'Tomorrow 09:00'], ['t18', 'Tomorrow 18:00']];
-  const res = S.results;
-  return `
-  <header class="vh"><h1>Where are you headed, ${esc((me.name || '').split(' ')[0])}?</h1><p>Seats in cars already going your way. Fares follow live demand, capped at the trip's running cost.</p></header>
-  <form class="card form" data-form="search">
-    <div class="rf"><div class="stack2">
-      <label>From<select name="from">${locOptions(f.from, { blank: 'Choose pickup' })}</select></label>
-      <label>To<select name="to">${locOptions(f.to, { blank: 'Choose destination' })}</select></label>
-    </div><button type="button" class="swap" data-act="swap" aria-label="Swap pickup and destination"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button></div>
-    <div class="chips">${quick.map(([k, l]) => `<button type="button" class="chip" data-act="quick" data-k="${k}" aria-pressed="${f.quick === k}">${l}</button>`).join('')}</div>
-    <div class="row2"><label>Leaving after<input type="datetime-local" name="after" value="${esc(localInput(f.after || Date.now()))}"></label><label>Seats<select name="seats">${[1, 2, 3, 4].map(n => `<option${n === f.seats ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
-    <button class="btn primary block">Find rides</button>
-    <p class="sm mut">Tip: tap localities on the map to set pickup, then destination.</p>
-  </form>
-  ${res ? `
-    <div class="mkt"><span class="dot"></span><span><b style="color:var(--ink)">${res.results.length} ride${res.results.length === 1 ? '' : 's'}</b> · ${res.market.supplySeats} open seats · ${esc(LEVEL[res.market.level][0].toLowerCase())} on this route</span></div>
-    ${busCard(res)}
-    ${res.results.length ? res.results.map(rideCard).join('') : `<div class="empty"><p><b style="color:var(--ink)">No cars on this route in the next 3 hours.</b></p><p class="sm" style="margin-top:6px">Try a later time, a nearby pickup, or offer the ride yourself — others are searching too.</p><div class="sp"></div><button class="btn ghost sm" data-act="go" data-v="offer">Offer this ride</button></div>`}
-  ` : impact()}`;
+function whenLabel() { const f = S.find; return !f.after ? 'Now' : `${dayLabel(f.after) === 'Today' ? '' : dayLabel(f.after) + ' '}${hm(f.after)}`; }
+V.home = () => {
+  const me = S.me, hr = new Date().getHours();
+  const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  const rec = recent();
+  const sugg = rec.length ? rec : ['HTC', 'GCB', 'SC', 'AMP'];
+  return `<p class="greet">${greet}, ${esc((me.name || '').split(' ')[0])}</p><h1>Where are you going?</h1>
+  <button class="whereto" data-act="search" data-p="to">${I.search.replace('<svg', '<svg width="22" height="22"')}<b>Where to?</b><span class="when" data-act="when">${I.clock.replace('<svg', '<svg width="16" height="16"')}${esc(whenLabel())}</span></button>
+  <div class="rows">${sugg.slice(0, 4).map(c => `<button class="rowi" data-act="dest" data-c="${esc(c)}"><span class="ic">${rec.length ? I.clock : I.pin}</span><span><b>${esc(name(c))}</b><small>${esc(zoneOf(c))}</small></span>${I.chev}</button>`).join('')}</div>
+  <p class="sec">Suggestions</p>
+  <div class="tiles">
+    <button class="tile" data-act="search" data-p="to">${carSvg('white')}Ride</button>
+    <button class="tile" data-act="go" data-v="drive">${carSvg('black')}Offer</button>
+    <button class="tile" data-act="search" data-p="to" data-bus="1">${I.bus}Bus info${S.config.transit || window.SaathTransit?.available ? '' : ''}</button>
+    <button class="tile" data-act="go" data-v="account" data-s="safety"><svg viewBox="0 0 64 40"><path d="M32 3 16 9v11c0 9.4 6.8 17.8 16 20 9.2-2.2 16-10.6 16-20V9z" fill="#05944f"/><path d="m24 21 6 6 11-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>Safety</button>
+  </div>
+  <div class="promo"><div><b>${(me.co2SavedG / 1000).toFixed(1)} kg CO₂ saved</b><span>${me.trips} shared trips · ${Math.round(me.kmShared)} km shared. Every seat you fill is one car fewer on Hyderabad's roads.</span></div>${I.leaf.replace('<svg', '<svg width="80" height="80" style="color:#3ccf7e"')}</div>`;
 };
-function impact() {
-  const m = S.me;
-  return `<div class="sp"></div><h2>Your impact</h2><div class="impact"><div><b>${m.trips}</b><span>shared trips</span></div><div><b>${Math.round(m.kmShared)}</b><span>km shared</span></div><div><b>${(m.co2SavedG / 1000).toFixed(1)}</b><span>kg CO₂ avoided</span></div></div>`;
+
+V.search = () => {
+  const f = S.find, q = S.q.trim().toLowerCase();
+  const list = S.locs.filter(l => !q || l.name.toLowerCase().includes(q) || (SHORTZ[l.zone] || '').toLowerCase().includes(q))
+    .sort((a, b) => (q && a.name.toLowerCase().startsWith(q) ? -1 : 0) - (q && b.name.toLowerCase().startsWith(q) ? -1 : 0) || a.name.localeCompare(b.name)).slice(0, 40);
+  const rec = recent();
+  return `<div class="head"><button class="iconbtn" data-act="go" data-v="home" aria-label="Back">${I.back}</button><div class="t"><h3>Plan your ride</h3></div><button class="chip" data-act="when">${I.clock}${esc(whenLabel())} · ${f.seats} seat${f.seats > 1 ? 's' : ''}</button></div>
+  <div class="routebox">
+    <span class="dots"><i></i><s></s><u></u></span>
+    <input id="qfrom" placeholder="Pickup location" value="${esc(S.pick === 'from' ? S.q : name(f.from))}" data-p="from" autocomplete="off" aria-label="Pickup">
+    <button class="iconbtn swapb" data-act="swap" aria-label="Swap pickup and destination">${I.swap}</button>
+    <input id="qto" placeholder="Where to?" value="${esc(S.pick === 'to' ? S.q : name(f.to))}" data-p="to" autocomplete="off" aria-label="Destination">
+  </div>
+  ${S.pick === 'from' ? `<button class="useloc" data-act="useloc">${I.gps.replace('<svg', '<svg width="18" height="18"')}Use my current location</button>` : ''}
+  ${!q && rec.length ? `<p class="sec">Recent</p><div class="rows">${rec.map(c => placeRow(c, true)).join('')}</div><p class="sec">All places</p>` : ''}
+  <div class="rows">${list.map(l => placeRow(l.code)).join('') || '<div class="empty"><b>No place by that name</b>Try a nearby locality or bus stop.</div>'}</div>`;
+};
+const placeRow = (c, rec) => `<button class="rowi" data-act="place" data-c="${esc(c)}"><span class="ic">${rec ? I.clock : S.by[c]?.source === 'tgsrtc' ? I.bus.replace('viewBox="0 0 64 40"', 'viewBox="0 0 64 40" width="22"') : I.pin}</span><span><b>${esc(name(c))}</b><small>${esc(zoneOf(c))}${S.by[c]?.source === 'tgsrtc' ? ' · TGSRTC bus hub' : ''}</small></span></button>`;
+
+function sortResults(list) {
+  const f = S.filter, out = list.filter(r => f !== 'women' || r.womenOnly).filter(r => f !== 'ev' || r.vehicle.fuel === 'ev');
+  if (f === 'cheap') out.sort((a, b) => a.quote.total - b.quote.total);
+  else if (f === 'rated') out.sort((a, b) => (b.driver.rating || 0) - (a.driver.rating || 0));
+  else out.sort((a, b) => a.pickupAt - b.pickupAt);
+  return out;
+}
+V.results = () => {
+  const f = S.find, res = S.results;
+  const head = `<div class="rhead"><button class="iconbtn" data-act="search" data-p="to" aria-label="Back">${I.back}</button><button class="rsum" data-act="search" data-p="to"><b>${esc(name(f.from))} → ${esc(name(f.to))}</b><small>${esc(whenLabel())} · ${f.seats} seat${f.seats > 1 ? 's' : ''}</small></button></div>`;
+  if (!res) return head + '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+  const list = sortResults(res.results);
+  const fl = [['best', 'Earliest'], ['cheap', 'Cheapest'], ['rated', 'Top rated'], ['ev', 'Electric'], ['women', 'Women only']];
+  const sel = list.find(r => r.id === S.sel) || list[0];
+  if (sel) S.sel = sel.id;
+  return head + `<h2>Choose a ride</h2>
+  <p class="sm mut" style="margin:4px 0 10px">${res.results.length} car${res.results.length === 1 ? '' : 's'} on your route · prices ${esc({ high: 'higher than usual — high demand', low: 'lower than usual', balanced: 'normal for this time' }[res.market.level])}</p>
+  <div class="hscroll" style="margin-bottom:8px">${fl.map(([k, l]) => `<button class="chip" data-act="filter" data-k="${k}" aria-pressed="${S.filter === k}">${l}</button>`).join('')}</div>
+  ${list.length ? list.map(rideOpt).join('') : `<div class="empty"><b>No cars on this route yet</b>Try a later time or a nearby pickup — or offer this ride yourself, others are searching too.<div class="sp"></div><button class="btn sm primary" data-act="go" data-v="drive">Offer this ride</button></div>`}
+  ${busCard(res)}
+  ${sel ? `<div class="sticky"><button class="btn primary block" data-act="open" data-id="${esc(sel.id)}">Choose ${esc(sel.driver.name.split(' ')[0])} · ${rs(sel.quote.total * f.seats)}</button></div>` : ''}`;
+};
+function rideOpt(r) {
+  const q = r.quote;
+  return `<button class="opt ride${S.sel === r.id ? ' sel' : ''}" data-act="sel" data-id="${esc(r.id)}">
+    ${carSvg(r.vehicle.color)}
+    <span><b>${esc(r.driver.name)}</b> <span class="sm mut">${esc(stars(r.driver.rating))}</span>
+      <span class="meta" style="display:block">${hm(r.pickupAt)} pickup · ${esc(inMin(r.pickupAt))} · drop ${hm(r.dropAt)}</span>
+      <span class="tags">${r.vehicle.fuel === 'ev' ? '<span class="tag g">Electric</span>' : ''}${r.womenOnly ? '<span class="tag b">Women only</span>' : ''}${q.level === 'high' ? '<span class="tag a">Busy</span>' : q.level === 'low' ? '<span class="tag g">Great price</span>' : ''}${tTag(r.traffic)}<span class="tag">${r.seatsLeft} left</span></span></span>
+    <span class="pr"><b>${rs(q.total)}</b><s>${esc(r.vehicle.model)}</s></span></button>`;
 }
 function busCard(res) {
   const b = res.bus;
   if (!res.transit) return '';
-  if (!b) return `<p class="sm mut" style="margin:-2px 0 12px">No direct TGSRTC bus on this route — a shared car fills the gap.</p>`;
-  return `<div class="card" style="margin-bottom:10px;background:var(--card)">
-    <div class="between"><b>Or take a TGSRTC bus</b><span class="tag">${esc(b.routes.slice(0, 4).join(' · '))}</span></div>
-    <p class="sm" style="margin-top:4px">Direct buses ${b.peakEveryMin ? `about every ${b.peakEveryMin} min at peak` : `${b.trips} a day`} · around ${b.minutes} min on the road · first ${esc(b.firstBus)}, last ${esc(b.lastBus)}</p>
-    <p class="sm mut" style="margin-top:2px">${esc(b.attribution)}</p></div>`;
-}
-function rideCard(r) {
-  const q = r.quote, lv = LEVEL[q.level];
-  return `<button class="ride${S.sel === r.id ? ' sel' : ''}" data-act="open" data-id="${esc(r.id)}">
-    <div class="t">${hm(r.pickupAt)}<small>${esc(dayLabel(r.pickupAt))}</small></div>
-    <div><div class="who"><span class="av">${esc(initials(r.driver.name))}</span><span>${esc(r.driver.name)}</span><span class="mut sm">${esc(stars(r.driver.rating))}</span></div>
-      <div class="path">${esc(name(r.origin))} → ${esc(name(r.dest))} · ${esc(r.vehicle.model)} <span class="badge" title="Licence and private registration verified">${ICON.shield}Private car</span></div>
-      <div class="tags"><span class="tag">${r.seatsLeft} seat${r.seatsLeft > 1 ? 's' : ''} left</span>${lv[1] ? `<span class="tag ${lv[1]}">${lv[0]}</span>` : ''}${tTag(r.traffic)}${r.vehicle.fuel === 'ev' ? '<span class="tag ok">Electric</span>' : ''}${r.womenOnly ? '<span class="tag high">Women only</span>' : ''}${r.match.pickupDetourKm > 0.3 ? `<span class="tag">${r.match.pickupDetourKm} km to pickup</span>` : ''}</div></div>
-    <div class="price"><b>${rs(q.fare)}</b><span>per seat</span></div></button>`;
+  if (!b) return `<p class="xs mut" style="margin:10px 0">No direct TGSRTC bus on this route — a shared car fills the gap.</p>`;
+  return `<div class="opt" style="cursor:default;grid-template-columns:76px minmax(0,1fr)">${I.bus.replace('<svg', '<svg style="width:70px;height:40px"')}
+    <span><b>TGSRTC bus ${esc(b.routes.slice(0, 3).join(', '))}</b><span class="meta" style="display:block">${b.peakEveryMin ? `Every ~${b.peakEveryMin} min at peak` : `${b.trips} buses a day`} · ~${b.minutes} min · first ${esc(b.firstBus)}, last ${esc(b.lastBus)}</span><span class="xs mut">${esc(b.attribution)}</span></span></div>`;
 }
 
 V.ride = () => {
   const r = S.ride, q = r.quote, m = r.match, n = S.rideSeats;
   const adj = q.fare - q.base;
-  return `<button class="back" data-act="go" data-v="find">← Back to results</button>
-  <div class="between"><div><p class="mut sm">${esc(dayLabel(r.pickupAt))} · pickup at</p><div class="big">${hm(r.pickupAt)}</div></div><div class="price"><b style="font-size:34px">${rs(q.fare)}</b><span>per seat</span></div></div>
-  <div class="tl">
-    <div><b>${hm(r.departAt)}</b> &nbsp;Driver leaves ${esc(name(r.origin))}</div>
-    <div class="mid" style="color:var(--ink)"><b>${hm(r.pickupAt)}</b> &nbsp;<b>You board at ${esc(name(S.find.from))}</b>${m.pickupDetourKm > 0.3 ? ` <span class="mut sm">(${m.pickupDetourKm} km from route)</span>` : ''}${r.meetPickup ? `<br><span class="sm">Meet at <b>${esc(r.meetPickup.name)}</b> — a busy TGSRTC stop, public and easy to find</span>` : ''}</div>
-    <div class="mid" style="color:var(--ink)"><b>${hm(r.dropAt)}</b> &nbsp;<b>Drop at ${esc(name(S.find.to))}</b> <span class="mut sm">${r.traffic.durationMin} min</span>${r.meetDrop ? `<br><span class="sm">at ${esc(r.meetDrop.name)}</span>` : ''}</div>
-    <div><b>${hm(r.departAt + r.distanceKm / 24 * 36e5)}</b> &nbsp;Arrives ${esc(name(r.dest))}</div>
+  return `<div class="head"><button class="iconbtn" data-act="go" data-v="results" aria-label="Back">${I.back}</button><div class="t"><h3>Confirm your ride</h3><p class="xs mut">${esc(dayLabel(r.pickupAt))} · ${esc(inMin(r.pickupAt))}</p></div></div>
+  <div class="drv"><span class="av lg">${esc(initials(r.driver.name))}<span class="st">${esc(stars(r.driver.rating))}</span></span>
+    <div><h3>${esc(r.driver.name)}</h3><p class="sm mut">${r.driver.trips} trips · ${r.driver.verified ? '<span class="badge">' + I.shield.replace('<svg', '<svg width="13" height="13"') + 'Licence verified</span>' : 'New driver'}</p></div>${carSvg(r.vehicle.color, 'carbig')}</div>
+  <p class="sm" style="margin:10px 0 2px">${esc(r.vehicle.color)} ${esc(r.vehicle.model)} · ${esc(fuelTag(r.vehicle.fuel))} · <span class="badge">${I.shield.replace('<svg', '<svg width="13" height="13"')}Private car, checked on Vahan</span></p>
+  ${r.notes ? `<p class="sm mut">“${esc(r.notes)}”</p>` : ''}
+  <div class="stops">
+    <div><b>${hm(r.pickupAt)} · ${esc(r.meetPickup ? r.meetPickup.name : name(S.find.from))}</b><small>${r.meetPickup ? `Busy TGSRTC stop in ${esc(name(S.find.from))} — public, easy to find` : `${esc(zoneOf(S.find.from))}${m.pickupDetourKm > 0.3 ? ` · ${m.pickupDetourKm} km from the car's route` : ' · on the car\'s route'}`}</small></div>
+    <div class="d"><b>${hm(r.dropAt)} · ${esc(r.meetDrop ? r.meetDrop.name : name(S.find.to))}</b><small>${m.segmentKm} km · ${r.traffic.durationMin} min · ${esc(TRAFFIC[r.traffic.level].toLowerCase())}${r.traffic.delayMin >= 3 ? ` (+${r.traffic.delayMin} min)` : ''}${r.traffic.source === 'google' ? ' · live' : ''}</small></div>
   </div>
-  <p class="sm" style="margin:-4px 0 14px"><b class="tl-${esc(r.traffic.level)}">● ${esc(TRAFFIC[r.traffic.level])}</b> <span class="mut">on your stretch at that time${r.traffic.delayMin >= 3 ? ` · ${r.traffic.delayMin} min slower than free-flow` : ''} · ${r.traffic.source === 'google' ? 'live Google traffic' : 'typical traffic for this hour'}</span></p>
-  <div class="card"><div class="who"><span class="av lg">${esc(initials(r.driver.name))}</span><div><div style="font-size:17px">${esc(r.driver.name)}${r.driver.verified ? ' <span class="tag ok">Licence verified</span>' : ''}</div><div class="mut sm" style="font-weight:500">${esc(stars(r.driver.rating))} · ${r.driver.ratingCount} ratings · ${r.driver.trips} trips</div></div></div>
-    <div class="sp2"></div><p class="sm">${esc(r.vehicle.model)} · ${esc(r.vehicle.color)} · ${esc(fuelTag(r.vehicle.fuel))} · plate shared after booking</p>
-    <p class="sm" style="margin-top:4px"><span class="badge">${ICON.shield}Private registration checked on Vahan — not a taxi</span></p>
-    ${r.notes ? `<p class="sm mut" style="margin-top:6px">“${esc(r.notes)}”</p>` : ''}</div>
-  <div class="sp"></div>
-  <h2 style="font-size:20px;margin-bottom:10px">Fare for ${m.segmentKm} km</h2>
-  <div class="kv">
-    <span>Cost share (fuel + upkeep)</span><span class="r">${rs(q.base)}</span>
-    <span>Market adjustment ${q.mode === 'market' ? `×${q.multiplier.toFixed(2)}` : '(driver fixed)'}</span><span class="r">${adj >= 0 ? '+' : '−'}${rs(Math.abs(adj))}</span>
-    <span>Saath service fee</span><span class="r">${rs(q.fee)}</span>
-    <span class="tot">Per seat</span><span class="r tot">${rs(q.total)}</span>
-  </div>
-  <p class="note">${esc(LEVEL[q.level][0])} on this corridor right now. Fares never go below ${rs(q.floor)} or above ${rs(q.ceil)} per seat.</p>
-  <div class="sp"></div>
-  <div class="between"><span style="font-weight:600">Seats</span><div class="stepper"><button data-act="seats" data-d="-1" aria-label="Fewer seats">−</button><output>${n}</output><button data-act="seats" data-d="1" aria-label="More seats">+</button></div></div>
-  <div class="sp"></div>
-  <button class="btn primary block" data-act="book">Book ${n} seat${n > 1 ? 's' : ''} · ${rs(q.total * n)}</button>
-  <p class="note">Free cancellation up to 2 hours before departure (service fee kept). 50% refund until 15 minutes before. Your money is held in escrow and released to the driver only after the trip.</p>
-  <p class="note">Safety: you board by scanning the QR on the driver's phone, can share a live trip link with family, and get an alert plus SOS if the car leaves the route.</p>`;
+  <details class="fare"><summary><span>Fare per seat</span><span>${rs(q.total)} ${I.chev}</span></summary>
+    <div class="kv" style="padding-bottom:10px"><span>Fuel + upkeep share for ${m.segmentKm} km</span><span class="r">${rs(q.base)}</span>
+    <span>Demand ${q.mode === 'market' ? `×${q.multiplier.toFixed(2)}` : '(driver set)'}</span><span class="r">${adj >= 0 ? '+' : '−'}${rs(Math.abs(adj))}</span>
+    <span>Saath service fee</span><span class="r">${rs(q.fee)}</span><span class="tot">Per seat</span><span class="r tot">${rs(q.total)}</span></div>
+    <p class="xs mut">Fares always stay between ${rs(q.floor)} and ${rs(q.ceil)} — a share of running cost, never a taxi fare.</p></details>
+  <div class="between" style="padding:6px 0"><b>Seats</b><div class="stepper"><button data-act="seats" data-d="-1" aria-label="Fewer seats">−</button><output>${n}</output><button data-act="seats" data-d="1" aria-label="More seats">+</button></div></div>
+  <div class="pmrow"><span class="upiic">UPI</span><span style="flex:1"><b>UPI · card · netbanking</b><br><span class="xs mut">Held in escrow, paid to the driver after the trip</span></span></div>
+  <div class="sticky"><button class="btn primary block" data-act="book">Confirm and pay ${rs(q.total * n)}</button><p class="xs mut" style="text-align:center">Free cancellation up to 2 h before · board by scanning the driver's QR</p></div>`;
 };
 
-V.booked = () => {
-  const b = S.lastBooking;
-  return `<div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg></div>
-  <h1>You're riding with ${esc(b.ride.driver.name.split(' ')[0])}</h1>
-  <p class="mut" style="margin-top:8px">${esc(dayLabel(b.pickupAt))}, ${hm(b.pickupAt)} at ${esc(name(b.pickup))} → ${esc(name(b.drop))}</p>
-  <div class="sp"></div>
-  <div class="card"><p class="sm mut">Boarding code — show it to the driver</p><div class="code">${esc(b.otp)}</div></div>
-  <div class="sp"></div>
-  <div class="kv"><span>Paid (${b.seats} seat${b.seats > 1 ? 's' : ''})</span><span class="r">${rs(b.amount)}</span><span>Car</span><span class="r">${esc(b.ride.vehicle.model)} · ${esc(b.ride.vehicle.plate)}</span></div>
-  <div class="sp"></div><button class="btn dark block" data-act="go" data-v="trips">View my trips</button>`;
+// rider's live trip screen
+V.trip = () => {
+  const b = S.trip;
+  if (!b) return '<div class="spin"></div>';
+  const r = b.ride, meet = b.meetPickup ? b.meetPickup.name : name(b.pickup);
+  const head = { confirmed: [`Meet ${r.driver.name.split(' ')[0]} at ${meet}`, `Pickup ${hm(b.pickupAt)} · ${inMin(b.pickupAt)}`], boarded: [`On your way to ${name(b.drop)}`, `${b.boardedBy === 'rider_scan' ? 'QR verified' : 'Code verified'} · drop around ${hm(b.pickupAt + (b.segmentKm / 24) * 36e5)}`], completed: ['You have arrived', `${name(b.pickup)} → ${name(b.drop)}`], cancelled: ['Booking cancelled', b.refund ? `${rs(b.refund)} refunded` : 'No charge'], pending_payment: ['Waiting for payment', 'Seat held for 10 minutes'], no_show: ['Marked as no-show', ''] }[b.status] || [b.status, ''];
+  return `<div class="head"><button class="iconbtn" data-act="go" data-v="activity" aria-label="Back">${I.back}</button><div class="t"><p class="xs mut">${esc(dayLabel(b.pickupAt))} · ${b.seats} seat${b.seats > 1 ? 's' : ''} · ${rs(b.amount)}</p></div>${st(b.status)}</div>
+  <div class="status${b.status === 'boarded' ? ' ok' : ''}"><b>${esc(head[0])}</b><span>${esc(head[1])}</span></div>
+  ${b.live?.deviationKm > 1.5 ? `<div class="alert">The car is ${b.live.deviationKm} km away from its planned route. Are you safe? Use SOS if you need help.</div>` : ''}
+  ${b.sosAt ? `<div class="alert">SOS raised at ${hm(b.sosAt)} — your contacts and the Saath safety desk were alerted.</div>` : ''}
+  <div class="drv"><span class="av lg">${esc(initials(r.driver.name))}<span class="st">${esc(stars(r.driver.rating))}</span></span>
+    <div><span class="plate">${esc(['confirmed', 'boarded', 'completed'].includes(b.status) ? r.vehicle.plate : '••••')}</span><p class="sm" style="margin-top:4px">${esc(r.vehicle.color)} ${esc(r.vehicle.model)} · ${esc(r.driver.name)}</p></div>${carSvg(r.vehicle.color, 'carbig')}</div>
+  ${['confirmed', 'boarded'].includes(b.status) ? `<div class="acts">
+    ${b.status === 'confirmed' ? `<button data-act="scan" data-id="${esc(b.id)}">${I.qr}Scan to board</button>` : `<button data-act="track" data-t="${esc(b.shareToken)}">${I.pin}Live view</button>`}
+    <button data-act="sharetrip" data-t="${esc(b.shareToken)}" data-d="${esc(r.driver.name)}" data-p="${esc(r.vehicle.plate)}">${I.share}Share trip</button>
+    <button class="sos" data-act="sos" data-id="${esc(b.id)}">${I.sos}SOS</button></div>` : ''}
+  ${b.status === 'confirmed' ? `<div class="card between"><div><p class="xs mut">Backup boarding code</p><div class="code">${esc(b.otp)}</div></div><p class="xs mut" style="max-width:150px;text-align:right">Give this to the driver if the QR can't be scanned</p></div>` : ''}
+  <div class="stops"><div><b>${esc(meet)}</b><small>${hm(b.pickupAt)} pickup</small></div><div class="d"><b>${esc(name(b.drop))}</b><small>${b.segmentKm} km</small></div></div>
+  ${b.status === 'completed' && !b.rated ? `<div class="card"><b>How was your ride with ${esc(r.driver.name.split(' ')[0])}?</b><div class="stars" style="flex-direction:row-reverse;justify-content:flex-end">${[5, 4, 3, 2, 1].map(n => `<button data-act="rate" data-id="${esc(b.id)}" data-s="${n}" aria-label="${n} stars">★</button>`).join('')}</div></div>` : ''}
+  ${b.refund ? `<p class="sm pos">Refunded ${rs(b.refund)} to your original payment method</p>` : ''}
+  ${['confirmed', 'pending_payment'].includes(b.status) ? `<div class="sp2"></div><button class="btn ghost block" data-act="cancelb" data-id="${esc(b.id)}">Cancel booking</button>` : ''}`;
 };
 
-V.offer = () => {
+V.drive = () => {
   const me = S.me, o = S.offer;
-  if (!me.licenceVerified) return `<header class="vh"><h1>Offer seats on your commute</h1><p>Saath is for private car owners sharing their daily drive — no taxis or cabs. First, verify your driving licence.</p></header>${licenceForm()}`;
-  if (!me.vehicles.length) return `<header class="vh"><h1>Add your private car</h1><p>We check the registration on Vahan. Only privately registered (white-plate) cars owned by you or your family are allowed — commercial and taxi registrations are refused.</p></header>${vehicleForm()}`;
+  const drives = S.drives.filter(r => ['scheduled', 'ongoing'].includes(r.status)).sort((a, b) => a.departAt - b.departAt);
+  const mine = drives.length ? `<p class="sec">Your upcoming drives</p>${drives.map(driveCard).join('')}` : '';
+  if (!me.licenceVerified) return `<h1>Drive and share the cost</h1><p class="mut" style="margin:8px 0 16px">Saath is for private car owners sharing their daily drive — no taxis or cabs. Start by verifying your driving licence.</p>${licenceForm()}`;
+  if (!me.vehicles.length) return `<h1>Add your private car</h1><p class="mut" style="margin:8px 0 16px">We check the registration on Vahan. Only privately registered (white-plate) cars owned by you or your family are allowed — commercial and taxi registrations are refused.</p>${vehicleForm()}`;
   o.vehicleId ||= me.vehicles[0].id;
+  o.origin ||= 'KPY'; o.dest ||= 'HTC';
   o.when ||= Math.ceil((Date.now() + 40 * 6e4) / 3e5) * 3e5;
   const v = me.vehicles.find(x => x.id === o.vehicleId) || me.vehicles[0];
-  const q = S.quote;
-  return `<header class="vh"><h1>Offer a ride</h1><p>Publish your route. Riders along the way can book any part of it.</p></header>
+  const q = S.quote, price = q ? (o.mode === 'fixed' ? (o.fixed ?? q.fare) : q.fare) : 0;
+  return `${mine}<h1 style="margin-top:${drives.length ? 18 : 0}px">Offer a ride</h1><p class="mut sm" style="margin:6px 0 14px">Riders anywhere along your route can book part of it. You keep the whole fare.</p>
   <form class="form" data-form="offer">
-    <label>Car<select name="vehicleId">${me.vehicles.map(x => `<option value="${esc(x.id)}"${x.id === v.id ? ' selected' : ''}>${esc(x.model)} · ${esc(x.plate)}</option>`).join('')}</select></label>
-    <label>Starting from<select name="origin">${locOptions(o.origin)}</select></label>
-    <label>Stops on the way (optional)<select name="addvia">${locOptions('', { blank: o.via.length ? 'Add another stop' : 'Add a stop' })}</select></label>
+    <div class="routebox" style="grid-template-columns:22px minmax(0,1fr)"><span class="dots"><i></i><s></s><u></u></span>
+      <select name="origin" aria-label="Starting from">${locOptions(o.origin)}</select>
+      <select name="dest" aria-label="Going to">${locOptions(o.dest)}</select></div>
+    <select name="addvia" aria-label="Add a stop on the way">${locOptions('', { blank: o.via.length ? '+ Add another stop' : '+ Add a stop on the way' })}</select>
     ${o.via.length ? `<div class="chips">${o.via.map((c, i) => `<button type="button" class="chip" data-act="rmvia" data-i="${i}" aria-label="Remove ${esc(name(c))}">${esc(name(c))} ✕</button>`).join('')}</div>` : ''}
-    <label>Going to<select name="dest">${locOptions(o.dest)}</select></label>
-    <div class="row2"><label>Departure<input type="datetime-local" name="when" value="${esc(localInput(o.when))}" required></label><label>Seats<select name="seats">${Array.from({ length: v.seats }, (_, i) => i + 1).map(n => `<option${n === Math.min(o.seats, v.seats) ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
-    <div class="radios">
-      <label class="radio"><input type="radio" name="mode" value="market"${o.mode === 'market' ? ' checked' : ''}><span><b>Market price</b> <span class="tag ok">Recommended</span><br><span class="sm mut">Adjusts to demand and supply when each rider books, inside the fair band.</span></span></label>
-      <label class="radio"><input type="radio" name="mode" value="fixed"${o.mode === 'fixed' ? ' checked' : ''}><span><b>Fixed price</b><br><span class="sm mut">You set one price for the full route; shorter trips pay pro rata.</span></span></label>
-    </div>
-    ${q ? `<div class="quote">
-      <div class="between"><span class="sm" style="font-weight:600">${o.mode === 'fixed' ? 'Your price' : 'Price right now'} · full route ${q.distanceKm} km</span><span class="tag ${LEVEL[q.level][1]}">${LEVEL[q.level][0]}</span></div>
-      <div class="between" style="margin-top:6px"><span class="big" style="font-size:40px">${rs(o.mode === 'fixed' ? (o.fixed ?? q.fare) : q.fare)}</span><span class="sm mut" style="text-align:right">per seat<br>band ${rs(q.floor)}–${rs(q.ceil)}</span></div>
-      ${o.mode === 'fixed' ? `<input type="range" name="fixed" min="${q.floor}" max="${q.ceil}" step="500" value="${o.fixed ?? q.fare}" aria-label="Fixed price per seat">` : ''}
-      ${S.offerTraffic ? `<p class="sm" style="margin-top:6px"><b class="tl-${esc(S.offerTraffic.level)}">● ${esc(TRAFFIC[S.offerTraffic.level])}</b> at ${hm(o.when)} — about ${S.offerTraffic.durationMin} min${S.offerTraffic.durationMin - S.offerTraffic.freeMin >= 3 ? ` (+${S.offerTraffic.durationMin - S.offerTraffic.freeMin} min vs free-flow)` : ''}</p>` : ''}
-      <p class="sm" style="margin-top:6px">Full car: up to ${rs((o.mode === 'fixed' ? (o.fixed ?? q.fare) : q.fare) * o.seats)} for a trip that costs about ${rs(Math.round(q.base * 3))} to run.</p></div>` : ''}
+    <div class="row2"><label class="f">Leaving at<input type="datetime-local" name="when" value="${esc(localInput(o.when))}" required></label><label class="f">Seats to share<select name="seats">${Array.from({ length: v.seats }, (_, i) => i + 1).map(n => `<option${n === Math.min(o.seats, v.seats) ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <label class="f">Car<select name="vehicleId">${me.vehicles.map(x => `<option value="${esc(x.id)}"${x.id === v.id ? ' selected' : ''}>${esc(x.model)} · ${esc(x.plate)}</option>`).join('')}</select></label>
+    ${q ? `<div class="quote"><div class="between"><span class="sm mut">${o.mode === 'fixed' ? 'Your price' : 'Price right now'} · ${q.distanceKm} km</span>${q.level === 'high' ? '<span class="tag a">High demand</span>' : q.level === 'low' ? '<span class="tag g">Low demand</span>' : '<span class="tag">Balanced</span>'}</div>
+      <div class="between" style="margin-top:6px"><span class="big">${rs(price)}</span><span class="xs mut" style="text-align:right">per seat<br>allowed ${rs(q.floor)}–${rs(q.ceil)}</span></div>
+      ${o.mode === 'fixed' ? `<input type="range" name="fixed" min="${q.floor}" max="${q.ceil}" step="500" value="${price}" aria-label="Fixed price per seat">` : ''}
+      ${S.offerTraffic ? `<p class="sm" style="margin-top:8px">${tTag({ level: S.offerTraffic.level })} about ${S.offerTraffic.durationMin} min at ${hm(o.when)}</p>` : ''}
+      <p class="xs mut" style="margin-top:6px">Full car earns up to ${rs(price * o.seats)} — roughly what the trip costs you to run.</p></div>` : ''}
+    <div class="seg" style="margin:0"><button type="button" data-act="pmode" data-m="market" aria-pressed="${o.mode === 'market'}">Market price</button><button type="button" data-act="pmode" data-m="fixed" aria-pressed="${o.mode === 'fixed'}">Fixed price</button></div>
     ${me.gender === 'female' ? `<label class="toggle"><input type="checkbox" name="women"${o.women ? ' checked' : ''}> Women riders only</label>` : ''}
-    <label>Note for riders (optional)<input name="notes" maxlength="200" value="${esc(o.notes)}" placeholder="e.g. Leaving on time, AC on"></label>
+    <input name="notes" maxlength="200" value="${esc(o.notes)}" placeholder="Note for riders (optional) — e.g. leaving on time, AC on" aria-label="Note for riders">
     <button class="btn primary block">Publish ride</button>
   </form>`;
 };
+function driveCard(r) {
+  const soon = r.departAt - Date.now() < 45 * 6e4;
+  return `<div class="li"><div class="between"><div><b style="font-size:18px">${hm(r.departAt)}</b> <span class="sm mut">${esc(dayLabel(r.departAt))}</span></div>${st(r.status)}</div>
+    <p style="font-weight:600;margin-top:2px">${esc([r.origin, ...r.via, r.dest].map(name).join(' → '))}</p>
+    <p class="xs mut">${r.seatsTotal - r.seatsLeft}/${r.seatsTotal} seats booked · ${r.status === 'completed' ? 'earned' : 'expected'} ${rs(r.earnings)}</p>
+    ${r.passengers.map(p => `<div class="pax"><div><b>${esc(p.rider.name)}</b> <span class="xs mut">${esc(stars(p.rider.rating))}</span><br><span class="xs mut">${hm(p.pickupAt)} ${esc(p.meetPickup ? p.meetPickup.name : name(p.pickup))} → ${esc(name(p.drop))} · ${p.seats} seat${p.seats > 1 ? 's' : ''}</span>${DEMO && S.demoOtps[p.bookingId] && p.status === 'confirmed' ? `<br><span class="xs mut">Demo: rider's code is ${esc(S.demoOtps[p.bookingId])}</span>` : ''}</div>
+      ${r.status === 'ongoing' && p.status === 'confirmed' ? `<form class="otpin" data-form="board" data-id="${esc(p.bookingId)}"><input name="otp" inputmode="numeric" maxlength="4" placeholder="Code" aria-label="Boarding code for ${esc(p.rider.name)}" required><button class="btn primary sm">Board</button></form>` : st(p.status)}</div>`).join('')}
+    ${r.live?.deviationKm > 1.5 ? `<div class="alert">You are ${r.live.deviationKm} km off your published route — riders have been alerted.</div>` : ''}
+    <div class="chips" style="margin-top:10px">
+    ${r.status === 'scheduled' ? `<button class="btn primary sm" data-act="start" data-id="${esc(r.id)}"${soon ? '' : ' disabled title="Available 45 minutes before departure"'}>Start trip</button><button class="btn ghost sm" data-act="cancelr" data-id="${esc(r.id)}">Cancel</button>` : ''}
+    ${r.status === 'ongoing' ? `<button class="btn primary sm" data-act="showqr" data-id="${esc(r.id)}">${I.qr.replace('<svg', '<svg width="16" height="16"')} Boarding QR</button><button class="btn sm" data-act="complete" data-id="${esc(r.id)}">Complete trip</button>` : ''}
+    </div>
+    ${r.status === 'scheduled' && !soon ? '<p class="xs mut" style="margin-top:6px">You can start 45 minutes before departure.</p>' : ''}
+    ${r.status === 'ongoing' ? `<p class="xs mut" style="margin-top:8px">${DEMO ? 'Demo: GPS is simulated.' : (S.watch ? '● Sharing live location with riders' : 'Allow location to share the trip live.')}</p>${DEMO ? `<div class="chips" style="margin-top:6px"><button class="chip" data-act="simulate" data-id="${esc(r.id)}">Simulate the drive</button><button class="chip" data-act="simulate" data-id="${esc(r.id)}" data-wrong="1">Simulate a wrong turn</button></div>` : ''}` : ''}
+  </div>`;
+}
 function licenceForm() {
-  return `<form class="card form" data-form="licence">
-    <label>Driving licence number<input name="dlNumber" required placeholder="TS0920190001234" autocapitalize="characters" ${DEMO ? 'value="TS0920190001234"' : ''}></label>
-    <label>Date of birth<input type="date" name="dob" required ${DEMO ? 'value="1995-04-12"' : ''}></label>
-    <button class="btn dark block">Verify with Sarathi</button>
-    <p class="sm mut">The name on the licence must match your profile name. Your number is stored masked.</p></form>`;
+  return `<form class="form" data-form="licence">
+    <label class="f">Driving licence number<input name="dlNumber" required placeholder="TS0920190001234" autocapitalize="characters" ${DEMO ? 'value="TS0920190001234"' : ''}></label>
+    <label class="f">Date of birth<input type="date" name="dob" required ${DEMO ? 'value="1995-04-12"' : ''}></label>
+    <button class="btn primary block">Verify with Sarathi</button>
+    <p class="xs mut">The name on the licence must match your profile. Your number is stored masked.</p></form>`;
 }
 function vehicleForm() {
-  return `<form class="card form" data-form="vehicle">
-    <div class="row2"><label>Registration no.<input name="plate" required placeholder="TS09AB1234" autocapitalize="characters"></label><label>Seats to share<select name="seats">${[1, 2, 3, 4, 5, 6].map(n => `<option${n === 3 ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
-    <label>Who owns this car?<select name="ownerRelation"><option value="">I do</option><option value="spouse">My spouse</option><option value="parent">My parent</option><option value="child">My child</option><option value="sibling">My sibling</option></select></label>
-    <button class="btn dark block">Check registration and add</button>
-    <p class="sm mut">Model, fuel and colour are filled in from the RC.${DEMO ? ' Demo: any plate works; try TS08UC5678 to see a taxi being refused.' : ''}</p></form>`;
+  return `<form class="form" data-form="vehicle">
+    <div class="row2"><label class="f">Registration no.<input name="plate" required placeholder="TS09AB1234" autocapitalize="characters"></label><label class="f">Seats to share<select name="seats">${[1, 2, 3, 4, 5, 6].map(n => `<option${n === 3 ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <label class="f">Who owns this car?<select name="ownerRelation"><option value="">I do</option><option value="spouse">My spouse</option><option value="parent">My parent</option><option value="child">My child</option><option value="sibling">My sibling</option></select></label>
+    <button class="btn primary block">Check registration and add</button>
+    <p class="xs mut">Model, fuel and colour come from the RC.${DEMO ? ' Demo: any plate works; try TS08UC5678 to see a taxi refused.' : ''}</p></form>`;
 }
 
-V.trips = () => {
-  const tab = S.tripsTab;
-  const seg = `<div class="seg"><button data-act="ttab" data-t="rider" aria-pressed="${tab === 'rider'}">As rider</button><button data-act="ttab" data-t="driver" aria-pressed="${tab === 'driver'}">As driver</button></div>`;
-  if (tab === 'rider') {
-    const list = S.trips;
-    return `<header class="vh"><h1>Trips</h1></header>${seg}` + (list.length ? `<div class="list">${list.map(b => `
-      <div class="li"><div class="between"><div><b class="t" style="font-size:22px">${hm(b.pickupAt)}</b> <span class="mut sm">${esc(dayLabel(b.pickupAt))}</span></div>${st(b.status)}</div>
-        <p style="margin-top:4px;font-weight:600">${esc(name(b.pickup))} → ${esc(name(b.drop))}</p>${b.meetPickup && ['confirmed', 'pending_payment'].includes(b.status) ? `<p class="sm">Meet at ${esc(b.meetPickup.name)}</p>` : ''}
-        <p class="sm mut">${esc(b.ride.driver.name)} · ${esc(b.ride.vehicle.model)} ${b.status === 'confirmed' ? '· ' + esc(b.ride.vehicle.plate) : ''} · ${b.seats} seat${b.seats > 1 ? 's' : ''} · ${rs(b.amount)}</p>
-        ${b.status === 'confirmed' ? `<div class="sp2"></div><div class="between"><div><p class="sm mut">Backup boarding code</p><div class="code" style="font-size:34px">${esc(b.otp)}</div></div><button class="btn ghost sm" data-act="cancelb" data-id="${esc(b.id)}">Cancel</button></div>` : ''}
-        ${b.status === 'boarded' ? `<div class="okbar">On board · ${b.boardedBy === 'rider_scan' ? 'QR verified' : 'code verified'} · ${esc(b.ride.vehicle.plate)}</div>` : ''}
-        ${b.live?.deviationKm > 1.5 ? `<div class="alert">The car is ${b.live.deviationKm} km away from the planned route. Are you safe? Use SOS if you need help.</div>` : ''}
-        ${b.sosAt ? `<div class="alert">SOS raised at ${hm(b.sosAt)} — your contacts and the Saath safety desk were alerted.</div>` : ''}
-        ${['confirmed', 'boarded'].includes(b.status) ? `<div class="safety">
-          ${b.status === 'confirmed' ? `<button data-act="scan" data-id="${esc(b.id)}">${ICON.qr}Scan to board</button>` : `<button data-act="track" data-t="${esc(b.shareToken)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Live view</button>`}
-          <button data-act="sharetrip" data-t="${esc(b.shareToken)}" data-d="${esc(b.ride.driver.name)}" data-p="${esc(b.ride.vehicle.plate)}">${ICON.share}Share trip</button>
-          <button class="sos" data-act="sos" data-id="${esc(b.id)}">${ICON.sos}SOS</button></div>` : ''}
-        ${b.status === 'pending_payment' ? `<div class="sp2"></div><button class="btn ghost sm" data-act="cancelb" data-id="${esc(b.id)}">Release seat</button>` : ''}
-        ${b.refund ? `<p class="sm pos" style="margin-top:6px">Refunded ${rs(b.refund)} to original payment method</p>` : ''}
-        ${b.status === 'completed' && !b.rated ? `<div class="sp2"></div><p class="sm">Rate ${esc(b.ride.driver.name.split(' ')[0])}</p><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button data-act="rate" data-id="${esc(b.id)}" data-s="${n}" aria-label="${n} stars">★</button>`).join('')}</div>` : ''}
-      </div>`).join('')}</div>` : `<div class="empty"><p>No trips yet.</p><div class="sp"></div><button class="btn primary sm" data-act="go" data-v="find">Find a ride</button></div>`);
+V.activity = () => {
+  const tab = S.actTab;
+  const seg = `<div class="seg"><button data-act="atab" data-t="rides" aria-pressed="${tab === 'rides'}">Rides</button><button data-act="atab" data-t="drives" aria-pressed="${tab === 'drives'}">Drives</button></div>`;
+  if (tab === 'rides') {
+    const list = S.trips, up = list.filter(b => ['confirmed', 'boarded', 'pending_payment'].includes(b.status)), past = list.filter(b => !up.includes(b));
+    const row = b => `<button class="rowi" data-act="opentrip" data-id="${esc(b.id)}" style="grid-template-columns:76px minmax(0,1fr) auto">${carSvg(b.ride.vehicle.color)}<span><b>${esc(name(b.pickup))} → ${esc(name(b.drop))}</b><small>${esc(dayLabel(b.pickupAt))}, ${hm(b.pickupAt)} · ${esc(b.ride.driver.name)}</small></span><span style="text-align:right"><b>${rs(b.amount)}</b>${st(b.status)}</span></button>`;
+    return `<h1>Activity</h1>${seg}` + (list.length ? `${up.length ? `<p class="sec">Upcoming</p><div class="rows">${up.map(row).join('')}</div>` : ''}${past.length ? `<p class="sec">Past</p><div class="rows">${past.map(row).join('')}</div>` : ''}` : `<div class="empty"><b>No rides yet</b>Your bookings show up here.<div class="sp"></div><button class="btn primary sm" data-act="search" data-p="to">Find a ride</button></div>`);
   }
   const list = S.drives;
-  return `<header class="vh"><h1>Trips</h1></header>${seg}` + (list.length ? `<div class="list">${list.map(r => {
-    const soon = r.departAt - Date.now() < 45 * 6e4;
-    return `<div class="li"><div class="between"><div><b class="t" style="font-size:22px">${hm(r.departAt)}</b> <span class="mut sm">${esc(dayLabel(r.departAt))}</span></div>${st(r.status)}</div>
-      <p style="margin-top:4px;font-weight:600">${esc([r.origin, ...r.via, r.dest].map(name).join(' → '))}</p>
-      <p class="sm mut">${r.seatsTotal - r.seatsLeft}/${r.seatsTotal} seats booked · ${r.status === 'completed' ? 'earned' : 'expected'} ${rs(r.earnings)}</p>
-      ${r.passengers.map(p => `<div class="pax"><div><b>${esc(p.rider.name)}</b> <span class="mut sm">${esc(stars(p.rider.rating))}</span><br><span class="sm mut">${hm(p.pickupAt)} ${esc(p.meetPickup ? p.meetPickup.name : name(p.pickup))} → ${esc(name(p.drop))} · ${p.seats} seat${p.seats > 1 ? 's' : ''} · ${esc(p.rider.phoneMasked)}</span>${DEMO && S.demoOtps?.[p.bookingId] && p.status === 'confirmed' ? `<br><span class="sm mut">Demo: rider's code is ${esc(S.demoOtps[p.bookingId])}</span>` : ''}</div>
-        ${r.status === 'ongoing' && p.status === 'confirmed' ? `<form class="otpin" data-form="board" data-id="${esc(p.bookingId)}"><input name="otp" inputmode="numeric" maxlength="4" placeholder="Code" aria-label="Boarding code for ${esc(p.rider.name)}" required><button class="btn dark sm">Board</button></form>` : st(p.status)}</div>`).join('')}
-      <div class="sp2"></div><div class="chips">
-      ${r.status === 'scheduled' ? `<button class="btn primary sm" data-act="start" data-id="${esc(r.id)}"${soon ? '' : ' disabled title="Available 45 minutes before departure"'}>Start trip</button><button class="btn ghost sm" data-act="cancelr" data-id="${esc(r.id)}">Cancel ride</button>` : ''}
-      ${r.status === 'ongoing' ? `<button class="btn dark sm" data-act="showqr" data-id="${esc(r.id)}">Show boarding QR</button><button class="btn primary sm" data-act="complete" data-id="${esc(r.id)}">Complete trip</button>` : ''}
-      </div>
-      ${r.status === 'ongoing' ? `${r.live?.deviationKm > 1.5 ? `<div class="alert">You are ${r.live.deviationKm} km off your published route — riders have been alerted.</div>` : ''}
-        <p class="note">${DEMO ? 'Demo: your phone\'s GPS is simulated.' : (S.watch ? '● Sharing live location with riders' : 'Allow location to share the trip live with riders.')}</p>
-        ${DEMO ? `<div class="chips"><button class="chip" data-act="simulate" data-id="${esc(r.id)}">Simulate the drive</button><button class="chip" data-act="simulate" data-id="${esc(r.id)}" data-wrong="1">Simulate a wrong turn</button></div>` : ''}` : ''}${r.status === 'scheduled' && !soon ? '<p class="note">You can start the trip 45 minutes before departure.</p>' : ''}</div>`;
-  }).join('')}</div>` : `<div class="empty"><p>You haven't offered any rides.</p><div class="sp"></div><button class="btn primary sm" data-act="go" data-v="offer">Offer a ride</button></div>`);
+  return `<h1>Activity</h1>${seg}` + (list.length ? list.map(driveCard).join('') : `<div class="empty"><b>No drives yet</b>Offer a seat on your commute and split the fuel.<div class="sp"></div><button class="btn primary sm" data-act="go" data-v="drive">Offer a ride</button></div>`);
 };
 
 V.wallet = () => {
   const w = S.wallet;
   if (!w) return '<div class="spin"></div>';
-  return `<header class="vh"><h1>Wallet</h1><p>Driver earnings land here when a trip completes. Withdraw any time to UPI.</p></header>
-  <div class="card"><p class="sm mut">Available balance</p><div class="big">${rs(w.balance)}</div></div>
+  return `<div class="head"><button class="iconbtn" data-act="go" data-v="account" aria-label="Back">${I.back}</button><div class="t"><h3>Wallet</h3></div></div>
+  <div class="card dark"><p class="sm" style="opacity:.75">Saath balance</p><div class="big" style="margin-top:4px">${rs(w.balance)}</div><p class="xs" style="opacity:.75;margin-top:8px">Driver earnings land here when a trip completes.</p></div>
   <div class="sp"></div>
-  <form class="form" data-form="withdraw"><div class="row2"><label>UPI ID<input name="upi" placeholder="name@okhdfc" required value="${esc(store.get('saath_upi') || '')}"></label><label>Amount ₹<input name="amount" inputmode="decimal" value="${Math.floor(w.balance / 100) || ''}" required></label></div>
-  <button class="btn dark block"${w.balance < 5000 ? ' disabled' : ''}>Withdraw to bank</button><p class="sm mut">Minimum ₹50. Payouts settle instantly via UPI.</p></form>
-  <div class="sp"></div><h2 style="font-size:20px">Activity</h2>
-  ${w.entries.length ? w.entries.map(e => `<div class="ent"><span>${esc(e.memo)}</span><span class="r ${e.amount > 0 ? 'pos' : ''}">${e.amount > 0 ? '+' : '−'}${rs(Math.abs(e.amount))}</span><span class="sm mut">${esc(dayLabel(e.at))}, ${hm(e.at)}</span><span></span></div>`).join('') : '<p class="mut sm" style="margin-top:8px">No activity yet. Complete a trip as a driver to earn.</p>'}`;
+  <form class="form" data-form="withdraw"><div class="row2"><label class="f">UPI ID<input name="upi" placeholder="name@okhdfc" required value="${esc(store.get('saath_upi') || '')}"></label><label class="f">Amount ₹<input name="amount" inputmode="decimal" value="${Math.floor(w.balance / 100) || ''}" required></label></div>
+  <button class="btn primary block"${w.balance < 5000 ? ' disabled' : ''}>Withdraw to bank</button><p class="xs mut">Minimum ₹50 · instant UPI payout</p></form>
+  <p class="sec">Activity</p>
+  ${w.entries.length ? w.entries.map(e => `<div class="ent"><span>${esc(e.memo)}</span><span class="r ${e.amount > 0 ? 'pos' : ''}">${e.amount > 0 ? '+' : '−'}${rs(Math.abs(e.amount))}</span><span class="xs mut">${esc(dayLabel(e.at))}, ${hm(e.at)}</span><span></span></div>`).join('') : '<p class="mut sm">No activity yet.</p>'}`;
 };
 
-V.profile = () => {
+V.account = () => {
   const m = S.me;
-  return `<div class="who" style="gap:14px"><span class="av lg">${esc(initials(m.name))}</span><div><h2>${esc(m.name)}</h2><p class="sm mut">+91 ${esc(m.phone)} · ${esc(stars(m.rating))}${m.verified ? ' · verified' : ''}</p></div></div>
-  ${impact()}
-  <div class="sp"></div>
-  <form class="form" data-form="profile"><label>Name<input name="name" value="${esc(m.name)}" required></label>
-    <label>Gender <span style="font-weight:500">(enables women-only rides)</span><select name="gender"><option value="">Prefer not to say</option>${['female', 'male', 'other'].map(g => `<option value="${g}"${m.gender === g ? ' selected' : ''}>${g[0].toUpperCase() + g.slice(1)}</option>`).join('')}</select></label>
-    <button class="btn ghost block">Save profile</button></form>
-  <div class="sp"></div><h2 style="font-size:20px;margin-bottom:8px">Safety</h2>
+  return `<div class="between"><div><h1>${esc(m.name)}</h1><p class="sm mut" style="margin-top:4px">${esc(stars(m.rating))} · +91 ${esc(m.phone)}</p></div><span class="av lg">${esc(initials(m.name))}</span></div>
+  <div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    <button class="tile" data-act="go" data-v="wallet" style="min-height:76px">${I.wallet.replace('<svg', '<svg style="width:24px;height:24px"')}Wallet</button>
+    <button class="tile" data-act="scrollto" data-s="safety" style="min-height:76px">${I.shield.replace('<svg', '<svg style="width:24px;height:24px"')}Safety</button>
+    <button class="tile" data-act="go" data-v="activity" style="min-height:76px">${I.clock.replace('<svg', '<svg style="width:24px;height:24px"')}Activity</button>
+  </div>
+  <div class="impact"><div><b>${m.trips}</b><span>shared trips</span></div><div><b>${Math.round(m.kmShared)}</b><span>km shared</span></div><div><b>${(m.co2SavedG / 1000).toFixed(1)}</b><span>kg CO₂ saved</span></div></div>
+  <p class="sec" id="safety">Safety</p>
   <form class="form" data-form="contacts">
-    <p class="sm mut">Emergency contacts get your live trip link when you press SOS — and on every trip if you turn on auto-share.</p>
-    ${[0, 1, 2].map(i => { const c = (m.contacts || [])[i] || {}; return `<div class="row2"><label>Contact ${i + 1}<input name="cn${i}" value="${esc(c.name || '')}" placeholder="Name"></label><label>Mobile<input name="cp${i}" inputmode="numeric" maxlength="10" value="${esc(c.phone || '')}" placeholder="98xxxxxxxx"></label></div>`; }).join('')}
+    <p class="sm mut">Emergency contacts get your live trip link when you press SOS — and on every trip with auto-share on.</p>
+    ${[0, 1, 2].map(i => { const c = (m.contacts || [])[i] || {}; return `<div class="row2"><input name="cn${i}" value="${esc(c.name || '')}" placeholder="Contact ${i + 1} name" aria-label="Contact ${i + 1} name"><input name="cp${i}" inputmode="numeric" maxlength="10" value="${esc(c.phone || '')}" placeholder="Mobile" aria-label="Contact ${i + 1} mobile"></div>`; }).join('')}
     <label class="toggle"><input type="checkbox" name="autoShare"${m.autoShare ? ' checked' : ''}> Auto-share every trip with these contacts</label>
-    <button class="btn ghost block">Save safety settings</button></form>
-  <div class="sp"></div><h2 style="font-size:20px;margin-bottom:8px">Verification</h2>
-  <div class="ent"><span>Driving licence</span><span class="r">${m.licenceVerified ? `<span class="badge">${ICON.shield}Verified</span>` : '<button class="btn ghost sm" data-act="go" data-v="offer">Verify</button>'}</span>${m.licenceVerified ? `<span class="sm mut">${esc(m.licenceMasked)}</span><span></span>` : ''}</div>
-  <div class="sp"></div><h2 style="font-size:20px;margin-bottom:8px">Your cars</h2>
-  ${m.vehicles.map(v => `<div class="ent"><span><b>${esc(v.model)}</b> · ${esc(v.color)}</span><span class="r">${esc(v.plate)}</span><span class="sm mut">${v.seats} seats · ${esc(fuelTag(v.fuel))} · ${v.verified ? 'private registration verified' : 'unverified'}${v.ownerRelation ? ' · owned by ' + esc(v.ownerRelation) : ''}</span><span></span></div>`).join('') || '<p class="mut sm">No car added.</p>'}
-  ${m.licenceVerified ? `<div class="sp2"></div><details><summary class="btn ghost sm" style="list-style:none">Add a car</summary><div class="sp2"></div>${vehicleForm()}</details>` : ''}
-  ${DEMO ? `<div class="demo"><p style="font-weight:600">Demo accounts</p><p class="sm mut" style="margin:4px 0 10px">Switch to a driver to start a trip, board riders with their code and get paid. Priya's Kukatpally → HITEC ride leaves soonest.</p><div class="chips">${[['9800000001', 'Priya (driver)'], ['9800000002', 'Arjun (EV driver)'], [S.homePhone || '9876543210', 'Back to my account']].map(([p, l]) => `<button class="chip" data-act="demoas" data-p="${p}">${l}</button>`).join('')}</div></div>` : ''}
-  <div class="sp"></div><button class="btn ghost block" data-act="signout">Sign out</button>`;
+    <button class="btn block">Save safety settings</button></form>
+  <p class="sec">Profile</p>
+  <form class="form" data-form="profile"><input name="name" value="${esc(m.name)}" required aria-label="Name">
+    <select name="gender" aria-label="Gender"><option value="">Gender — prefer not to say</option>${['female', 'male', 'other'].map(g => `<option value="${g}"${m.gender === g ? ' selected' : ''}>${g[0].toUpperCase() + g.slice(1)}${g === 'female' ? ' (enables women-only rides)' : ''}</option>`).join('')}</select>
+    <button class="btn block">Save profile</button></form>
+  <p class="sec">Verification & cars</p>
+  <div class="rows">
+    <div class="rowi" style="cursor:default"><span class="ic">${I.id}</span><span><b>Driving licence</b><small>${m.licenceVerified ? esc(m.licenceMasked) : 'Needed to offer rides'}</small></span>${m.licenceVerified ? `<span class="badge">${I.shield.replace('<svg', '<svg width="14" height="14"')}Verified</span>` : '<button class="btn sm" data-act="go" data-v="drive">Verify</button>'}</div>
+    ${m.vehicles.map(v => `<div class="rowi" style="cursor:default;grid-template-columns:76px minmax(0,1fr) auto">${carSvg(v.color)}<span><b>${esc(v.model)}</b><small>${esc(v.plate)} · ${v.seats} seats · ${esc(fuelTag(v.fuel))}${v.ownerRelation ? ' · ' + esc(v.ownerRelation) + "'s car" : ''}</small></span><span class="badge">${v.verified ? 'Private' : ''}</span></div>`).join('')}
+  </div>
+  ${m.licenceVerified ? `<details><summary class="btn sm" style="list-style:none;margin-top:8px">+ Add a car</summary><div class="sp2"></div>${vehicleForm()}</details>` : ''}
+  ${DEMO ? `<div class="demo"><b>Demo accounts</b><p class="xs mut" style="margin:4px 0 10px">Switch to a driver to start a trip, show the boarding QR and get paid. Priya's Kukatpally → HITEC ride leaves soonest.</p><div class="chips">${[['9800000001', 'Priya (driver)'], ['9800000002', 'Arjun (EV driver)'], [S.homePhone || '9876543210', 'Back to my account']].map(([p, l]) => `<button class="chip" data-act="demoas" data-p="${p}">${l}</button>`).join('')}</div></div>` : ''}
+  <div class="sp"></div><button class="btn ghost block" data-act="signout">${I.out.replace('<svg', '<svg width="18" height="18"')} Sign out</button>
+  ${window.SaathTransit?.available || S.config.transit ? `<p class="xs mut" style="margin-top:14px">Bus routes and stops: Contains data provided by TGSRTC.</p>` : ''}`;
 };
 
 V.track = () => {
   const t = S.track;
-  if (!t) return S.trackError ? `<div class="empty"><h2>Trip link unavailable</h2><p style="margin-top:8px">${esc(S.trackError)}</p></div>` : '<div class="spin"></div>';
-  const st = { confirmed: 'Waiting for pickup', boarded: 'On the way', completed: 'Reached', cancelled: 'Cancelled', no_show: 'Did not board' }[t.status] || t.status;
+  if (!t) return S.trackError ? `<div class="empty"><b>Trip link unavailable</b>${esc(S.trackError)}</div>` : '<div class="spin"></div>';
+  const stt = { confirmed: 'Waiting for pickup', boarded: 'On the way', completed: 'Arrived safely', cancelled: 'Cancelled', no_show: 'Did not board' }[t.status] || t.status;
   const ago = t.live ? Math.max(0, Math.round((Date.now() - t.live.at) / 6e4)) : null;
-  return `${S.token ? '<button class="back" data-act="untrack">← Back to Saath</button>' : ''}
-  <p class="sm mut">Live trip shared by ${esc(t.rider)}</p><h1>${esc(st)}</h1>
+  return `${S.token ? `<div class="head"><button class="iconbtn" data-act="untrack" aria-label="Back">${I.back}</button><div class="t"><h3>Live trip</h3></div></div>` : ''}
+  <p class="sm mut">${esc(t.rider)} shared this trip with you</p>
+  <div class="status${t.status === 'boarded' || t.status === 'completed' ? ' ok' : ''}" style="margin-top:8px"><b>${esc(stt)}</b><span>${t.live ? `Location updated ${ago === 0 ? 'just now' : ago + ' min ago'}` : 'Live location appears once the trip starts'}</span></div>
   ${t.sos ? '<div class="alert">SOS raised — contacts and the Saath safety desk have been alerted. If you are nearby, call 112.</div>' : ''}
   ${t.deviationKm > 1.5 ? `<div class="alert">The car is ${t.deviationKm} km away from its planned route.</div>` : ''}
-  <div class="sp"></div>
-  <div class="card"><p class="sm mut">Car</p><div class="code" style="font-size:34px;letter-spacing:.06em">${esc(t.vehicle.plate)}</div><p class="sm">${esc(t.vehicle.color)} ${esc(t.vehicle.model)} ${t.vehicle.privateVerified ? `· <span class="badge">${ICON.shield}private registration</span>` : ''}</p>
-    <div class="sp2"></div><p class="sm mut">Driver</p><p style="font-weight:600">${esc(t.driver.name)} <span class="mut sm">${esc(stars(t.driver.rating))}${t.driver.verified ? ' · licence verified' : ''}</span></p></div>
-  <div class="tl"><div><b>${hm(t.pickupAt)}</b> &nbsp;Pickup at ${esc(name(t.pickup))}${t.boardedAt ? ` <span class="mut sm">(boarded ${hm(t.boardedAt)})</span>` : ''}</div><div><b>${t.completedAt ? hm(t.completedAt) : '—'}</b> &nbsp;Drop at ${esc(name(t.drop))}</div></div>
-  <p class="sm mut">${t.live ? `Location updated ${ago === 0 ? 'just now' : ago + ' min ago'} from the ${esc(t.live.by)}'s phone.` : 'Live location appears once the trip starts.'} This page refreshes on its own and stops working 6 hours after the trip.</p>
-  <div class="sp"></div><a class="btn ghost block" href="https://maps.google.com/?q=${t.live ? t.live.lat + ',' + t.live.lng : ''}" target="_blank" rel="noopener"${t.live ? '' : ' hidden'}>Open location in Google Maps</a>`;
+  <div class="drv"><span class="av lg">${esc(initials(t.driver.name))}</span><div><span class="plate">${esc(t.vehicle.plate)}</span><p class="sm" style="margin-top:4px">${esc(t.vehicle.color)} ${esc(t.vehicle.model)} · ${esc(t.driver.name)}</p></div>${carSvg(t.vehicle.color, 'carbig')}</div>
+  <p class="sm" style="margin-top:8px">${t.vehicle.privateVerified ? `<span class="badge">${I.shield.replace('<svg', '<svg width="13" height="13"')}Private registration checked</span>` : ''} ${t.driver.verified ? '<span class="badge">Licence verified</span>' : ''}</p>
+  <div class="stops"><div><b>${esc(name(t.pickup))}</b><small>Pickup ${hm(t.pickupAt)}${t.boardedAt ? ` · boarded ${hm(t.boardedAt)}` : ''}</small></div><div class="d"><b>${esc(name(t.drop))}</b><small>${t.completedAt ? 'Arrived ' + hm(t.completedAt) : 'On the way'}</small></div></div>
+  ${t.live ? `<a class="btn block" href="https://maps.google.com/?q=${t.live.lat},${t.live.lng}" target="_blank" rel="noopener">Open in Google Maps</a>` : ''}
+  <p class="xs mut" style="margin-top:12px">Refreshes every 10 seconds. The link stops working 6 hours after the trip.</p>`;
 };
 
-// ---------- render ----------
+// ---------- render & navigation ----------
+const TABFOR = { search: 'home', results: 'home', ride: 'home', trip: 'activity', wallet: 'account' };
 function render() {
   const view = S.trackToken ? 'track' : S.token ? S.view : 'login';
   $('#view').innerHTML = V[view]();
-  $('#tabs').hidden = !S.token || view === 'track';
-  const tabFor = { ride: 'find', booked: 'trips' }[view] || view;
-  document.querySelectorAll('#tabs button').forEach(b => b.dataset.v === tabFor ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  $('#tabs').hidden = !S.token || view === 'track' || ['search', 'ride'].includes(view);
+  const tf = TABFOR[view] || view;
+  document.querySelectorAll('#tabs button').forEach(b => b.dataset.v === tf ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  const p = $('#panel');
+  if (narrowUI()) { p.classList.toggle('tall', ['search', 'drive', 'account', 'activity', 'wallet', 'login'].includes(view)); p.classList.toggle('short', ['home'].includes(view)); }
+  if (view === 'search') { const inp = $(S.pick === 'from' ? '#qfrom' : '#qto'); if (inp && document.activeElement?.tagName !== 'INPUT') { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } }
   drawMap();
 }
 async function go(v) {
   S.view = v; $('#view').scrollTop = 0;
-  if (v === 'find') { S.focus = S.ride ? S.focus : (S.find.from && S.find.to ? { codes: [S.find.from, S.find.to], from: S.find.from, to: S.find.to } : null); }
-  if (v === 'trips') {
+  if (v === 'home') { S.focus = S.find.from ? { codes: [S.find.from], from: S.find.from } : null; S.live = null; }
+  if (v === 'results') S.focus = { codes: [S.find.from, S.find.to], from: S.find.from, to: S.find.to };
+  if (v === 'activity' || v === 'drive') {
     const [t, d] = await Promise.all([api('GET', '/trips'), api('GET', '/drives')]); S.trips = t; S.drives = d;
-    const b = t.find(x => ['confirmed', 'boarded'].includes(x.status)), r = d.find(x => ['scheduled', 'ongoing'].includes(x.status));
-    S.focus = b ? { codes: [b.ride.origin, ...b.ride.via, b.ride.dest], from: b.pickup, to: b.drop } : r ? { codes: [r.origin, ...r.via, r.dest] } : null;
-    S.live = (b?.live?.lat ? b.live : null) || (r?.live?.lat ? r.live : null);
+    const r = d.find(x => ['scheduled', 'ongoing'].includes(x.status)), b = t.find(x => ['confirmed', 'boarded'].includes(x.status));
+    if (v === 'activity') { S.focus = S.actTab === 'drives' && r ? { codes: [r.origin, ...r.via, r.dest] } : b ? { codes: [b.ride.origin, ...b.ride.via, b.ride.dest], from: b.pickup, to: b.drop } : null; S.live = (S.actTab === 'drives' ? r?.live : b?.live)?.lat ? (S.actTab === 'drives' ? r.live : b.live) : null; }
     const ongoing = d.find(x => x.status === 'ongoing'), aboard = t.find(x => x.status === 'boarded');
     if (!DEMO && ongoing) startTracking(`/rides/${ongoing.id}/location`); else if (!DEMO && aboard) startTracking(`/bookings/${aboard.id}/location`); else stopTracking();
   }
+  if (v === 'drive') { S.focus = { codes: [S.offer.origin || 'KPY', ...S.offer.via, S.offer.dest || 'HTC'] }; if (S.me.vehicles.length) refreshQuote(); }
   if (v === 'wallet') { S.wallet = null; render(); S.wallet = await api('GET', '/wallet'); }
-  if (v === 'offer') { S.focus = { codes: [S.offer.origin, ...S.offer.via, S.offer.dest] }; if (S.me.vehicles.length) refreshQuote(); }
-  if (v === 'profile') S.me = await api('GET', '/me');
+  if (v === 'account') S.me = await api('GET', '/me');
   render();
+}
+async function openTrip(id) {
+  const t = await api('GET', '/trips'); S.trips = t;
+  S.trip = t.find(x => x.id === id); if (!S.trip) return go('activity');
+  const b = S.trip;
+  S.focus = { codes: [b.ride.origin, ...b.ride.via, b.ride.dest], from: b.pickup, to: b.drop, rideId: b.ride.id };
+  S.live = b.live?.lat ? b.live : null;
+  S.view = 'trip'; $('#view').scrollTop = 0; render();
 }
 
 // ---------- live location, QR, trip tracking ----------
@@ -681,7 +804,7 @@ function simulateDrive(rideId, wrong) {
   S.sims[rideId] = setInterval(async () => {
     if (i >= path.length) { clearInterval(S.sims[rideId]); toast('Simulated drive finished'); return; }
     const p = path[i++];
-    try { const res = await api('POST', `/rides/${rideId}/location`, p); S.live = p; drawMap(); if (res.alert) { toast(`Safety alert sent to riders: car is ${res.deviationKm} km off route`, true); go('trips'); } }
+    try { const res = await api('POST', `/rides/${rideId}/location`, p); S.live = p; drawMap(); if (res.alert) { toast(`Safety alert sent to riders: car is ${res.deviationKm} km off route`, true); S.actTab = 'drives'; go('activity'); } }
     catch (e) { clearInterval(S.sims[rideId]); toast(e.message, true); }
   }, 1100);
 }
@@ -696,10 +819,7 @@ function routeHash() {
   if (m) { S.trackToken = m[1]; S.track = null; loadTrack(); S.trackTimer = setInterval(loadTrack, 10e3); } else if (S.trackToken) { S.trackToken = null; S.track = null; S.live = null; render(); }
 }
 window.addEventListener('hashchange', routeHash);
-function qrSvg(text) {
-  const q = window.qrcode(0, 'M'); q.addData(text); q.make();
-  return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
-}
+function qrSvg(text) { const q = window.qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
 function loadScript(src, test) { return test() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(sc); }); }
 async function decodeQrFromImage(img) {
   if ('BarcodeDetector' in window) { try { const c = await new BarcodeDetector({ formats: ['qr_code'] }).detect(img); if (c[0]) return c[0].rawValue; } catch {} }
@@ -715,18 +835,19 @@ async function submitScan(bookingId, code) {
   const r = await api('POST', `/bookings/${bookingId}/scan`, { code });
   sheet(`<div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg></div>
     <h2>Right car — you're on board</h2><p class="mut" style="margin:8px 0 14px">Check the number plate matches before the car moves.</p>
-    <div class="card"><div class="code" style="font-size:34px;letter-spacing:.06em">${esc(r.plate)}</div><p>${esc(r.vehicle)} · ${esc(r.driver)}</p></div>
-    <div class="sp"></div><button class="btn dark block" data-act="closesheet">Done</button>`);
-  go('trips');
+    <div class="card"><span class="plate" style="background:var(--bg)">${esc(r.plate)}</span><p style="margin-top:6px">${esc(r.vehicle)} · ${esc(r.driver)}</p></div>
+    <div class="sp"></div><button class="btn primary block" data-act="closesheet">Done</button>`);
+  openTrip(bookingId);
 }
 
 async function doSearch() {
   const f = S.find;
   if (!f.from || !f.to || f.from === f.to) return toast('Choose a different pickup and destination', true);
-  const after = f.after || Date.now();
-  S.results = await api('GET', `/rides/search?from=${f.from}&to=${f.to}&after=${after}&seats=${f.seats}`);
-  S.sel = null; S.ride = null;
+  addRecent(f.to);
+  S.view = 'results'; S.results = null; S.sel = null; S.ride = null;
   S.focus = { codes: [f.from, f.to], from: f.from, to: f.to };
+  render();
+  S.results = await api('GET', `/rides/search?from=${f.from}&to=${f.to}&after=${f.after || Date.now()}&seats=${f.seats}&windowHrs=5`);
   render(); loadMarket();
 }
 let qTimer;
@@ -741,12 +862,22 @@ function refreshQuote() {
     ]);
     if (S.offerTraffic?.polyline && S.focus) S.focus.polyline = S.offerTraffic.polyline;
     if (o.fixed != null) o.fixed = Math.min(S.quote.ceil, Math.max(S.quote.floor, o.fixed));
+    if (S.view !== 'drive') return;
     const keep = $('#view').scrollTop; render(); $('#view').scrollTop = keep;
   }), 150);
 }
 
-// ---------- checkout ----------
+// ---------- sheets & checkout ----------
 function sheet(html) { $('#sheetroot').innerHTML = html ? `<div class="sheetbg" data-act="closesheet"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>` : ''; }
+function whenSheet() {
+  const f = S.find, t = new Date(); t.setDate(t.getDate() + 1);
+  const opts = [['now', 'Leave now', null], ['m30', 'In 30 minutes', Date.now() + 18e5], ['h1', 'In 1 hour', Date.now() + 36e5], ['t9', 'Tomorrow, 9:00', new Date(t).setHours(8, 30, 0, 0)], ['t18', 'Tomorrow, 18:00', new Date(t).setHours(17, 30, 0, 0)]];
+  sheet(`<h2>When are you leaving?</h2><div class="sp2"></div><div class="radios">${opts.map(([k, l]) => `<label class="radio"><input type="radio" name="when" value="${k}" data-act="whenpick"${f.quick === k ? ' checked' : ''}>${l}</label>`).join('')}</div>
+    <div class="sp2"></div><label class="f">Or pick a time<input type="datetime-local" id="whencustom" value="${esc(localInput(f.after || Date.now()))}"></label>
+    <div class="sp"></div><div class="between"><b>Seats</b><div class="stepper"><button data-act="fseats" data-d="-1" aria-label="Fewer seats">−</button><output id="fseats">${f.seats}</output><button data-act="fseats" data-d="1" aria-label="More seats">+</button></div></div>
+    <div class="sp"></div><button class="btn primary block" data-act="whendone">Done</button>`);
+  S._whenOpts = Object.fromEntries(opts.map(([k, , v]) => [k, v]));
+}
 let holdTimer;
 function openCheckout(res) {
   const { booking: b, order } = res;
@@ -754,19 +885,19 @@ function openCheckout(res) {
   if (S.config.provider === 'razorpay' && S.config.razorpayKeyId) return razorpayCheckout(b, order);
   const draw = () => {
     const c = S.checkout, left = Math.max(0, b.holdUntil - Date.now());
-    sheet(`<div class="between"><h2>Pay ${rs(b.amount)}</h2><button class="back" data-act="closesheet" aria-label="Close">✕</button></div>
-      <p class="sm mut">${esc(name(b.pickup))} → ${esc(name(b.drop))} · ${b.seats} seat${b.seats > 1 ? 's' : ''} · seat held for <b id="hold">${Math.floor(left / 6e4)}:${pad(Math.floor(left / 1e3) % 60)}</b></p>
+    sheet(`<div class="between"><h2>Pay ${rs(b.amount)}</h2><button class="iconbtn" data-act="closesheet" aria-label="Close">✕</button></div>
+      <p class="sm mut" style="margin-top:4px">${esc(name(b.pickup))} → ${esc(name(b.drop))} · ${b.seats} seat${b.seats > 1 ? 's' : ''} · seat held for <b id="hold">${Math.floor(left / 6e4)}:${pad(Math.floor(left / 1e3) % 60)}</b></p>
       <div class="sp"></div>
       <div class="radios">
-        <label class="radio"><input type="radio" name="pm" value="upi"${c.method === 'upi' ? ' checked' : ''} data-act="pm"><span><b>UPI</b><br><span class="sm mut">Pay from any UPI app</span></span></label>
+        <label class="radio"><input type="radio" name="pm" value="upi"${c.method === 'upi' ? ' checked' : ''} data-act="pm"><span><b>UPI</b><br><span class="xs mut">GPay, PhonePe, Paytm, BHIM</span></span></label>
         ${c.method === 'upi' ? `<div class="upi">${['GPay', 'PhonePe', 'Paytm', 'BHIM'].map(a => `<button type="button" data-act="upiapp" data-a="${a}" aria-pressed="${c.app === a}">${a}</button>`).join('')}</div>` : ''}
-        <label class="radio"><input type="radio" name="pm" value="card"${c.method === 'card' ? ' checked' : ''} data-act="pm"><span><b>Debit / credit card</b><br><span class="sm mut">Visa, Mastercard, RuPay</span></span></label>
-        <label class="radio"><input type="radio" name="pm" value="nb"${c.method === 'nb' ? ' checked' : ''} data-act="pm"><span><b>Netbanking</b><br><span class="sm mut">All major banks</span></span></label>
+        <label class="radio"><input type="radio" name="pm" value="card"${c.method === 'card' ? ' checked' : ''} data-act="pm"><span><b>Debit or credit card</b><br><span class="xs mut">Visa, Mastercard, RuPay</span></span></label>
+        <label class="radio"><input type="radio" name="pm" value="nb"${c.method === 'nb' ? ' checked' : ''} data-act="pm"><span><b>Netbanking</b><br><span class="xs mut">All major banks</span></span></label>
       </div>
       <div class="sp"></div>
       <div class="kv"><span>Fare</span><span class="r">${rs(b.fare)}</span><span>Service fee</span><span class="r">${rs(b.fee)}</span><span class="tot">Total</span><span class="r tot">${rs(b.amount)}</span></div>
       <div class="sp"></div><button class="btn primary block" data-act="pay">Pay ${rs(b.amount)}</button>
-      <p class="note">${S.config.provider === 'mock' ? 'Test mode — no real money moves. With Razorpay keys configured this opens Razorpay Checkout.' : 'Secured by Razorpay.'} Funds stay in escrow until your trip is completed.</p>`);
+      <p class="note" style="text-align:center">${S.config.provider === 'mock' ? 'Test mode — no real money moves.' : 'Secured by Razorpay.'} Held in escrow until your trip ends.</p>`);
   };
   draw(); S.checkout.draw = draw;
   clearInterval(holdTimer);
@@ -775,7 +906,7 @@ function openCheckout(res) {
 function razorpayCheckout(b, order) {
   const go = () => new window.Razorpay({
     key: S.config.razorpayKeyId, order_id: order.id, amount: order.amount, currency: 'INR', name: 'Saath', description: `${name(b.pickup)} → ${name(b.drop)}`,
-    prefill: { contact: '+91' + S.me.phone, name: S.me.name }, theme: { color: '#ff4a1c' },
+    prefill: { contact: '+91' + S.me.phone, name: S.me.name }, theme: { color: '#000000' },
     handler: guard(async r => finishPayment(b, { orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature })),
     modal: { ondismiss: () => toast('Payment not completed — your seat is held for 10 minutes') }
   }).open();
@@ -784,24 +915,45 @@ function razorpayCheckout(b, order) {
 }
 async function finishPayment(b, sig) {
   const conf = await api('POST', `/bookings/${b.id}/confirm`, sig);
-  S.demoOtps = { ...(S.demoOtps || {}), [conf.id]: conf.otp };
-  S.lastBooking = conf; S.checkout = null; clearInterval(holdTimer); sheet(''); S.view = 'booked'; S.results = null; render(); loadMarket();
+  S.demoOtps[conf.id] = conf.otp;
+  S.checkout = null; clearInterval(holdTimer); S.results = null;
+  sheet(`<div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg></div>
+    <h2>You're booked with ${esc(conf.ride.driver.name.split(' ')[0])}</h2><p class="mut" style="margin:8px 0 16px">${esc(dayLabel(conf.pickupAt))} at ${hm(conf.pickupAt)} · ${esc(conf.meetPickup ? conf.meetPickup.name : name(conf.pickup))}. When the car arrives, scan the driver's QR to board.</p>
+    <button class="btn primary block" data-act="closesheet">View trip</button>`);
+  loadMarket(); openTrip(conf.id);
 }
 
 // ---------- actions ----------
 const A = {
-  go: d => go(d.v),
+  go: d => { if (d.s) S.scrollTo = d.s; return go(d.v).then(() => { if (S.scrollTo) { document.getElementById(S.scrollTo)?.scrollIntoView({ behavior: 'smooth' }); S.scrollTo = null; } }); },
+  scrollto: d => document.getElementById(d.s)?.scrollIntoView({ behavior: 'smooth' }),
   otpback: () => { S.otpPhone = null; render(); },
-  swap: () => { const f = S.find; [f.from, f.to] = [f.to, f.from]; S.focus = { codes: [f.from, f.to], from: f.from, to: f.to }; render(); },
-  quick: d => {
-    const t = new Date(); t.setDate(t.getDate() + 1);
-    S.find.quick = d.k;
-    // tomorrow slots search from 30 minutes before the chosen time
-    S.find.after = d.k === 'now' ? null : d.k === 'h1' ? Date.now() + 36e5 : t.setHours(d.k === 't9' ? 8 : 17, 30, 0, 0);
-    return doSearch();
+  search: (d, el, e) => { if (e.target.closest('[data-act=when]') && el.dataset.act !== 'when') return; S.pick = d.p || (S.find.from ? 'to' : 'from'); if (!S.find.from) S.pick = 'from'; S.q = ''; S.view = 'search'; render(); },
+  when: () => whenSheet(),
+  whenpick: (d, el) => { S.find.quick = el.value; S.find.after = S._whenOpts[el.value]; },
+  fseats: d => { S.find.seats = Math.max(1, Math.min(4, S.find.seats + Number(d.d))); $('#fseats').textContent = S.find.seats; },
+  whendone: () => {
+    const c = $('#whencustom')?.value; const t = new Date(c).getTime();
+    if (t && Math.abs(t - (S.find.after || Date.now())) > 6e4 && !document.querySelector('input[name=when]:checked')) { S.find.after = t; S.find.quick = null; }
+    sheet(''); if (S.view === 'results') doSearch(); else render();
   },
+  dest: d => { S.find.to = d.c; if (!S.find.from) { S.pick = 'from'; S.q = ''; S.view = 'search'; render(); toast('Now choose your pickup'); } else doSearch(); },
+  place: d => {
+    S.find[S.pick] = d.c; S.q = ''; addRecent(d.c);
+    if (S.find.from === S.find.to) S.find[S.pick === 'from' ? 'to' : 'from'] = '';
+    if (S.find.from && S.find.to) return doSearch();
+    S.pick = S.find.from ? 'to' : 'from'; S.focus = { codes: [d.c], from: d.c }; render();
+  },
+  useloc: async () => {
+    const pos = await new Promise(res => { if (!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition(p => res(p.coords), () => res(null), { timeout: 5000 }); });
+    if (!pos) return toast('Location is not available here — pick your pickup from the list', true);
+    const near = S.locs.reduce((b, l) => ((l.lat - pos.latitude) ** 2 + (l.lng - pos.longitude) ** 2 < (b.lat - pos.latitude) ** 2 + (b.lng - pos.longitude) ** 2 ? l : b));
+    A.place({ c: near.code });
+  },
+  swap: () => { const f = S.find; [f.from, f.to] = [f.to, f.from]; S.pick = f.from ? 'to' : 'from'; S.q = ''; if (f.from && f.to) return doSearch(); render(); },
+  filter: d => { S.filter = d.k; S.sel = null; render(); },
+  sel: d => { S.sel = d.id; render(); },
   open: async d => {
-    S.sel = d.id;
     const r = S.results.results.find(x => x.id === d.id);
     S.ride = await api('GET', `/rides/${d.id}?from=${S.find.from}&to=${S.find.to}`);
     S.rideSeats = Math.min(S.find.seats, r.seatsLeft);
@@ -819,41 +971,41 @@ const A = {
   upiapp: d => { S.checkout.app = d.a; S.checkout.draw(); },
   pay: async () => {
     const { b, order } = S.checkout;
-    $('.sheet').innerHTML = `<div class="spin"></div><p style="text-align:center;font-weight:600">Waiting for ${S.checkout.method === 'upi' ? esc(S.checkout.app) : 'your bank'}…</p><p class="note" style="text-align:center">Approve the payment request to confirm your seat.</p>`;
-    await new Promise(r => setTimeout(r, 1400));
+    $('.sheet').innerHTML = `<div class="spin"></div><p style="text-align:center;font-weight:700">Waiting for ${S.checkout.method === 'upi' ? esc(S.checkout.app) : 'your bank'}…</p><p class="note" style="text-align:center">Approve the payment request to confirm your seat.</p>`;
+    await new Promise(r => setTimeout(r, 1300));
     try { const sig = await api('POST', '/payments/mock/pay', { orderId: order.id }); await finishPayment(b, sig); }
     catch (e) { S.checkout = null; sheet(''); throw e; }
   },
-  ttab: d => { S.tripsTab = d.t; go('trips'); },
-  cancelb: async d => {
-    sheet(`<h2>Cancel this booking?</h2><p class="mut" style="margin:8px 0 16px">Full fare refund if more than 2 hours before departure, 50% until 15 minutes before, none after. The service fee is non-refundable.</p><div class="chips"><button class="btn primary sm" data-act="cancelb2" data-id="${esc(d.id)}">Yes, cancel</button><button class="btn ghost sm" data-act="closesheet">Keep booking</button></div>`);
-  },
-  cancelb2: async d => { sheet(''); const b = await api('POST', `/bookings/${d.id}/cancel`); toast(b.refund ? `Cancelled · ${rs(b.refund)} refund initiated` : 'Booking cancelled'); go('trips'); },
-  cancelr: d => sheet(`<h2>Cancel your ride?</h2><p class="mut" style="margin:8px 0 16px">All riders get a full refund including fees. Frequent cancellations lower your visibility.</p><div class="chips"><button class="btn primary sm" data-act="cancelr2" data-id="${esc(d.id)}">Cancel ride</button><button class="btn ghost sm" data-act="closesheet">Keep ride</button></div>`),
-  cancelr2: async d => { sheet(''); await api('POST', `/rides/${d.id}/cancel`); toast('Ride cancelled and riders refunded'); go('trips'); },
-  start: async d => { await api('POST', `/rides/${d.id}/start`); toast('Trip started — board riders with their code'); go('trips'); },
-  complete: async d => { const r = await api('POST', `/rides/${d.id}/complete`); toast(`Trip complete · ${rs(r.paidToWallet)} added to your wallet`); S.me = await api('GET', '/me'); loadMarket(); go('trips'); },
-  rate: async d => { await api('POST', `/bookings/${d.id}/rate`, { stars: Number(d.s) }); toast('Thanks for rating'); go('trips'); },
-  rmvia: d => { S.offer.via.splice(Number(d.i), 1); S.focus = { codes: [S.offer.origin, ...S.offer.via, S.offer.dest] }; refreshQuote(); },
+  atab: d => { S.actTab = d.t; go('activity'); },
+  opentrip: d => openTrip(d.id),
+  pmode: d => { S.offer.mode = d.m; refreshQuote(); render(); },
+  cancelb: d => sheet(`<h2>Cancel this booking?</h2><p class="mut" style="margin:8px 0 16px">Full fare refund if more than 2 hours before departure, 50% until 15 minutes before, none after. The service fee is non-refundable.</p><button class="btn danger block" data-act="cancelb2" data-id="${esc(d.id)}">Yes, cancel</button><div class="sp2"></div><button class="btn block" data-act="closesheet">Keep booking</button>`),
+  cancelb2: async d => { sheet(''); const b = await api('POST', `/bookings/${d.id}/cancel`); toast(b.refund ? `Cancelled · ${rs(b.refund)} refund initiated` : 'Booking cancelled'); openTrip(d.id); },
+  cancelr: d => sheet(`<h2>Cancel your ride?</h2><p class="mut" style="margin:8px 0 16px">All riders get a full refund including fees. Frequent cancellations lower your visibility.</p><button class="btn danger block" data-act="cancelr2" data-id="${esc(d.id)}">Cancel ride</button><div class="sp2"></div><button class="btn block" data-act="closesheet">Keep ride</button>`),
+  cancelr2: async d => { sheet(''); await api('POST', `/rides/${d.id}/cancel`); toast('Ride cancelled and riders refunded'); go(S.view); },
+  start: async d => { await api('POST', `/rides/${d.id}/start`); toast('Trip started — show riders your boarding QR'); go(S.view === 'drive' ? 'drive' : 'activity'); },
+  complete: async d => { const r = await api('POST', `/rides/${d.id}/complete`); toast(`Trip complete · ${rs(r.paidToWallet)} added to your wallet`); S.me = await api('GET', '/me'); loadMarket(); go(S.view === 'drive' ? 'drive' : 'activity'); },
+  rate: async d => { await api('POST', `/bookings/${d.id}/rate`, { stars: Number(d.s) }); toast('Thanks for rating'); openTrip(d.id); },
+  rmvia: d => { S.offer.via.splice(Number(d.i), 1); S.focus = { codes: [S.offer.origin, ...S.offer.via, S.offer.dest] }; refreshQuote(); render(); },
   signout: () => signOut(),
-  untrack: () => { history.replaceState(null, '', location.pathname + location.search); routeHash(); go(S.view === 'track' ? 'trips' : S.view); },
+  untrack: () => { history.replaceState(null, '', location.pathname + location.search); routeHash(); S.trip ? openTrip(S.trip.id) : go('activity'); },
   track: d => { sheet(''); location.hash = 'trip-' + d.t; },
   simulate: d => simulateDrive(d.id, !!d.wrong),
   showqr: async d => {
     const q = await api('GET', `/rides/${d.id}/board-qr`);
     await loadScript(DEMO ? 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js' : '/vendor/qrcode.js', () => window.qrcode);
     if (DEMO) S.demoQr[d.id] = q.payload;
-    sheet(`<h2>Boarding QR</h2><p class="mut sm" style="margin-top:6px">Riders scan this before getting in. It proves they are in the right car (${esc(q.plate)}) and marks them on board.</p>
-      <div class="qrbox">${qrSvg(q.payload)}</div><button class="btn dark block" data-act="closesheet">Close</button>`);
+    sheet(`<h2>Boarding QR</h2><p class="mut sm" style="margin-top:6px">Riders scan this before getting in. It proves they're in the right car (${esc(q.plate)}) and marks them on board.</p>
+      <div class="qrbox">${qrSvg(q.payload)}</div><p class="xs mut" style="text-align:center;word-break:break-all">${esc(q.payload)}</p><div class="sp2"></div><button class="btn primary block" data-act="closesheet">Close</button>`);
   },
   scan: async d => {
     S.scanFor = d.id;
-    const demoBtn = DEMO && Object.keys(S.demoQr).length ? `<button class="btn primary block" data-act="demoscan">Demo: scan the QR shown on the driver's phone</button><div class="sp2"></div>` : '';
-    sheet(`<h2>Scan the driver's QR</h2><p class="mut sm" style="margin:6px 0 12px">Ask the driver to open "Show boarding QR". Scanning confirms you're getting into the right car.</p>
+    const demoBtn = DEMO && Object.keys(S.demoQr).length ? `<button class="btn primary block" data-act="demoscan">Demo: scan the QR on the driver's phone</button><div class="sp2"></div>` : '';
+    sheet(`<h2>Scan the driver's QR</h2><p class="mut sm" style="margin:6px 0 12px">Ask the driver to open "Boarding QR". Scanning confirms you're getting into the right car.</p>
       <video id="cam" class="cam" playsinline muted hidden></video><div class="sp2"></div>${demoBtn}
-      <div class="chips"><button class="btn ghost sm" data-act="camstart">Use camera</button><label class="btn ghost sm" style="color:var(--ink);font-size:14px">Scan from photo<input type="file" accept="image/*" id="qrfile" hidden></label></div>
-      <div class="sp2"></div><form class="otpin" data-form="scancode" style="display:grid;grid-template-columns:minmax(0,1fr) auto"><input name="code" placeholder="Or paste the code under the QR" aria-label="Boarding QR code" style="width:auto;letter-spacing:0"><button class="btn dark sm">Verify</button></form>
-      ${DEMO && !Object.keys(S.demoQr).length ? '<p class="note">Demo: switch to the driver (Profile → demo accounts), start the trip and tap "Show boarding QR" first.</p>' : ''}
+      <div class="row2"><button class="btn" data-act="camstart">Use camera</button><label class="btn" style="font-size:16px">From photo<input type="file" accept="image/*" id="qrfile" hidden></label></div>
+      <div class="sp2"></div><form class="otpin" data-form="scancode" style="display:grid;grid-template-columns:minmax(0,1fr) auto"><input name="code" placeholder="Or paste the code under the QR" aria-label="Boarding QR code" style="width:auto;letter-spacing:0;text-align:left"><button class="btn primary sm">Verify</button></form>
+      ${DEMO && !Object.keys(S.demoQr).length ? '<p class="note">Demo: switch to the driver (Account → Demo accounts), start the trip and tap "Boarding QR" first.</p>' : ''}
       <div class="sp2"></div><button class="back" data-act="closescan">Cancel</button>`);
     $('#qrfile').addEventListener('change', guard(async e => {
       const f = e.target.files[0]; if (!f) return;
@@ -875,27 +1027,27 @@ const A = {
     const url = location.href.split('#')[0] + '#trip-' + d.t;
     const msg = `I'm travelling on a Saath carpool with ${d.d} (car ${d.p}). Follow my trip live: ${url}`;
     sheet(`<h2>Share your trip</h2><p class="mut sm" style="margin:6px 0 14px">Anyone with this link sees the car, driver and live location until 6 hours after the trip — no app needed.</p>
-      <div class="card sm" style="word-break:break-all">${esc(url)}</div><div class="sp"></div>
+      <div class="card xs" style="word-break:break-all">${esc(url)}</div><div class="sp"></div>
       <a class="btn primary block" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a><div class="sp2"></div>
-      <button class="btn ghost block" data-act="copylink" data-u="${esc(url)}">Copy link</button><div class="sp2"></div>
-      <button class="btn ghost block" data-act="track" data-t="${esc(d.t)}">Open live view</button>`);
+      <div class="row2"><button class="btn" data-act="copylink" data-u="${esc(url)}">Copy link</button><button class="btn" data-act="track" data-t="${esc(d.t)}">Open live view</button></div>`);
   },
   copylink: async d => { try { await navigator.clipboard.writeText(d.u); toast('Link copied'); } catch { toast('Copy not allowed here — select the link above', true); } },
-  sos: d => sheet(`<h2 style="color:#b3261e">Send SOS?</h2><p class="mut" style="margin:8px 0 16px">Your emergency contacts and the Saath safety desk get your live location, the car number and the driver's details.</p>
-      <button class="btn block" style="background:#b3261e;color:#fff" data-act="sos2" data-id="${esc(d.id)}">Send SOS now</button><div class="sp2"></div>
-      <a class="btn ghost block" href="tel:112">Call 112 (police / emergency)</a><p class="note" style="text-align:center">Emergency number: 112</p>
+  sos: d => sheet(`<h2 style="color:var(--red)">Send SOS?</h2><p class="mut" style="margin:8px 0 16px">Your emergency contacts and the Saath safety desk get your live location, the car number and the driver's details.</p>
+      <button class="btn danger block" data-act="sos2" data-id="${esc(d.id)}">Send SOS now</button><div class="sp2"></div>
+      <a class="btn block" href="tel:112">Call 112 · police / emergency</a><p class="note" style="text-align:center">Emergency number: 112</p>
       <button class="back" data-act="closesheet">Cancel</button>`),
   sos2: async d => {
     const pos = await new Promise(res => { if (!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition(p => res(p.coords), () => res(null), { timeout: 3000 }); });
     const r = await api('POST', `/bookings/${d.id}/sos`, pos ? { lat: pos.latitude, lng: pos.longitude } : {});
-    sheet(`<h2>Help is on the way</h2><p style="margin:8px 0 14px">${r.contactsAlerted ? `Alerted ${r.contactsAlerted} emergency contact${r.contactsAlerted > 1 ? 's' : ''} and` : 'Alerted'} the Saath safety desk with your live trip link.${r.contactsAlerted ? '' : ' Add emergency contacts in Profile.'}</p>
-      <a class="btn block" style="background:#b3261e;color:#fff" href="tel:112">Call 112 now</a><p class="note" style="text-align:center">Emergency number: 112</p><div class="sp2"></div><button class="btn ghost block" data-act="closesheet">Close</button>`);
+    sheet(`<h2>Help is on the way</h2><p style="margin:8px 0 14px">${r.contactsAlerted ? `Alerted ${r.contactsAlerted} emergency contact${r.contactsAlerted > 1 ? 's' : ''} and` : 'Alerted'} the Saath safety desk with your live trip link.${r.contactsAlerted ? '' : ' Add emergency contacts in Account → Safety.'}</p>
+      <a class="btn danger block" href="tel:112">Call 112 now</a><p class="note" style="text-align:center">Emergency number: 112</p><div class="sp2"></div><button class="btn block" data-act="closesheet">Close</button>`);
+    if (S.trip) openTrip(S.trip.id);
   },
   demoas: async d => {
     const o = await api('POST', '/auth/otp', { phone: d.p });
     await signIn(await api('POST', '/auth/verify', { phone: d.p, code: o.devCode }));
     toast('Signed in as ' + S.me.name);
-    if (d.p === (S.homePhone || '9876543210')) { S.tripsTab = 'rider'; await go('find'); await doSearch(); } else { S.tripsTab = 'driver'; await go('trips'); }
+    if (d.p === (S.homePhone || '9876543210')) { S.actTab = 'rides'; await go('home'); } else { await go('drive'); }
   }
 };
 document.addEventListener('click', e => {
@@ -903,46 +1055,45 @@ document.addEventListener('click', e => {
   const act = el.dataset.act; if (!A[act]) return;
   if (act === 'closesheet') { if (e.target === el || el.tagName === 'BUTTON') guard(A.closesheet)(); return; }
   if (el.tagName === 'INPUT') return A[act](el.dataset, el, e);
-  e.preventDefault(); guard(A[act])(el.dataset, el, e);
+  e.preventDefault(); e.stopPropagation(); guard(A[act])(el.dataset, el, e);
 });
+document.addEventListener('focusin', e => { const p = e.target.dataset?.p; if (S.view === 'search' && p && p !== S.pick) { S.pick = p; S.q = ''; e.target.value = ''; } });
+document.addEventListener('input', e => {
+  if (S.view === 'search' && e.target.dataset.p) {
+    S.q = e.target.value; S.pick = e.target.dataset.p;
+    const id = e.target.id, pos = e.target.selectionStart;
+    render(); const inp = document.getElementById(id); inp.focus(); inp.setSelectionRange(pos, pos);
+  }
+  if (e.target.name === 'fixed') { S.offer.fixed = Number(e.target.value); const big = e.target.closest('.quote').querySelector('.big'); big.textContent = rs(S.offer.fixed); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && S.view === 'search' && e.target.dataset.p) { const first = document.querySelector('[data-act=place]'); if (first) { e.preventDefault(); A.place(first.dataset); } } });
 document.addEventListener('change', e => {
-  const f = e.target.closest('form'); if (!f) return;
-  const n = e.target.name, v = e.target.value;
-  if (f.dataset.form === 'search') {
-    if (n === 'from' || n === 'to') { S.find[n] = v; S.focus = S.find.from && S.find.to ? { codes: [S.find.from, S.find.to], from: S.find.from, to: S.find.to } : null; drawMap(); }
-    if (n === 'after') { S.find.after = new Date(v).getTime() || null; S.find.quick = null; }
-    if (n === 'seats') S.find.seats = Number(v);
-  }
-  if (f.dataset.form === 'offer') {
-    const o = S.offer;
-    if (n === 'addvia' && v) { if (!o.via.includes(v) && v !== o.origin && v !== o.dest) o.via.push(v); }
-    else if (n === 'when') o.when = new Date(v).getTime() || o.when;
-    else if (n === 'seats') o.seats = Number(v);
-    else if (n === 'mode') o.mode = v;
-    else if (n === 'women') o.women = e.target.checked;
-    else if (n === 'notes') o.notes = v;
-    else if (n === 'fixed') o.fixed = Number(v);
-    else if (['origin', 'dest', 'vehicleId'].includes(n)) o[n] = v;
-    S.focus = { codes: [o.origin, ...o.via, o.dest] };
-    if (n !== 'notes' && n !== 'women') refreshQuote();
-  }
+  const f = e.target.closest('form'); if (!f || f.dataset.form !== 'offer') return;
+  const n = e.target.name, v = e.target.value, o = S.offer;
+  if (n === 'addvia' && v) { if (!o.via.includes(v) && v !== o.origin && v !== o.dest) o.via.push(v); render(); }
+  else if (n === 'when') o.when = new Date(v).getTime() || o.when;
+  else if (n === 'seats') o.seats = Number(v);
+  else if (n === 'women') o.women = e.target.checked;
+  else if (n === 'notes') o.notes = v;
+  else if (n === 'fixed') o.fixed = Number(v);
+  else if (['origin', 'dest', 'vehicleId'].includes(n)) o[n] = v;
+  S.focus = { codes: [o.origin, ...o.via, o.dest] }; drawMap();
+  if (n !== 'notes' && n !== 'women') refreshQuote();
 });
-document.addEventListener('input', e => { if (e.target.name === 'fixed') { S.offer.fixed = Number(e.target.value); const big = e.target.closest('.quote').querySelector('.big'); big.textContent = rs(S.offer.fixed); } });
 const F = {
-  otp: async fd => { const phone = fd.get('phone').replace(/\D/g, '').slice(-10); S.pendingName = fd.get('name'); const r = await api('POST', '/auth/otp', { phone }); S.otpPhone = phone; if (r.devCode) { S.demoCodes[phone] = r.devCode; toast(`${DEMO ? 'Demo' : 'Dev'} OTP: ${r.devCode} (filled in for you)`); } render(); },
-  verify: async fd => { S.homePhone ||= S.otpPhone; await signIn(await api('POST', '/auth/verify', { phone: S.otpPhone, code: fd.get('code'), name: S.pendingName })); go('find'); doSearch(); },
-  search: async () => doSearch(),
-  vehicle: async fd => { const v = await api('POST', '/vehicles', Object.fromEntries(fd)); S.me = await api('GET', '/me'); toast(`${v.model} ${v.plate} verified as a private car`); go('offer'); },
-  licence: async fd => { S.me = await api('POST', '/me/licence', Object.fromEntries(fd)); toast('Driving licence verified'); go('offer'); },
+  otp: async fd => { const phone = fd.get('phone').replace(/\D/g, '').slice(-10); S.pendingName = fd.get('name'); const r = await api('POST', '/auth/otp', { phone }); S.otpPhone = phone; if (r.devCode) { S.demoCodes[phone] = r.devCode; toast(`${DEMO ? 'Demo' : 'Dev'} OTP ${r.devCode} — filled in for you`); } render(); },
+  verify: async fd => { S.homePhone ||= S.otpPhone; await signIn(await api('POST', '/auth/verify', { phone: S.otpPhone, code: fd.get('code'), name: S.pendingName })); if (!S.find.from) S.find.from = 'KPY'; go('home'); },
+  vehicle: async fd => { const v = await api('POST', '/vehicles', Object.fromEntries(fd)); S.me = await api('GET', '/me'); toast(`${v.model} ${v.plate} verified as a private car`); go('drive'); },
+  licence: async fd => { S.me = await api('POST', '/me/licence', Object.fromEntries(fd)); toast('Driving licence verified'); go('drive'); },
   contacts: async fd => { const contacts = [0, 1, 2].map(i => ({ name: fd.get('cn' + i).trim(), phone: fd.get('cp' + i).trim() })).filter(c => c.name || c.phone); S.me = await api('PATCH', '/me', { contacts, autoShare: fd.get('autoShare') === 'on' }); toast('Safety settings saved'); render(); },
   scancode: async fd => submitScan(S.scanFor, fd.get('code').trim()),
   offer: async () => {
     const o = S.offer;
     const r = await api('POST', '/rides', { vehicleId: o.vehicleId, origin: o.origin, dest: o.dest, via: o.via, departAt: o.when, seats: o.seats, priceMode: o.mode, fixedFare: o.mode === 'fixed' ? (o.fixed ?? S.quote?.fare) : undefined, womenOnly: o.women, notes: o.notes });
     toast(`Ride published · ${hm(r.departAt)} ${name(r.origin)} → ${name(r.dest)}`);
-    S.offer.via = []; S.offer.when = null; S.offer.notes = ''; S.tripsTab = 'driver'; loadMarket(); go('trips');
+    S.offer.via = []; S.offer.when = null; S.offer.notes = ''; loadMarket(); go('drive');
   },
-  board: async (fd, form) => { await api('POST', `/bookings/${form.dataset.id}/board`, { otp: fd.get('otp') }); toast('Rider on board'); go('trips'); },
+  board: async (fd, form) => { await api('POST', `/bookings/${form.dataset.id}/board`, { otp: fd.get('otp') }); toast('Rider on board'); go(S.view); },
   withdraw: async fd => { const upi = fd.get('upi').trim(); store.set('saath_upi', upi); const p = await api('POST', '/wallet/withdraw', { upi, amount: Math.round(parseFloat(fd.get('amount')) * 100) }); toast(`${rs(p.amount)} sent to ${upi}`); go('wallet'); },
   profile: async fd => { S.me = await api('PATCH', '/me', { name: fd.get('name'), gender: fd.get('gender') }); toast('Profile saved'); render(); }
 };
@@ -952,11 +1103,8 @@ document.addEventListener('submit', e => {
   guard(F[f.dataset.form])(new FormData(f), f).finally(() => { if (btn && btn.isConnected) btn.disabled = false; });
 });
 
-async function signIn(res) {
-  S.token = res.token; S.me = res.user; if (!DEMO) store.set('saath_token', res.token);
-  S.otpPhone = null; S.results = null; S.ride = null;
-}
-function signOut() { S.token = null; S.me = null; store.set('saath_token', null); S.view = 'find'; S.focus = null; render(); }
+async function signIn(res) { Object.values(S.sims).forEach(clearInterval); S.sims = {}; S.live = null; S.token = res.token; S.me = res.user; if (!DEMO) store.set('saath_token', res.token); S.otpPhone = null; S.results = null; S.ride = null; S.trip = null; }
+function signOut() { S.token = null; S.me = null; store.set('saath_token', null); S.view = 'home'; S.focus = null; render(); }
 
 (async function boot() {
   try {
@@ -964,11 +1112,10 @@ function signOut() { S.token = null; S.me = null; store.set('saath_token', null)
     const L = await api('GET', '/localities'); S.locs = L.localities; S.zones = L.zones; S.by = Object.fromEntries(S.locs.map(l => [l.code, l]));
     S.focus = { codes: ['KPY', 'KPH', 'MDP', 'HTC'] };
     const tok = DEMO ? null : store.get('saath_token');
-    if (tok) { S.token = tok; try { S.me = await api('GET', '/me'); } catch { S.token = null; } }
+    if (tok) { S.token = tok; try { S.me = await api('GET', '/me'); S.find.from ||= 'KPY'; S.focus = null; } catch { S.token = null; } }
     if (S.config.googleMapsKey) initGoogle(S.config.googleMapsKey).catch(() => toast('Google Maps could not load — showing the standard map', true));
     render(); loadMarket(); routeHash();
-    if (S.token && !S.trackToken) doSearch();
-  } catch (e) { $('#view').innerHTML = `<div class="empty"><p>Could not reach Saath. ${esc(e.message || '')}</p></div>`; }
+  } catch (e) { $('#view').innerHTML = `<div class="empty"><b>Could not reach Saath</b>${esc(e.message || '')}</div>`; }
 })();
 }
 </script>
