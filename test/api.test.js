@@ -6,7 +6,7 @@ const { createSqliteStore } = require('../server/sqlite-store');
 const E = require('../core/engine');
 
 let clock = new Date('2026-12-01T07:00:00+05:30').getTime();
-const { app, store } = createApp({ store: createSqliteStore(':memory:'), now: () => clock, env: { SEED: 'true', RAZORPAY_KEY_ID: '', PAYMENT_MODE: 'online' } });
+const { app, store } = createApp({ store: createSqliteStore(':memory:'), now: () => clock, env: { SEED: 'true', RAZORPAY_KEY_ID: '', PAYMENT_MODE: 'online', WEATHER: 'off' } });
 let server, base;
 test.before(() => new Promise(r => { server = app.listen(0, () => { base = `http://127.0.0.1:${server.address().port}/api`; r(); }); }));
 test.after(() => server.close());

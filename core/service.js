@@ -7,9 +7,9 @@
  * payments: createOrder, verifySignature, refund, payout  (all async)
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine'));
-  else root.SaathService = factory(root.SaathEngine);
-})(typeof self !== 'undefined' ? self : this, function (E) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine'), require('./extras'));
+  else root.SaathService = factory(root.SaathEngine, root.SaathExtras);
+})(typeof self !== 'undefined' ? self : this, function (E, Extras) {
   'use strict';
 
   class AppError extends Error {
@@ -18,12 +18,14 @@
   const fail = (s, c, m) => { throw new AppError(s, c, m); };
   const must = (cond, s, c, m) => { if (!cond) fail(s, c, m); };
 
-  function createService({ store, payments, kyc, traffic, notify, transit = null, metro = null, now = () => Date.now(), id, randomDigits, randomToken, exposeOtp = false, appUrl = '', payMode = 'direct' }) {
+  function createService({ store, payments, kyc, traffic, notify, transit = null, metro = null, now = () => Date.now(), id, randomDigits, randomToken, exposeOtp = false, appUrl = '', payMode = 'direct', weather = null, trains = null, flights = null, calls = null, rail = null, hotspots = [], adminToken = null }) {
     // payMode 'direct' (default, the BlaBlaCar India model): rider pays the driver in cash or UPI at the end of the trip, no platform fee, no escrow.
     // payMode 'online': rider prepays through the gateway into escrow (Razorpay), released to the driver's wallet when the trip completes.
     const DIRECT = payMode !== 'online';
     const S = store;
     const DAY = 864e5;
+    let H = {};          // hooks filled in by core/extras.js (commute, circles, travel, trip experience)
+    const api = {};      // late-bound service API for extras
 
     // ---------- helpers ----------
     const user = uid => S.get('users', uid) || fail(401, 'NO_USER', 'Please sign in again');
@@ -32,7 +34,7 @@
     const publicUser = u => u && ({
       id: u.id, name: u.name, verified: !!u.verified, phoneVerified: !!u.verified, idVerified: !!u.id_verified, gender: u.gender || null, lateCancels: u.late_cancels || 0,
       rating: u.rating_count ? Math.round((u.rating_sum / u.rating_count) * 10) / 10 : null,
-      ratingCount: u.rating_count || 0, trips: u.trips || 0, since: u.created_at
+      ratingCount: u.rating_count || 0, trips: u.trips || 0, since: u.created_at, ...(H.userExtra ? H.userExtra(u) : {})
     });
     const vehicleView = v => v && ({ id: v.id, model: v.model, plate: v.plate, color: v.color, seats: v.seats, fuel: v.fuel, verified: !!v.verified, selfDeclared: !!v.self_declared, registrationType: v.reg_type || null, vehicleClass: v.vehicle_class || null, ownerRelation: v.owner_relation || null });
     const token = () => (randomToken ? randomToken() : randomDigits(8) + randomDigits(8));
@@ -132,10 +134,11 @@
       const u = user(uid);
       return { ...publicUser(u), phone: u.phone, email: u.email, co2SavedG: u.co2_g || 0, kmShared: u.km_shared || 0, wallet: balance('user:' + uid), vehicles: S.find('vehicles', { user_id: uid }).map(vehicleView),
         licenceVerified: !!u.dl_verified, licenceMasked: u.dl_number ? u.dl_number.slice(0, 4) + '•••••••' + u.dl_number.slice(-4) : null,
-        contacts: contactsOf(u), autoShare: !!u.auto_share, upi: u.upi || null, idVerified: !!u.id_verified, idDoc: u.id_verified ? { type: u.id_doc_type, last4: u.id_last4 } : null, payMode: DIRECT ? 'direct' : 'online' };
+        contacts: contactsOf(u), autoShare: !!u.auto_share, upi: u.upi || null, commute: u.commute || null, prefs: u.prefs || {}, lang: u.lang || null,
+        circles: H.memberships ? H.memberships(uid).map(c => S.get('circles', c)).filter(Boolean).map(c => ({ id: c.id, name: c.name, kind: c.kind })) : [], idVerified: !!u.id_verified, idDoc: u.id_verified ? { type: u.id_doc_type, last4: u.id_last4 } : null, payMode: DIRECT ? 'direct' : 'online' };
     }
 
-    async function updateProfile(uid, { name, email, gender, contacts, autoShare, upi }) {
+    async function updateProfile(uid, { name, email, gender, contacts, autoShare, upi, prefs, lang }) {
       user(uid);
       const patch = {};
       if (contacts != null) {
@@ -144,6 +147,8 @@
           .filter(c => c.name || c.phone);
         for (const c of patch.contacts) must(c.name.length >= 2 && /^[6-9]\d{9}$/.test(c.phone), 400, 'CONTACTS', 'Each contact needs a name and a 10-digit mobile number');
       }
+      if (prefs != null) patch.prefs = { ...(user(uid).prefs || {}), ...H.cleanPrefs(prefs) };
+      if (lang != null) { must(['en', 'te', 'hi', 'ur'].includes(lang), 400, 'LANG', 'Unsupported language'); patch.lang = lang; }
       if (upi != null) { const x = String(upi).trim(); must(!x || /^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(x), 400, 'UPI', 'Enter a valid UPI ID, e.g. name@okhdfc'); patch.upi = x || null; }
       if (autoShare != null) patch.auto_share = autoShare ? 1 : 0;
       if (name != null) { must(String(name).trim().length >= 2, 400, 'NAME', 'Name is too short'); patch.name = String(name).trim().slice(0, 60); }
@@ -228,6 +233,8 @@
       const clash = S.find('rides', { driver_id: uid }, r => ['scheduled', 'ongoing'].includes(r.status) && Math.abs(r.depart_at - departAt) < 60 * 6e4);
       must(!clash.length, 409, 'CLASH', 'You already have a ride within an hour of this time');
       if (b.womenOnly) must(u.gender === 'female', 400, 'WOMEN_ONLY', 'Women-only rides can be offered by women drivers');
+      if (b.circleId) must(H.memberships(uid).includes(b.circleId), 403, 'CIRCLE', 'You can only share with circles you belong to');
+      const autoMin = b.autoAcceptMin === undefined ? null : b.autoAcceptMin === 'all' || b.autoAcceptMin === null || b.autoAcceptMin === '' ? null : Math.min(5, Math.max(3, Number(b.autoAcceptMin)));
       const km = E.routeKm([b.origin, ...via, b.dest]);
       let fixedPerKm = null;
       if (b.priceMode === 'fixed') {
@@ -240,9 +247,12 @@
         id: id('ride'), driver_id: uid, vehicle_id: v.id, origin: b.origin, dest: b.dest, via,
         depart_at: departAt, seats_total: seats, seats_left: seats, distance_km: km,
         price_mode: fixedPerKm ? 'fixed' : 'market', fixed_fare_per_km: fixedPerKm,
-        women_only: b.womenOnly ? 1 : 0, notes: String(b.notes || '').slice(0, 200), status: 'scheduled', created_at: now()
+        women_only: b.womenOnly ? 1 : 0, notes: String(b.notes || '').slice(0, 200), status: 'scheduled', created_at: now(),
+        circle_id: b.circleId || null, circle_only: b.circleId && b.circleOnly ? 1 : 0, max_detour_km: b.maxDetourKm ? Math.min(2.5, Math.max(0.3, Number(b.maxDetourKm))) : null,
+        auto_accept_min: Number.isFinite(autoMin) ? autoMin : null, pickup_note: String(b.pickupNote || '').slice(0, 80), plan_id: b.planId || null
       };
       S.insert('rides', r);
+      await H.onRidePublished(r);
       return rideCard(r);
     }
 
@@ -252,13 +262,13 @@
     async function trafficFor(from, to, via, at) {
       const k = [from, to, (via || []).join(','), Math.round(at / 9e5)].join('|');
       const hit = tCache.get(k);
-      if (hit && hit.exp > now()) return hit.v;
+      if (hit && hit.exp > now()) return H.adjustTraffic ? H.adjustTraffic(hit.v, from, to, via, at) : hit.v;
       let v;
       try { v = await traffic.estimate({ from, to, via, departAt: Math.max(at, now()) }); }
       catch { const km = E.routeKm([from, ...(via || []), to]), t = E.trafficModel(from, to, at); v = { source: 'model', distanceKm: km, freeMin: E.freeFlowMin(km), durationMin: Math.round(E.freeFlowMin(km) * t.factor), factor: t.factor, level: t.level }; }
       tCache.set(k, { v, exp: now() + 10 * 6e4 });
       if (tCache.size > 2000) tCache.clear();
-      return v;
+      return H.adjustTraffic ? H.adjustTraffic(v, from, to, via, at) : v;
     }
     async function timing(r, m, from, to) {
       const lead = E.trafficModel(r.origin, from, r.depart_at).factor;
@@ -274,7 +284,8 @@
     }
 
     async function search(uid, { from, to, after, seats = 1, windowHrs = 3 }) {
-      const u = user(uid);
+      const u = uid ? user(uid) : { gender: null };
+      seats = Math.max(1, Number(seats) || 1); windowHrs = Math.min(12, Number(windowHrs) || 3);
       must(E.BY_CODE[from] && E.BY_CODE[to] && from !== to, 400, 'ROUTE', 'Choose where you are going');
       expireHolds();
       after = Number(after) || now();
@@ -285,13 +296,15 @@
         if (r.driver_id === uid || r.seats_left < seats) continue;
         if (r.women_only && u.gender !== 'female') continue;
         const m = E.match(r, from, to);
-        if (!m) continue;
+        if (!m || !H.visible(r, uid, m)) continue;
         const q = quoteFor(r, m, from, to);
-        out.push(rideCard(r, { match: m, quote: q, ...(await timing(r, m, from, to)) }));
+        out.push(H.decorateRide(rideCard(r, { match: m, quote: q, ...(await timing(r, m, from, to)) }), uid));
       }
       out.sort((a, b) => a.pickupAt - b.pickupAt);
       const combos = metro?.available ? await comboSearch(uid, { from, to, after, until, seats, u }) : [];
-      return { from, to, results: out, combos, bus: transit?.busOption(from, to) || null, metro: metro?.metroOption(from, to, after) || null, transit: transit?.available ? { attribution: transit.attribution } : null, market: { level: out[0]?.quote.level || 'balanced', supplySeats: out.reduce((a, r) => a + r.seatsLeft, 0) } };
+      const alerts = await H.travelAlerts(from, to, [], after);
+      const mmts = rail?.available ? rail.mmtsOption(from, to, after) : null;
+      return { from, to, alerts, mmts, results: out, combos, bus: transit?.busOption(from, to) || null, metro: metro?.metroOption(from, to, after) || null, transit: transit?.available ? { attribution: transit.attribution } : null, market: { level: out[0]?.quote.level || 'balanced', supplySeats: out.reduce((a, r) => a + r.seatsLeft, 0) } };
     }
 
     // Car + Metro: a shared car for the part the Metro does not cover (first or last mile, or a cross-town gap).
@@ -299,7 +312,7 @@
       const direct = metro.metroOption(from, to, after);
       const hubs = E.LOCALITIES.filter(l => l.code !== from && l.code !== to && metro.meetAt(l.code, 0.6));
       const rides = S.find('rides', { status: 'scheduled' }, r => r.depart_at >= after - 30 * 6e4 && r.depart_at <= until && r.depart_at > now())
-        .filter(r => r.driver_id !== uid && r.seats_left >= seats && !(r.women_only && u.gender !== 'female'));
+        .filter(r => r.driver_id !== uid && r.seats_left >= seats && !(r.women_only && u.gender !== 'female') && H.visible(r, uid, null));
       const cands = [];
       for (const r of rides) for (const h of hubs) {
         const m1 = E.match(r, from, h.code);            // car first, then Metro
@@ -314,7 +327,7 @@
         if (c.order === 'car-metro') { start = t.pickupAt; arrive = t.dropAt + (c.mo.totalMin) * 6e4; }
         else { start = t.pickupAt - c.mo.totalMin * 6e4; arrive = t.dropAt; if (start < after - 15 * 6e4) continue; }
         const q = quoteFor(c.r, c.m, c.carFrom, c.carTo);
-        out.push({ ride: rideCard(c.r, { match: c.m, quote: q, ...t }), order: c.order, carFrom: c.carFrom, carTo: c.carTo, hub: E.BY_CODE[c.order === 'car-metro' ? c.carTo : c.carFrom].name,
+        out.push({ ride: H.decorateRide(rideCard(c.r, { match: c.m, quote: q, ...t }), uid), order: c.order, carFrom: c.carFrom, carTo: c.carTo, hub: E.BY_CODE[c.order === 'car-metro' ? c.carTo : c.carFrom].name,
           metro: c.mo, startAt: start, arriveAt: arrive, totalMin: Math.round((arrive - start) / 6e4), price: q.total + (c.mo.fare || 0) * 100, carFare: q.total, metroFare: c.mo.fare, carKm: c.m.segmentKm });
       }
       // one best option per ride, fastest first; keep only ones that beat the Metro alone or fill a gap it can't
@@ -324,14 +337,14 @@
     }
 
     async function getRide(uid, rideId, { from, to } = {}) {
-      user(uid);
+      if (uid) user(uid);
       const r = rideOr404(rideId);
       const extra = {};
       if (from && to) {
         const m = E.match(r, from, to);
         if (m) Object.assign(extra, { match: m, quote: quoteFor(r, m, from, to), ...(await timing(r, m, from, to)) });
       }
-      return rideCard(r, extra);
+      return H.decorateRide(rideCard(r, extra), uid);
     }
 
     async function createBooking(uid, { rideId, from, to, seats = 1 }) {
@@ -343,7 +356,8 @@
       must(r.status === 'scheduled' && r.depart_at > now(), 409, 'RIDE_CLOSED', 'This ride is no longer taking bookings');
       must(r.driver_id !== uid, 400, 'OWN_RIDE', 'You cannot book your own ride');
       if (r.women_only) must(u.gender === 'female', 403, 'WOMEN_ONLY', 'This ride is for women only');
-      const dup = S.find('bookings', { ride_id: rideId, rider_id: uid }, b => ['pending_payment', 'confirmed'].includes(b.status));
+      must(H.visible(r, uid, null), 403, 'CIRCLE', 'This ride is only for members of a Saath Circle');
+      const dup = S.find('bookings', { ride_id: rideId, rider_id: uid }, b => ['pending_payment', 'requested', 'confirmed', 'boarded'].includes(b.status));
       must(!dup.length, 409, 'DUPLICATE', 'You already have a booking on this ride');
       const m = E.match(r, from, to);
       must(m, 400, 'NO_MATCH', 'This ride does not pass your pickup and drop');
@@ -356,10 +370,15 @@
         pickup_at: r.depart_at + m.pickupEtaMin * 6e4, created_at: now()
       };
       if (DIRECT) Object.assign(b, { status: 'confirmed', hold_until: null, share_token: token(), pay_mode: 'direct' });
+      const approval = DIRECT && H.needsApproval(r, u);
+      if (approval) Object.assign(b, { status: 'requested', request_until: Math.max(now() + 5 * 6e4, Math.min(now() + 30 * 6e4, r.depart_at - 10 * 6e4)) });
       S.tx(() => { S.insert('bookings', b); S.update('rides', r.id, { seats_left: r.seats_left - seats }); });
       if (DIRECT) {
         const d = S.get('users', r.driver_id);
-        await send(d.phone, `Saath: ${u.name} booked ${seats} seat${seats > 1 ? 's' : ''} (${E.BY_CODE[from].name} → ${E.BY_CODE[to].name}). Collect ₹${Math.round(b.amount / 100)} at the end of the trip.`, 'booking');
+        const rt = u.rating_count ? (u.rating_sum / u.rating_count).toFixed(1) + '★' : 'new rider';
+        await send(d.phone, approval
+          ? `Saath: ${u.name} (${rt}) asks for ${seats} seat${seats > 1 ? 's' : ''} (${E.BY_CODE[from].name} → ${E.BY_CODE[to].name}). Accept or decline in the app.`
+          : `Saath: ${u.name} booked ${seats} seat${seats > 1 ? 's' : ''} (${E.BY_CODE[from].name} → ${E.BY_CODE[to].name}). Collect ₹${Math.round(b.amount / 100)} at the end of the trip.`, 'booking');
         logDemand(from, to, r.depart_at, 'book');
         return { booking: bookingView(b), order: null };
       }
@@ -420,7 +439,7 @@
         meetPickup: meet(b.pickup), refund: b.refund || 0, rated: !!b.rated_driver, ride: r && rideCard(r), createdAt: b.created_at,
         shareToken: ['confirmed', 'boarded', 'completed'].includes(b.status) ? b.share_token : null,
         boardedBy: b.boarded_by || null, sosAt: b.sos_at || null,
-        payMode: b.pay_mode || 'online', paidAt: b.paid_at || null, payMethod: b.pay_method || null,
+        payMode: b.pay_mode || 'online', paidAt: b.paid_at || null, payMethod: b.pay_method || null, ...(H.bookingExtra ? H.bookingExtra(b, b.rider_id) : {}),
         payTo: b.pay_mode === 'direct' && r ? (u => ({ name: u.name, upi: u.upi || null }))(S.get('users', r.driver_id)) : null,
         live: r && ['ongoing'].includes(r.status) ? { lat: r.last_lat, lng: r.last_lng, at: r.last_at, deviationKm: r.deviation_km || 0 } : null
       };
@@ -430,8 +449,8 @@
       const b = bookingOr404(bookingId);
       must(b.rider_id === uid, 403, 'FORBIDDEN', 'Not your booking');
       const r = S.get('rides', b.ride_id);
-      if (b.status === 'pending_payment') {
-        S.tx(() => { S.update('bookings', b.id, { status: 'cancelled' }); S.update('rides', r.id, { seats_left: r.seats_left + b.seats }); });
+      if (b.status === 'pending_payment' || b.status === 'requested') {
+        S.tx(() => { S.update('bookings', b.id, { status: 'cancelled', cancelled_by: 'rider' }); S.update('rides', r.id, { seats_left: r.seats_left + b.seats }); });
         return bookingView(S.get('bookings', b.id));
       }
       must(b.status === 'confirmed' && r.status === 'scheduled', 409, 'NOT_CANCELLABLE', 'This booking can no longer be cancelled');
@@ -439,7 +458,7 @@
         // Nothing was paid, so nothing to refund. Late cancellations (under 2 h) are counted and shown on the profile.
         const late = r.depart_at - now() < 2 * 36e5, ru = S.get('users', uid);
         S.tx(() => {
-          S.update('bookings', b.id, { status: 'cancelled', refund: 0 });
+          S.update('bookings', b.id, { status: 'cancelled', refund: 0, cancelled_by: 'rider' });
           S.update('rides', r.id, { seats_left: r.seats_left + b.seats });
           if (late) S.update('users', uid, { late_cancels: (ru.late_cancels || 0) + 1 });
         });
@@ -473,9 +492,8 @@
       const late = r.depart_at - now() < 2 * 36e5;
       let hadRiders = false;
       for (const b of S.find('bookings', { ride_id: r.id })) {
-        if (b.status === 'confirmed' && b.pay_mode === 'direct') {
-          hadRiders = true; S.update('bookings', b.id, { status: 'cancelled', refund: 0 });
-          await send(S.get('users', b.rider_id).phone, 'Saath: your driver cancelled this ride. Search again for another car going your way.', 'ride_cancelled');
+        if (['confirmed', 'requested'].includes(b.status) && b.pay_mode === 'direct') {
+          hadRiders = true; S.update('bookings', b.id, { status: 'cancelled', refund: 0, cancelled_by: 'driver' });
           continue;
         }
         if (b.status === 'confirmed') { await refundBooking(b, b.fare, b.fee, 'Driver cancelled'); S.update('bookings', b.id, { status: 'cancelled', refund: b.amount }); }
@@ -483,6 +501,7 @@
       }
       if (late && hadRiders) S.update('users', uid, { late_cancels: (user(uid).late_cancels || 0) + 1 });
       S.update('rides', r.id, { status: 'cancelled' });
+      await H.onDriverCancelled(r);
       return rideCard(S.get('rides', r.id));
     }
 
@@ -494,7 +513,8 @@
     async function myDrives(uid) {
       user(uid);
       return S.find('rides', { driver_id: uid }).sort((a, b) => b.depart_at - a.depart_at).map(r => rideCard(r, {
-        passengers: S.find('bookings', { ride_id: r.id }, b => ['confirmed', 'boarded', 'completed', 'no_show'].includes(b.status)).map(b => ({
+        passengers: S.find('bookings', { ride_id: r.id }, b => ['requested', 'confirmed', 'boarded', 'completed', 'no_show'].includes(b.status)).map(b => ({
+          requestUntil: b.status === 'requested' ? b.request_until : null, unread: S.find('messages', { booking_id: b.id, read: 0 }, m => m.from_id !== uid).length,
           bookingId: b.id, status: b.status, boardedBy: b.boarded_by || null, meetPickup: meet(b.pickup), seats: b.seats, pickup: b.pickup, drop: b.drop, pickupAt: b.pickup_at, fare: b.fare, amount: b.amount, payMode: b.pay_mode || 'online', paidAt: b.paid_at || null, payMethod: b.pay_method || null, rated: !!b.rated_rider,
           rider: { ...publicUser(S.get('users', b.rider_id)), phoneMasked: '******' + (S.get('users', b.rider_id)?.phone || '').slice(-4) }
         })),
@@ -541,6 +561,8 @@
             const ru = S.get('users', b.rider_id);
             S.update('users', ru.id, { trips: (ru.trips || 0) + 1, co2_g: (ru.co2_g || 0) + E.co2SavedG(b.segment_km) * b.seats, km_shared: Math.round(((ru.km_shared || 0) + b.segment_km * b.seats) * 10) / 10 });
             paid += b.fare; riders += b.seats;
+          } else if (b.status === 'requested') {
+            S.update('bookings', b.id, { status: 'cancelled', cancelled_by: 'request_expired' });
           } else if (b.status === 'confirmed' && b.pay_mode === 'direct') {
             S.update('bookings', b.id, { status: 'no_show' });
           } else if (b.status === 'confirmed') {
@@ -559,6 +581,7 @@
         await refundBooking(b, b.refund_due, 0, 'No-show');
         S.update('bookings', b.id, { refund: b.refund_due, refund_due: 0 });
       }
+      await H.onRideCompleted(S.get('rides', r.id));
       return { ride: rideCard(S.get('rides', r.id)), paidToWallet: DIRECT ? 0 : paid, toCollect: DIRECT ? paid : 0 };
     }
 
@@ -637,6 +660,7 @@
           if (ru.auto_share) for (const c of contactsOf(ru)) await send(c.phone, `Saath alert: ${ru.name.split(' ')[0]}'s car (${d.name}) is ${dev} km off its planned route. Live trip: ${shareUrl(b.share_token)}`, 'deviation');
         }
       }
+      if (by === 'driver') await H.onDriverLocation(S.get('rides', r.id), lat, lng);
       return { ok: true, deviationKm: dev, alert: alerted };
     }
 
@@ -719,13 +743,17 @@
       };
     }
 
-    return {
-      requestOtp, verifyOtp, me, updateProfile, addVehicle, suggestPrice, createRide, search, getRide,
+    const X = Extras.createExtras({ S, api, now, id, user, rideOr404, bookingOr404, rideCard, bookingView, publicUser, send, meet, contactsOf, shareUrl, must, fail, metro, transit, rail, token, randomDigits, exposeOtp, adminToken, hotspots,
+      providers: { weather, trains, flights, calls } });
+    H = X.hooks;
+    async function tick() { expireHolds(); await X.hooks.tick(); return { ok: true }; }
+    return Object.assign(api, X.api, {
+      tick, requestOtp, verifyOtp, me, updateProfile, addVehicle, suggestPrice, createRide, search, getRide,
       createBooking, confirmPayment, handleWebhook, cancelBooking, cancelRide, myTrips, myDrives,
       startRide, boardRider, completeRide, rate, wallet, withdraw, market, expireHolds,
       verifyLicence, verifyId, markPaid, routeTraffic, boardQr, scanBoard, postLocation, sos, sharedTrip,
-      localities: async () => ({ zones: E.ZONES, localities: E.LOCALITIES, metroLines: metro?.available ? metro.lines() : [], metroStations: metro?.available ? metro.stations.map(s => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng, lines: s.lines })) : [], metroAttribution: metro?.attribution || null })
-    };
+      localities: async () => ({ zones: E.ZONES, localities: E.LOCALITIES, metroLines: metro?.available ? metro.lines() : [], metroStations: metro?.available ? metro.stations.map(s => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng, lines: s.lines })) : [], metroAttribution: metro?.attribution || null, mmts: rail?.available ? { stations: rail.stations.map(s => ({ name: s.name, lat: s.lat, lng: s.lng })), attribution: rail.attribution } : null })
+    });
   }
 
   return { createService, AppError };

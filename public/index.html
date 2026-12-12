@@ -5,9 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>Saath — Hyderabad carpool</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="manifest" href="/manifest.webmanifest">
+<script>try{var sv=localStorage.getItem('saath_saver')==='1'||(navigator.connection&&navigator.connection.saveData);document.documentElement.dataset.size=localStorage.getItem('saath_size')||'m';if(!sv){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap';document.head.appendChild(l)}}catch(e){}</script>
 <style>
 /*
 VOICE: a shipped ride-hailing product — calm, black and white, nothing decorative.
@@ -26,7 +25,7 @@ LAYOUT: full-bleed map; floating panel on the left (desktop) or a bottom sheet (
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
-body{background:var(--land);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{background:var(--land);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,'Noto Sans Telugu','Noto Sans Devanagari','Noto Nastaliq Urdu','Noto Naskh Arabic',sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3,p{margin:0}
 h1{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
@@ -232,6 +231,27 @@ input[type=range]{padding:0;min-height:28px;accent-color:var(--ink);background:n
 @keyframes up{from{transform:translateY(28px);opacity:0}}@keyframes drop{from{transform:translateY(-14px);opacity:0}}@keyframes fade{from{opacity:0}}@keyframes rot{to{transform:rotate(360deg)}}
 .view>*{animation:fadein .22s ease}
 @keyframes fadein{from{opacity:0;transform:translateY(6px)}}
+:root[data-size=l] .panel,:root[data-size=l] .sheet{zoom:1.12}:root[data-size=xl] .panel,:root[data-size=xl] .sheet{zoom:1.25}
+[dir=rtl] .rowi,[dir=rtl] .opt,[dir=rtl] .drv{direction:rtl}[dir=rtl] .opt .pr,[dir=rtl] .kv .r{text-align:left}[dir=rtl] .stops{padding-left:0;padding-right:28px}[dir=rtl] .stops div::before{left:auto;right:-24px}[dir=rtl] .stops::before{left:auto;right:8px}
+.commute{border-radius:18px;border:1.5px solid var(--line);padding:14px;margin-top:14px}
+.commute .lab{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink2)}
+.commute h3{font-size:19px;margin:4px 0 8px}
+.one{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--fill);border-radius:14px;padding:10px 12px;margin-top:8px}
+.one b{display:block}.one small{display:block;font-size:12.5px;color:var(--ink2)}
+.banner{border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:600;background:var(--amberBg);color:var(--amber);margin:8px 0;display:flex;gap:8px;align-items:flex-start}
+.banner.b{background:#e7efff;color:var(--blue)}:root[data-theme=dark] .banner.b{background:#14213d}
+.tiles.t8{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles.t8 .tile{min-height:84px;font-size:12px}
+.tile .ti{width:30px;height:30px;display:grid;place-items:center}.tile .ti svg{width:26px;height:26px}
+.acts.a5{grid-template-columns:repeat(5,minmax(0,1fr))}.acts.a5 button{min-height:66px;font-size:12px}
+.acts button .dot{position:absolute;top:8px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--red)}.acts button{position:relative}
+.bub{max-width:82%;padding:9px 12px;border-radius:16px;font-size:14.5px;margin:4px 0;background:var(--fill)}.bub.me{margin-left:auto;background:var(--ink);color:var(--bg)}.bub small{display:block;font-size:11px;opacity:.6;margin-top:2px}
+.chat{display:flex;flex-direction:column;max-height:46vh;overflow:auto;padding:4px 0}
+.wa .bub{white-space:pre-wrap}.wa .bub.me{background:#d9fdd3;color:#111}.wa{background:#efeae2;border-radius:14px;padding:10px}:root[data-theme=dark] .wa{background:#0b141a}:root[data-theme=dark] .wa .bub:not(.me){background:#202c33;color:#e9edef}:root[data-theme=dark] .wa .bub.me{background:#005c4b;color:#e9edef}
+.pref{display:inline-flex;gap:4px;align-items:center;font-size:12.5px;color:var(--ink2);margin-right:10px}
+.mic{width:44px;height:44px;border-radius:50%;border:0;background:var(--bg);display:grid;place-items:center;cursor:pointer;flex:none}.mic.on{background:var(--red);color:#fff;animation:pulse2 1.2s infinite}
+@keyframes pulse2{50%{transform:scale(1.08)}}
+.badge.gray{color:var(--ink2)}.lb{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}.lb b{font-weight:700}
+.savecard{width:100%;border-radius:16px;box-shadow:var(--shadow2)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -246,15 +266,16 @@ input[type=range]{padding:0;min-height:28px;accent-color:var(--ink);background:n
   <button class="grab" id="grab" aria-label="Resize panel"></button>
   <main class="view" id="view" aria-live="polite"></main>
   <nav class="tabs" id="tabs" hidden aria-label="Main">
-    <button data-act="go" data-v="home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 10.2V21h6.5v-6h5v6H21V10.2z"/></svg>Home</button>
-    <button data-act="go" data-v="drive"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 6c-.2-.6-.8-1-1.4-1h-11c-.7 0-1.2.4-1.4 1L3 12v8c0 .6.4 1 1 1h1c.6 0 1-.4 1-1v-1h12v1c0 .6.4 1 1 1h1c.6 0 1-.4 1-1v-8zM6.5 16a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM5 11l1.5-4.5h11L19 11z"/></svg>Drive</button>
-    <button data-act="go" data-v="activity"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16v2H4zm0 5h16v2H4zm0 5h10v2H4zm0 5h10v2H4z"/></svg>Activity</button>
-    <button data-act="go" data-v="account"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3 21c1-4.6 4.6-7 9-7s8 2.4 9 7z"/></svg>Account</button>
+    <button data-act="go" data-v="home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 10.2V21h6.5v-6h5v6H21V10.2z"/></svg><span data-i18n="tab_home">Home</span></button>
+    <button data-act="go" data-v="drive"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 6c-.2-.6-.8-1-1.4-1h-11c-.7 0-1.2.4-1.4 1L3 12v8c0 .6.4 1 1 1h1c.6 0 1-.4 1-1v-1h12v1c0 .6.4 1 1 1h1c.6 0 1-.4 1-1v-8zM6.5 16a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM5 11l1.5-4.5h11L19 11z"/></svg><span data-i18n="tab_drive">Drive</span></button>
+    <button data-act="go" data-v="activity"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16v2H4zm0 5h16v2H4zm0 5h10v2H4zm0 5h10v2H4z"/></svg><span data-i18n="tab_activity">Activity</span></button>
+    <button data-act="go" data-v="account"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3 21c1-4.6 4.6-7 9-7s8 2.4 9 7z"/></svg><span data-i18n="tab_account">Account</span></button>
   </nav>
 </section>
 <div id="sheetroot"></div>
 <div id="toast" role="status"></div>
 <script src="/vendor/qrcode.js"></script>
+<script src="/vendor/nlu.js"></script>
 <!--DEMO-BACKEND-->
 <script>
 {
@@ -263,12 +284,86 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const rs = p => '₹' + (Math.round(p) / 100).toLocaleString('en-IN', { maximumFractionDigits: (p % 100) ? 2 : 0 });
 const pad = n => String(n).padStart(2, '0');
 const DEMO = !!window.SaathDemoBackend;
+const STRINGS = {
+  en: {
+    tab_home: 'Home', tab_drive: 'Drive', tab_activity: 'Activity', tab_account: 'Account',
+    greet_m: 'Good morning', greet_a: 'Good afternoon', greet_e: 'Good evening', welcome: 'Welcome to Saath',
+    where_going: 'Where are you going?', where_to: 'Where to?', now: 'Now', suggestions: 'More ways to travel',
+    t_ride: 'Ride', t_offer: 'Offer', t_transit: 'Metro & bus', t_train: 'Train arrival', t_airport: 'Airport', t_whatsapp: 'WhatsApp', t_circles: 'Circles', t_safety: 'Safety',
+    your_commute: 'Your commute', to_office: 'To office', to_home: 'Home', book_seat: 'Book', booked: 'Booked', every_weekday: 'Every weekday with',
+    set_commute: 'Set up your commute', set_commute_sub: 'Save home, office and times once — then book your daily ride in one tap.',
+    publish_drive: 'Publish', riders_want: 'riders want this',
+    plan_ride: 'Plan your ride', pickup: 'Pickup location', choose_ride: 'Choose a ride', request_ride: 'Request this ride', request_sub: "We'll tell drivers on this route and message you when a car is published.",
+    sign_in: 'Sign in', sign_in_to_book: 'Sign in with your mobile number to book',
+    confirm_ride: 'Confirm your ride', pay_end: 'at the end of the trip', nothing_now: 'Cash or UPI straight to the driver · nothing to pay now',
+    chat: 'Chat', call: 'Call', share: 'Share', sos: 'SOS', scan: 'Scan to board', on_my_way: "I'm on my way", reached_home: "I've reached home", reached_q: 'Reached home safely?',
+    drive_title: 'Drive and share the cost', offer_ride: 'Offer a ride', usual_drives: 'Your usual drives', fuel_covered: 'Fuel covered this month',
+    prefs: 'Ride preferences', language: 'Language', text_size: 'Text size', data_saver: 'Data saver', circles: 'Saath Circles', commute: 'Commute', savings: 'Your month on Saath',
+    cancel: 'Cancel', save: 'Save', close: 'Close', metro_or: 'Or take the Metro', never_stranded: "You won't be stranded"
+  },
+  te: {
+    tab_home: 'హోమ్', tab_drive: 'డ్రైవ్', tab_activity: 'యాక్టివిటీ', tab_account: 'ఖాతా',
+    greet_m: 'శుభోదయం', greet_a: 'నమస్కారం', greet_e: 'శుభ సాయంత్రం', welcome: 'సాథ్‌కు స్వాగతం',
+    where_going: 'ఎక్కడికి వెళ్తున్నారు?', where_to: 'ఎక్కడికి?', now: 'ఇప్పుడు', suggestions: 'ఇతర మార్గాలు',
+    t_ride: 'రైడ్', t_offer: 'సీట్ ఇవ్వండి', t_transit: 'మెట్రో & బస్సు', t_train: 'రైలు రాక', t_airport: 'ఎయిర్‌పోర్ట్', t_whatsapp: 'వాట్సాప్', t_circles: 'సర్కిల్స్', t_safety: 'భద్రత',
+    your_commute: 'మీ రోజువారీ ప్రయాణం', to_office: 'ఆఫీసుకు', to_home: 'ఇంటికి', book_seat: 'బుక్', booked: 'బుక్ అయింది', every_weekday: 'ప్రతి పని దినం',
+    set_commute: 'మీ రోజువారీ ప్రయాణం సెట్ చేయండి', set_commute_sub: 'ఇల్లు, ఆఫీసు, సమయాలు ఒక్కసారి సేవ్ చేయండి — తర్వాత ఒక్క ట్యాప్‌లో బుక్ చేయండి.',
+    publish_drive: 'ప్రచురించండి', riders_want: 'మంది ప్రయాణికులు కావాలి',
+    plan_ride: 'మీ ప్రయాణం', pickup: 'పికప్ ప్రదేశం', choose_ride: 'రైడ్ ఎంచుకోండి', request_ride: 'ఈ రైడ్ కోరండి', request_sub: 'ఈ మార్గంలోని డ్రైవర్లకు తెలియజేస్తాం; కారు వచ్చినప్పుడు మీకు సందేశం పంపుతాం.',
+    sign_in: 'సైన్ ఇన్', sign_in_to_book: 'బుక్ చేయడానికి మొబైల్ నంబర్‌తో సైన్ ఇన్ చేయండి',
+    confirm_ride: 'రైడ్ నిర్ధారించండి', pay_end: 'ప్రయాణం చివర', nothing_now: 'డ్రైవర్‌కు నగదు లేదా UPI · ఇప్పుడు చెల్లించనవసరం లేదు',
+    chat: 'చాట్', call: 'కాల్', share: 'షేర్', sos: 'SOS', scan: 'స్కాన్ చేసి ఎక్కండి', on_my_way: 'వస్తున్నాను', reached_home: 'ఇంటికి చేరాను', reached_q: 'క్షేమంగా ఇంటికి చేరారా?',
+    drive_title: 'డ్రైవ్ చేసి ఖర్చు పంచుకోండి', offer_ride: 'రైడ్ ఆఫర్ చేయండి', usual_drives: 'మీ సాధారణ ప్రయాణాలు', fuel_covered: 'ఈ నెల ఇంధన ఖర్చు కవర్',
+    prefs: 'ప్రయాణ ప్రాధాన్యతలు', language: 'భాష', text_size: 'అక్షర పరిమాణం', data_saver: 'డేటా సేవర్', circles: 'సాథ్ సర్కిల్స్', commute: 'రోజువారీ ప్రయాణం', savings: 'సాథ్‌తో మీ నెల',
+    cancel: 'రద్దు', save: 'సేవ్', close: 'మూసివేయి', metro_or: 'లేదా మెట్రోలో వెళ్ళండి', never_stranded: 'మీరు ఎక్కడా ఆగిపోరు'
+  },
+  hi: {
+    tab_home: 'होम', tab_drive: 'ड्राइव', tab_activity: 'गतिविधि', tab_account: 'खाता',
+    greet_m: 'सुप्रभात', greet_a: 'नमस्ते', greet_e: 'शुभ संध्या', welcome: 'साथ में आपका स्वागत है',
+    where_going: 'कहाँ जाना है?', where_to: 'कहाँ?', now: 'अभी', suggestions: 'और तरीके',
+    t_ride: 'राइड', t_offer: 'सीट दें', t_transit: 'मेट्रो और बस', t_train: 'ट्रेन आगमन', t_airport: 'एयरपोर्ट', t_whatsapp: 'व्हाट्सऐप', t_circles: 'सर्किल', t_safety: 'सुरक्षा',
+    your_commute: 'आपका रोज़ का सफ़र', to_office: 'ऑफिस', to_home: 'घर', book_seat: 'बुक', booked: 'बुक हो गया', every_weekday: 'हर कार्यदिवस',
+    set_commute: 'अपना रोज़ का सफ़र सेट करें', set_commute_sub: 'घर, ऑफिस और समय एक बार सेव करें — फिर रोज़ एक टैप में बुक करें।',
+    publish_drive: 'प्रकाशित करें', riders_want: 'यात्री चाहते हैं',
+    plan_ride: 'अपनी यात्रा', pickup: 'पिकअप स्थान', choose_ride: 'राइड चुनें', request_ride: 'यह राइड माँगें', request_sub: 'हम इस रास्ते के ड्राइवरों को बताएँगे और कार मिलते ही आपको संदेश भेजेंगे।',
+    sign_in: 'साइन इन', sign_in_to_book: 'बुक करने के लिए मोबाइल नंबर से साइन इन करें',
+    confirm_ride: 'राइड की पुष्टि करें', pay_end: 'यात्रा के अंत में', nothing_now: 'ड्राइवर को नकद या UPI · अभी कुछ नहीं देना',
+    chat: 'चैट', call: 'कॉल', share: 'शेयर', sos: 'SOS', scan: 'स्कैन करके बैठें', on_my_way: 'मैं आ रहा/रही हूँ', reached_home: 'घर पहुँच गया/गई', reached_q: 'सुरक्षित घर पहुँचे?',
+    drive_title: 'ड्राइव करें, खर्च बाँटें', offer_ride: 'राइड ऑफर करें', usual_drives: 'आपकी नियमित ड्राइव', fuel_covered: 'इस महीने ईंधन खर्च कवर',
+    prefs: 'राइड पसंद', language: 'भाषा', text_size: 'अक्षर आकार', data_saver: 'डेटा सेवर', circles: 'साथ सर्किल', commute: 'रोज़ का सफ़र', savings: 'साथ के साथ आपका महीना',
+    cancel: 'रद्द करें', save: 'सेव करें', close: 'बंद करें', metro_or: 'या मेट्रो लें', never_stranded: 'आप कहीं नहीं फँसेंगे'
+  },
+  ur: {
+    tab_home: 'ہوم', tab_drive: 'ڈرائیو', tab_activity: 'سرگرمی', tab_account: 'اکاؤنٹ',
+    greet_m: 'صبح بخیر', greet_a: 'آداب', greet_e: 'شام بخیر', welcome: 'ساتھ میں خوش آمدید',
+    where_going: 'کہاں جانا ہے؟', where_to: 'کہاں؟', now: 'ابھی', suggestions: 'سفر کے اور طریقے',
+    t_ride: 'سواری', t_offer: 'سیٹ دیں', t_transit: 'میٹرو اور بس', t_train: 'ٹرین کی آمد', t_airport: 'ایئرپورٹ', t_whatsapp: 'واٹس ایپ', t_circles: 'حلقے', t_safety: 'حفاظت',
+    your_commute: 'آپ کا روزانہ سفر', to_office: 'دفتر', to_home: 'گھر', book_seat: 'بک کریں', booked: 'بک ہو گیا', every_weekday: 'ہر کام کے دن',
+    set_commute: 'اپنا روزانہ سفر ترتیب دیں', set_commute_sub: 'گھر، دفتر اور اوقات ایک بار محفوظ کریں — پھر روز ایک ٹیپ میں بک کریں۔',
+    publish_drive: 'شائع کریں', riders_want: 'مسافر چاہتے ہیں',
+    plan_ride: 'آپ کا سفر', pickup: 'پک اپ کی جگہ', choose_ride: 'سواری منتخب کریں', request_ride: 'یہ سواری مانگیں', request_sub: 'ہم اس راستے کے ڈرائیوروں کو بتائیں گے اور کار ملتے ہی آپ کو پیغام دیں گے۔',
+    sign_in: 'سائن ان', sign_in_to_book: 'بک کرنے کے لیے موبائل نمبر سے سائن ان کریں',
+    confirm_ride: 'سواری کی تصدیق کریں', pay_end: 'سفر کے آخر میں', nothing_now: 'ڈرائیور کو نقد یا UPI · ابھی کچھ نہیں دینا',
+    chat: 'چیٹ', call: 'کال', share: 'شیئر', sos: 'SOS', scan: 'اسکین کر کے بیٹھیں', on_my_way: 'میں آ رہا/رہی ہوں', reached_home: 'گھر پہنچ گیا/گئی', reached_q: 'خیریت سے گھر پہنچے؟',
+    drive_title: 'گاڑی چلائیں، خرچ بانٹیں', offer_ride: 'سواری پیش کریں', usual_drives: 'آپ کی معمول کی ڈرائیو', fuel_covered: 'اس مہینے ایندھن کا خرچ پورا',
+    prefs: 'سفر کی ترجیحات', language: 'زبان', text_size: 'حروف کا سائز', data_saver: 'ڈیٹا سیور', circles: 'ساتھ حلقے', commute: 'روزانہ سفر', savings: 'ساتھ کے ساتھ آپ کا مہینہ',
+    cancel: 'منسوخ', save: 'محفوظ کریں', close: 'بند کریں', metro_or: 'یا میٹرو لیں', never_stranded: 'آپ کہیں نہیں پھنسیں گے'
+  }
+};
+
+const LANG = () => S.lang || 'en';
+const t = k => (STRINGS[LANG()] || STRINGS.en)[k] || STRINGS.en[k] || k;
+function applyLang() {
+  document.documentElement.lang = LANG(); document.documentElement.dir = LANG() === 'ur' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+}
+const store0 = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const S = {
   token: null, me: null, locs: [], by: {}, zones: {}, view: 'home',
   find: { from: '', to: '', after: null, seats: 1, quick: 'now' }, pick: 'to', q: '', results: null, sel: null, ride: null, rideSeats: 1, filter: 'best',
   actTab: 'rides', trips: [], drives: [], wallet: null, trip: null,
   offer: { origin: '', dest: '', via: [], when: null, seats: 3, mode: 'market', fixed: null, women: false, notes: '', vehicleId: null }, quote: null,
-  focus: null, market: null, config: { provider: 'mock' }, demoCodes: {}, live: null, trackToken: null, track: null, demoQr: {}, sims: {}, demoOtps: {}
+  focus: null, market: null, config: { provider: 'mock' }, lang: store0('saath_lang') || 'en', commute: null, plans: [], subs: [], fuel: null, circles: null, travel: { tab: 'train', train: null, air: null }, chat: null, demoCodes: {}, live: null, trackToken: null, track: null, demoQr: {}, sims: {}, demoOtps: {}
 };
 const TRAFFIC = { light: 'Light traffic', moderate: 'Moderate traffic', heavy: 'Heavy traffic', severe: 'Severe congestion' };
 const I = {
@@ -289,7 +384,16 @@ const I = {
   user: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6z"/></svg>',
   id: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h18v14H3zm2 2v10h14V7zm2 2h5v2H7zm0 4h8v2H7z"/></svg>',
   out: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3H4v18h6v-2H6V5h4zm6 4-1.4 1.4 2.6 2.6H9v2h8.2l-2.6 2.6L16 17l5-5z"/></svg>',
-  chev: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="m9 6 6 6-6 6-1.4-1.4 4.6-4.6-4.6-4.6z"/></svg>'
+  chev: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="m9 6 6 6-6 6-1.4-1.4 4.6-4.6-4.6-4.6z"/></svg>',
+  mic: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16v12H7l-3 3zm3 4v2h10V8zm0 3v2h7v-2z"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>',
+  train: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-4 0-8 .5-8 4v9.5A3.5 3.5 0 0 0 7.5 19L6 20.5v.5h2l2-2h4l2 2h2v-.5L16.5 19a3.5 3.5 0 0 0 3.5-3.5V6c0-3.5-4-4-8-4zM7.5 17a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3.5-7H6V6h5zm2 0V6h5v4zm3.5 7a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>',
+  plane: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>',
+  wa: '<svg viewBox="0 0 24 24" fill="#25d366"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7a11.8 11.8 0 0 1-4.6-4.1c-.4-.5-1-1.6-1-3s.8-2.2 1.1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.1.3.7 1.1 1.4 1.8.9.8 1.7 1.1 2 1.2.2.1.4.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.4z"/></svg>',
+  people: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="3"/><path d="M1 20c.6-4 3.4-6 7-6s6.4 2 7 6zm14.5 0c-.2-2-1-3.7-2.3-4.9 1-.6 2.2-.9 3.8-.9 3 0 5.2 1.8 6 5.8z"/></svg>',
+  rain: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 15a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 8a4 4 0 0 1-1 7.9zm1 2-1 3h2l1-3zm4 0-1 3h2l1-3zm4 0-1 3h2l1-3z"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2v2H4v17h16V4h-3V2h-2v2H9V2zM6 9h12v10H6z"/></svg>'
 };
 const CARCOL = { white: '#f0f0f0', silver: '#c3c7cc', grey: '#8b9096', gray: '#8b9096', black: '#2a2a2a', blue: '#2f5fd0', red: '#c8352b', teal: '#1d8a8a', green: '#2e7d4f', brown: '#7a5235', orange: '#e0782b', yellow: '#e8c12f' };
 function carSvg(color, cls = 'car') {
@@ -326,7 +430,7 @@ function dayLabel(ts) {
 }
 const inMin = ts => { const m = Math.round((ts - Date.now()) / 6e4); return m <= 0 ? 'now' : m < 60 ? `in ${m} min` : `${dayLabel(ts) === 'Today' ? '' : dayLabel(ts) + ' '}${hm(ts)}`; };
 const localInput = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const STATUS = { pending_payment: ['Awaiting payment', 'a'], confirmed: ['Confirmed', 'g'], boarded: ['On board', 'g'], completed: ['Completed', ''], cancelled: ['Cancelled', ''], no_show: ['No-show', 'a'], scheduled: ['Scheduled', 'g'], ongoing: ['In progress', 'b'], expired: ['Expired', ''] };
+const STATUS = { requested: ['Awaiting driver', 'a'], pending_payment: ['Awaiting payment', 'a'], confirmed: ['Confirmed', 'g'], boarded: ['On board', 'g'], completed: ['Completed', ''], cancelled: ['Cancelled', ''], no_show: ['No-show', 'a'], scheduled: ['Scheduled', 'g'], ongoing: ['In progress', 'b'], expired: ['Expired', ''] };
 const st = s => `<span class="tag ${(STATUS[s] || [])[1] || ''}">${esc((STATUS[s] || [s])[0])}</span>`;
 const fuelTag = f => ({ ev: 'Electric', cng: 'CNG', diesel: 'Diesel', petrol: 'Petrol' }[f] || f);
 const stars = r => r ? `★ ${r}` : 'New';
@@ -457,7 +561,7 @@ function drawMap() {
 }
 const mapRO = new ResizeObserver(() => drawMap()); mapRO.observe($('#map'));
 $('#mapsvg').addEventListener('click', e => {
-  const g = e.target.closest('.loc'); if (!g || !S.token || !['home', 'search'].includes(S.view)) return;
+  const g = e.target.closest('.loc'); if (!g || !['home', 'search'].includes(S.view)) return;
   const c = g.dataset.code;
   if (!S.find.from) S.find.from = c; else { S.find.to = c; }
   addRecent(c);
@@ -481,7 +585,8 @@ const V = {};
 V.login = () => `
   <div class="login">
     <div class="mark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M4 17c3-7 13-3 16-10"/><circle cx="4" cy="17" r="2" fill="#fff"/><circle cx="20" cy="7" r="2" fill="#fff"/></svg></div>
-    <div><h1>Share the ride.<br>Split the cost.</h1><p class="mut" style="margin-top:10px">Seats in private cars already heading your way across Hyderabad — verified drivers, live trip sharing and pay-after-ride escrow.</p></div>
+    <div><h1>Share the ride.<br>Split the cost.</h1><p class="mut" style="margin-top:10px">${S.afterLogin ? esc(t('sign_in_to_book')) + '. ' : ''}Seats in private cars already heading your way across Hyderabad — rated members, live trip sharing, and you pay the driver at the end.</p></div>
+    <div class="chips">${langChips()}</div>
     ${S.otpPhone ? `
     <form class="form" data-form="verify">
       <label class="f">Enter the 6-digit code sent to +91 ${esc(S.otpPhone)}<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" required autofocus value="${esc(S.demoCodes[S.otpPhone] || '')}" style="font-size:22px;letter-spacing:.3em;font-weight:700"></label>
@@ -492,6 +597,7 @@ V.login = () => `
       <label class="f">Mobile number<div class="ph"><span>🇮🇳 +91</span><input name="phone" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="98xxxxxxxx" required value="${DEMO ? '9876543210' : ''}"></div></label>
       <label class="f">Your name<input name="name" autocomplete="name" placeholder="As shown to co-travellers" value="${esc(S.pendingName || (DEMO ? 'Charan' : ''))}"></label>
       <button class="btn primary block">Continue</button>
+      <button type="button" class="back" data-act="go" data-v="home">Browse rides first</button>
       <p class="xs mut">By continuing you agree to Saath's community rules: verified profiles, cost-sharing fares and no commercial trips. We'll send an OTP by SMS.</p>
     </form>`}
   </div>`;
@@ -499,20 +605,27 @@ V.login = () => `
 function whenLabel() { const f = S.find; return !f.after ? 'Now' : `${dayLabel(f.after) === 'Today' ? '' : dayLabel(f.after) + ' '}${hm(f.after)}`; }
 V.home = () => {
   const me = S.me, hr = new Date().getHours();
-  const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  const greet = !me ? t('welcome') : `${t(hr < 12 ? 'greet_m' : hr < 17 ? 'greet_a' : 'greet_e')}, ${esc((me.name || '').split(' ')[0])}`;
   const rec = recent();
   const sugg = rec.length ? rec : ['HTC', 'GCB', 'SC', 'AMP'];
-  return `<p class="greet">${greet}, ${esc((me.name || '').split(' ')[0])}</p><h1>Where are you going?</h1>
-  <button class="whereto" data-act="search" data-p="to">${I.search.replace('<svg', '<svg width="22" height="22"')}<b>Where to?</b><span class="when" data-act="when">${I.clock.replace('<svg', '<svg width="16" height="16"')}${esc(whenLabel())}</span></button>
-  <div class="rows">${sugg.slice(0, 4).map(c => `<button class="rowi" data-act="dest" data-c="${esc(c)}"><span class="ic">${rec.length ? I.clock : I.pin}</span><span><b>${esc(name(c))}</b><small>${esc(zoneOf(c))}</small></span>${I.chev}</button>`).join('')}</div>
-  <p class="sec">Suggestions</p>
-  <div class="tiles">
-    <button class="tile" data-act="search" data-p="to">${carSvg('white')}Ride</button>
-    <button class="tile" data-act="go" data-v="drive">${carSvg('black')}Offer</button>
-    <button class="tile" data-act="search" data-p="to" data-bus="1">${I.metro.replace('<svg', '<svg style="width:30px;height:30px"')}Metro & bus</button>
-    <button class="tile" data-act="go" data-v="account" data-s="safety"><svg viewBox="0 0 64 40"><path d="M32 3 16 9v11c0 9.4 6.8 17.8 16 20 9.2-2.2 16-10.6 16-20V9z" fill="#05944f"/><path d="m24 21 6 6 11-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>Safety</button>
+  const tile = (act, icon, key, extra = '') => `<button class="tile" data-act="${act}" ${extra}><span class="ti">${icon}</span>${esc(t(key))}</button>`;
+  return `<div class="between"><p class="greet">${greet}</p>${me ? '' : `<button class="chip" data-act="go" data-v="login">${esc(t('sign_in'))}</button>`}</div><h1>${esc(t('where_going'))}</h1>
+  <div class="whereto" style="cursor:default"><button data-act="search" data-p="to" style="all:unset;flex:1;display:flex;align-items:center;gap:12px;cursor:pointer">${I.search.replace('<svg', '<svg width="22" height="22"')}<b>${esc(t('where_to'))}</b></button><button class="mic" data-act="voice" aria-label="Speak where you are going">${I.mic}</button><span class="when" data-act="when" style="cursor:pointer">${I.clock.replace('<svg', '<svg width="16" height="16"')}${esc(whenLabel())}</span></div>
+  ${me ? commuteCard() : ''}
+  ${alertsBanner(S.commute?.alerts)}
+  <div class="rows">${sugg.slice(0, 3).map(c => `<button class="rowi" data-act="dest" data-c="${esc(c)}"><span class="ic">${rec.length ? I.clock : I.pin}</span><span><b>${esc(name(c))}</b><small>${esc(zoneOf(c))}</small></span>${I.chev}</button>`).join('')}</div>
+  <p class="sec">${esc(t('suggestions'))}</p>
+  <div class="tiles t8">
+    ${tile('search', carSvg('white').replace('class="car"', 'style="width:34px;height:20px"'), 't_ride', 'data-p="to"')}
+    ${tile('go', carSvg('black').replace('class="car"', 'style="width:34px;height:20px"'), 't_offer', 'data-v="drive"')}
+    ${tile('search', I.metro, 't_transit', 'data-p="to"')}
+    ${tile('travel', I.train, 't_train', 'data-tab="train"')}
+    ${tile('travel', I.plane, 't_airport', 'data-tab="air"')}
+    ${tile('wa', I.wa, 't_whatsapp')}
+    ${tile('go', I.people, 't_circles', 'data-v="circles"')}
+    ${tile('go', I.shield, 't_safety', 'data-v="account" data-s="safety"')}
   </div>
-  <div class="promo"><div><b>${(me.co2SavedG / 1000).toFixed(1)} kg CO₂ saved</b><span>${me.trips} shared trips · ${Math.round(me.kmShared)} km shared. Every seat you fill is one car fewer on Hyderabad's roads.</span></div>${I.leaf.replace('<svg', '<svg width="80" height="80" style="color:#3ccf7e"')}</div>`;
+  ${me ? `<button class="promo" data-act="savings" style="border:0;width:100%;text-align:left;cursor:pointer"><div><b>${(me.co2SavedG / 1000).toFixed(1)} kg CO₂ saved</b><span>${me.trips} shared trips · ${Math.round(me.kmShared)} km shared. Tap for your monthly card to share.</span></div>${I.leaf.replace('<svg', '<svg width="80" height="80" style="color:#3ccf7e"')}</button>` : `<div class="promo"><div><b>Fewer cars, same city</b><span>Browse rides now — sign in only when you book.</span></div>${I.leaf.replace('<svg', '<svg width="80" height="80" style="color:#3ccf7e"')}</div>`}`;
 };
 
 V.search = () => {
@@ -520,7 +633,7 @@ V.search = () => {
   const list = S.locs.filter(l => !q || l.name.toLowerCase().includes(q) || (SHORTZ[l.zone] || '').toLowerCase().includes(q))
     .sort((a, b) => (q && a.name.toLowerCase().startsWith(q) ? -1 : 0) - (q && b.name.toLowerCase().startsWith(q) ? -1 : 0) || a.name.localeCompare(b.name)).slice(0, 40);
   const rec = recent();
-  return `<div class="head"><button class="iconbtn" data-act="go" data-v="home" aria-label="Back">${I.back}</button><div class="t"><h3>Plan your ride</h3></div><button class="chip" data-act="when">${I.clock}${esc(whenLabel())} · ${f.seats} seat${f.seats > 1 ? 's' : ''}</button></div>
+  return `<div class="head"><button class="iconbtn" data-act="go" data-v="home" aria-label="Back">${I.back}</button><div class="t"><h3>${esc(t('plan_ride'))}</h3></div><button class="iconbtn" data-act="voice" aria-label="Speak">${I.mic}</button><button class="chip" data-act="when">${I.clock}${esc(whenLabel())} · ${f.seats} seat${f.seats > 1 ? 's' : ''}</button></div>
   <div class="routebox">
     <span class="dots"><i></i><s></s><u></u></span>
     <input id="qfrom" placeholder="Pickup location" value="${esc(S.pick === 'from' ? S.q : name(f.from))}" data-p="from" autocomplete="off" aria-label="Pickup">
@@ -548,12 +661,13 @@ V.results = () => {
   const fl = [['best', 'Earliest'], ['cheap', 'Cheapest'], ['rated', 'Top rated'], ['ev', 'Electric'], ['women', 'Women only']];
   const sel = list.find(r => r.id === S.sel) || list[0];
   if (sel) S.sel = sel.id;
-  return head + `<h2>Choose a ride</h2>
+  return head + `${alertsBanner(res.alerts)}<h2>${esc(t('choose_ride'))}</h2>
   <p class="sm mut" style="margin:4px 0 10px">${res.results.length} car${res.results.length === 1 ? '' : 's'} on your route · prices ${esc({ high: 'higher than usual — high demand', low: 'lower than usual', balanced: 'normal for this time' }[res.market.level])}</p>
   <div class="hscroll" style="margin-bottom:8px">${fl.map(([k, l]) => `<button class="chip" data-act="filter" data-k="${k}" aria-pressed="${S.filter === k}">${l}</button>`).join('')}</div>
-  ${list.length ? list.map(rideOpt).join('') : `<div class="empty"><b>No cars on this route yet</b>Try a later time or a nearby pickup — or offer this ride yourself, others are searching too.<div class="sp"></div><button class="btn sm primary" data-act="go" data-v="drive">Offer this ride</button></div>`}
+  ${list.length ? list.map(rideOpt).join('') : `<div class="empty"><b>No cars on this route yet</b>${esc(t('request_sub'))}<div class="sp"></div><div class="chips" style="justify-content:center"><button class="btn sm primary" data-act="requestride">${esc(t('request_ride'))}</button><button class="btn sm" data-act="go" data-v="drive">Offer this ride</button></div></div>`}
   ${comboCards(res)}
   ${metroCard(res)}
+  ${mmtsCard(res.mmts)}
   ${busCard(res)}
   ${sel ? `<div class="sticky"><button class="btn primary block" data-act="open" data-id="${esc(sel.id)}">Choose ${esc(sel.driver.name.split(' ')[0])} · ${rs(sel.quote.total * f.seats)}</button></div>` : ''}`;
 };
@@ -563,7 +677,7 @@ function rideOpt(r) {
     ${carSvg(r.vehicle.color)}
     <span><b>${esc(r.driver.name)}</b> <span class="sm mut">${esc(stars(r.driver.rating))}</span>
       <span class="meta" style="display:block">${hm(r.pickupAt)} pickup · ${esc(inMin(r.pickupAt))} · drop ${hm(r.dropAt)}</span>
-      <span class="tags">${r.driver.idVerified ? '<span class="tag b">ID verified</span>' : ''}${r.vehicle.fuel === 'ev' ? '<span class="tag g">Electric</span>' : ''}${r.womenOnly ? '<span class="tag b">Women only</span>' : ''}${q.level === 'high' ? '<span class="tag a">Busy</span>' : q.level === 'low' ? '<span class="tag g">Great price</span>' : ''}${tTag(r.traffic)}<span class="tag">${r.seatsLeft} left</span></span></span>
+      <span class="tags">${(r.sameCircles || []).length ? `<span class="tag g">${esc(r.sameCircles[0].kind === 'office' ? 'Same office' : r.sameCircles[0].kind === 'society' ? 'Your society' : 'Your circle')}</span>` : ''}${r.driver.idVerified ? '<span class="tag b">ID verified</span>' : ''}${(r.driver.badges || []).includes('on_time') ? '<span class="tag">On time</span>' : ''}${r.driver.prefs?.talk === 'quiet' ? '<span class="tag">Quiet ride</span>' : ''}${r.autoAccept && S.me && !(S.me.rating >= r.autoAccept.min) ? '<span class="tag a">Driver approves</span>' : ''}${r.vehicle.fuel === 'ev' ? '<span class="tag g">Electric</span>' : ''}${r.womenOnly ? '<span class="tag b">Women only</span>' : ''}${q.level === 'high' ? '<span class="tag a">Busy</span>' : q.level === 'low' ? '<span class="tag g">Great price</span>' : ''}${tTag(r.traffic)}<span class="tag">${r.seatsLeft} left</span></span></span>
     <span class="pr"><b>${rs(q.total)}</b><s>${esc(r.vehicle.model)}</s></span></button>`;
 }
 const lf = () => S.leg?.from || S.find.from, lt = () => S.leg?.to || S.find.to;
@@ -598,13 +712,14 @@ function busCard(res) {
 V.ride = () => {
   const r = S.ride, q = r.quote, m = r.match, n = S.rideSeats;
   const adj = q.fare - q.base;
-  return `<div class="head"><button class="iconbtn" data-act="go" data-v="results" aria-label="Back">${I.back}</button><div class="t"><h3>Confirm your ride</h3><p class="xs mut">${esc(dayLabel(r.pickupAt))} · ${esc(inMin(r.pickupAt))}</p></div></div>
+  return `<div class="head"><button class="iconbtn" data-act="go" data-v="results" aria-label="Back">${I.back}</button><div class="t"><h3>${esc(t('confirm_ride'))}</h3><p class="xs mut">${esc(dayLabel(r.pickupAt))} · ${esc(inMin(r.pickupAt))}</p></div></div>
   <div class="drv"><span class="av lg">${esc(initials(r.driver.name))}<span class="st">${esc(stars(r.driver.rating))}</span></span>
     <div><h3>${esc(r.driver.name)}</h3><p class="sm mut">${r.driver.trips ? `${r.driver.trips} trips` : 'New member'} · ${trustBadge(r.driver)}${r.driver.lateCancels ? ` · <span class="tag a">${r.driver.lateCancels} late cancel${r.driver.lateCancels > 1 ? 's' : ''}</span>` : ''}</p></div>${carSvg(r.vehicle.color, 'carbig')}</div>
   <p class="sm" style="margin:10px 0 2px">${esc(r.vehicle.color)} ${esc(r.vehicle.model)} · ${esc(fuelTag(r.vehicle.fuel))} · <span class="xs mut">Private car, as declared by the driver</span></p>
+  ${prefsLine(r.driver.prefs)}${badgesLine(r)}
   ${r.notes ? `<p class="sm mut">“${esc(r.notes)}”</p>` : ''}
   <div class="stops">
-    <div><b>${hm(r.pickupAt)} · ${esc(r.meetPickup ? r.meetPickup.name : name(lf()))}</b><small>${r.meetPickup ? (r.meetPickup.kind === 'metro' ? `Meet outside the station — CCTV-covered and staffed · ${r.meetPickup.walkMin} min walk from ${esc(name(lf()))}` : `Busy TGSRTC stop in ${esc(name(lf()))} — public, easy to find`) : `${esc(zoneOf(lf()))}${m.pickupDetourKm > 0.3 ? ` · ${m.pickupDetourKm} km from the car's route` : ' · on the car\'s route'}`}</small></div>
+    <div><b>${hm(r.pickupAt)} · ${esc(r.meetPickup ? r.meetPickup.name : name(lf()))}${r.meetPickup?.entrance ? ' · ' + esc(r.meetPickup.entrance) : ''}</b>${r.pickupNote ? `<small>Driver's note: ${esc(r.pickupNote)}</small>` : ''}<small>${r.meetPickup ? (r.meetPickup.kind === 'metro' ? `Meet outside the station — CCTV-covered and staffed · ${r.meetPickup.walkMin} min walk from ${esc(name(lf()))}` : `Busy TGSRTC stop in ${esc(name(lf()))} — public, easy to find`) : `${esc(zoneOf(lf()))}${m.pickupDetourKm > 0.3 ? ` · ${m.pickupDetourKm} km from the car's route` : ' · on the car\'s route'}`}</small></div>
     <div class="d"><b>${hm(r.dropAt)} · ${esc(r.meetDrop ? r.meetDrop.name : name(lt()))}</b><small>${m.segmentKm} km · ${r.traffic.durationMin} min · ${esc(TRAFFIC[r.traffic.level].toLowerCase())}${r.traffic.delayMin >= 3 ? ` (+${r.traffic.delayMin} min)` : ''}${r.traffic.source === 'google' ? ' · live' : ''}</small></div>
   </div>
   <details class="fare"><summary><span>Fare per seat</span><span>${rs(q.total)} ${I.chev}</span></summary>
@@ -613,7 +728,9 @@ V.ride = () => {
     ${q.fee ? `<span>Saath service fee</span><span class="r">${rs(q.fee)}</span>` : '<span>Booking fee</span><span class="r">₹0</span>'}<span class="tot">Per seat</span><span class="r tot">${rs(q.total)}</span></div>
     <p class="xs mut">Fares always stay between ${rs(q.floor)} and ${rs(q.ceil)} — a share of running cost, never a taxi fare.</p></details>
   <div class="between" style="padding:6px 0"><b>Seats</b><div class="stepper"><button data-act="seats" data-d="-1" aria-label="Fewer seats">−</button><output>${n}</output><button data-act="seats" data-d="1" aria-label="More seats">+</button></div></div>
-  ${DIRECT() ? `<div class="pmrow"><span class="upiic">₹</span><span style="flex:1"><b>Pay ${esc(r.driver.name.split(' ')[0])} at the end of the trip</b><br><span class="xs mut">Cash or UPI straight to the driver · nothing to pay now</span></span></div>`
+  ${S.token ? `<label class="toggle" style="margin:6px 0"><input type="checkbox" data-act="repeat"${S.repeat ? ' checked' : ''}> ${esc(t('every_weekday'))} ${esc(r.driver.name.split(' ')[0])} — book me automatically</label>` : ''}
+  ${r.autoAccept && !(S.me?.rating >= r.autoAccept.min) ? `<div class="banner b">${esc(r.driver.name.split(' ')[0])} approves riders below ${r.autoAccept.min}★ and new members — your seat is held while you wait, usually a few minutes.</div>` : ''}
+  ${DIRECT() ? `<div class="pmrow"><span class="upiic">₹</span><span style="flex:1"><b>Pay ${esc(r.driver.name.split(' ')[0])} ${esc(t('pay_end'))}</b><br><span class="xs mut">${esc(t('nothing_now'))}</span></span></div>`
     : `<div class="pmrow"><span class="upiic">UPI</span><span style="flex:1"><b>UPI · card · netbanking</b><br><span class="xs mut">Held in escrow, paid to the driver after the trip</span></span></div>`}
   <div class="sticky"><button class="btn primary block" data-act="book">${DIRECT() ? `Book ${n > 1 ? n + ' seats' : 'seat'} · ${rs(q.total * n)}` : `Confirm and pay ${rs(q.total * n)}`}</button><p class="xs mut" style="text-align:center">${DIRECT() ? 'Free to cancel · board by scanning the driver\'s QR' : 'Free cancellation up to 2 h before · board by scanning the driver\'s QR'}</p></div>`;
 };
@@ -623,23 +740,33 @@ V.trip = () => {
   const b = S.trip;
   if (!b) return '<div class="spin"></div>';
   const r = b.ride, meet = b.meetPickup ? b.meetPickup.name : name(b.pickup);
-  const head = { confirmed: [`Meet ${r.driver.name.split(' ')[0]} at ${meet}`, `Pickup ${hm(b.pickupAt)} · ${inMin(b.pickupAt)}`], boarded: [`On your way to ${name(b.drop)}`, `${b.boardedBy === 'rider_scan' ? 'QR verified' : 'Code verified'} · drop around ${hm(b.pickupAt + (b.segmentKm / 24) * 36e5)}`], completed: ['You have arrived', `${name(b.pickup)} → ${name(b.drop)}`], cancelled: ['Booking cancelled', b.refund ? `${rs(b.refund)} refunded` : 'No charge'], pending_payment: ['Waiting for payment', 'Seat held for 10 minutes'], no_show: ['Marked as no-show', ''] }[b.status] || [b.status, ''];
+  const eta = b.carEta ? (b.carEta.km <= 0.25 ? 'Your car is here' : `Car is ~${Math.max(1, b.carEta.min)} min away · ${b.carEta.km} km`) : null;
+  const head = { requested: [`Waiting for ${r.driver.name.split(' ')[0]} to accept`, `Seat held · answer by ${b.requestExpires ? hm(b.requestExpires) : 'soon'} — we'll line up other options if not`],
+    confirmed: [eta || `Meet ${r.driver.name.split(' ')[0]} at ${meet}`, `${b.meetPickup?.entrance ? b.meetPickup.entrance + ' · ' : ''}Pickup ${hm(b.pickupAt)} · ${inMin(b.pickupAt)}`], boarded: [`On your way to ${name(b.drop)}`, `${b.boardedBy === 'rider_scan' ? 'QR verified' : 'Code verified'} · drop around ${hm(b.pickupAt + (b.segmentKm / 24) * 36e5)}`], completed: ['You have arrived', `${name(b.pickup)} → ${name(b.drop)}`], cancelled: [b.stranded ? (b.cancelledBy === 'driver' ? 'Your driver cancelled' : b.cancelledBy === 'driver_declined' ? "Driver couldn't take this one" : 'Driver did not respond') : 'Booking cancelled', b.stranded ? t('never_stranded') + ' — options below' : b.refund ? `${rs(b.refund)} refunded` : 'No charge'], pending_payment: ['Waiting for payment', 'Seat held for 10 minutes'], no_show: ['Marked as no-show', ''] }[b.status] || [b.status, ''];
   return `<div class="head"><button class="iconbtn" data-act="go" data-v="activity" aria-label="Back">${I.back}</button><div class="t"><p class="xs mut">${esc(dayLabel(b.pickupAt))} · ${b.seats} seat${b.seats > 1 ? 's' : ''} · ${rs(b.amount)}</p></div>${st(b.status)}</div>
-  <div class="status${b.status === 'boarded' ? ' ok' : ''}"><b>${esc(head[0])}</b><span>${esc(head[1])}</span></div>
+  <div class="status${b.status === 'boarded' || (b.carEta && b.carEta.km <= 0.25) ? ' ok' : ''}"><b>${esc(head[0])}</b><span>${esc(head[1])}</span></div>
+  ${b.stranded ? backupCard() : ''}
+  ${b.homeCheck && !b.homeCheck.ok ? `<div class="card between" style="margin-bottom:12px"><div><b>${esc(t('reached_q'))}</b><p class="xs mut">${b.homeCheck.alerted ? 'Your emergency contacts were alerted — let them know you are safe.' : `If you don't confirm by ${hm(b.homeCheck.due)}, we alert your emergency contacts.`}</p></div><button class="btn sm primary" data-act="reached" data-id="${esc(b.id)}">${esc(t('reached_home'))}</button></div>` : ''}
   ${b.live?.deviationKm > 1.5 ? `<div class="alert">The car is ${b.live.deviationKm} km away from its planned route. Are you safe? Use SOS if you need help.</div>` : ''}
   ${b.sosAt ? `<div class="alert">SOS raised at ${hm(b.sosAt)} — your contacts and the Saath safety desk were alerted.</div>` : ''}
   <div class="drv"><span class="av lg">${esc(initials(r.driver.name))}<span class="st">${esc(stars(r.driver.rating))}</span></span>
     <div><span class="plate">${esc(['confirmed', 'boarded', 'completed'].includes(b.status) ? r.vehicle.plate : '••••')}</span><p class="sm" style="margin-top:4px">${esc(r.vehicle.color)} ${esc(r.vehicle.model)} · ${esc(r.driver.name)}</p></div>${carSvg(r.vehicle.color, 'carbig')}</div>
-  ${['confirmed', 'boarded'].includes(b.status) ? `<div class="acts">
-    ${b.status === 'confirmed' ? `<button data-act="scan" data-id="${esc(b.id)}">${I.qr}Scan to board</button>` : `<button data-act="track" data-t="${esc(b.shareToken)}">${I.pin}Live view</button>`}
-    <button data-act="sharetrip" data-t="${esc(b.shareToken)}" data-d="${esc(r.driver.name)}" data-p="${esc(r.vehicle.plate)}">${I.share}Share trip</button>
-    <button class="sos" data-act="sos" data-id="${esc(b.id)}">${I.sos}SOS</button></div>` : ''}
+  ${['confirmed', 'boarded'].includes(b.status) ? `<div class="acts a5">
+    ${b.status === 'confirmed' ? `<button data-act="scan" data-id="${esc(b.id)}">${I.qr}${esc(t('scan').split(' ')[0])}</button>` : `<button data-act="track" data-t="${esc(b.shareToken)}">${I.pin}Live</button>`}
+    <button data-act="chat" data-id="${esc(b.id)}">${b.unread ? '<span class="dot"></span>' : ''}${I.chat}${esc(t('chat'))}</button>
+    <button data-act="callmask" data-id="${esc(b.id)}">${I.phone}${esc(t('call'))}</button>
+    <button data-act="sharetrip" data-t="${esc(b.shareToken)}" data-d="${esc(r.driver.name)}" data-p="${esc(r.vehicle.plate)}">${I.share}${esc(t('share'))}</button>
+    <button class="sos" data-act="sos" data-id="${esc(b.id)}">${I.sos}SOS</button></div>
+    ${b.status === 'confirmed' && b.pickupAt - Date.now() < 60 * 6e4 ? `<button class="btn block" data-act="omw" data-id="${esc(b.id)}" style="margin-bottom:12px">${esc(t('on_my_way'))}</button>` : ''}` : ''}
+  ${b.status === 'requested' ? `<button class="btn block" data-act="chat" data-id="${esc(b.id)}" style="margin-bottom:12px">${I.chat.replace('<svg', '<svg width="18" height="18"')} Message ${esc(r.driver.name.split(' ')[0])}</button>` : ''}
+  ${prefsLine(r.driver.prefs)}
+  ${b.subscribed ? `<p class="xs mut" style="margin:6px 0">${I.cal.replace('<svg', '<svg width="13" height="13"')} Recurring seat — booked automatically on your days.</p>` : ''}
   ${b.status === 'confirmed' ? `<div class="card between"><div><p class="xs mut">Backup boarding code</p><div class="code">${esc(b.otp)}</div></div><p class="xs mut" style="max-width:150px;text-align:right">Give this to the driver if the QR can't be scanned</p></div>` : ''}
   <div class="stops"><div><b>${esc(meet)}</b><small>${hm(b.pickupAt)} pickup</small></div><div class="d"><b>${esc(name(b.drop))}</b><small>${b.segmentKm} km</small></div></div>
   ${payCard(b)}
   ${b.status === 'completed' && !b.rated ? `<div class="card"><b>How was your ride with ${esc(r.driver.name.split(' ')[0])}?</b><div class="stars" style="flex-direction:row-reverse;justify-content:flex-end">${[5, 4, 3, 2, 1].map(n => `<button data-act="rate" data-id="${esc(b.id)}" data-s="${n}" aria-label="${n} stars">★</button>`).join('')}</div></div>` : ''}
   ${b.refund ? `<p class="sm pos">Refunded ${rs(b.refund)} to your original payment method</p>` : ''}
-  ${['confirmed', 'pending_payment'].includes(b.status) ? `<div class="sp2"></div><button class="btn ghost block" data-act="cancelb" data-id="${esc(b.id)}">Cancel booking</button>` : ''}`;
+  ${['confirmed', 'pending_payment', 'requested'].includes(b.status) ? `<div class="sp2"></div><button class="btn ghost block" data-act="cancelb" data-id="${esc(b.id)}">${b.status === 'requested' ? 'Withdraw request' : 'Cancel booking'}</button>` : ''}`;
 };
 
 function payCard(b) {
@@ -656,14 +783,14 @@ V.drive = () => {
   const me = S.me, o = S.offer;
   const drives = S.drives.filter(r => ['scheduled', 'ongoing'].includes(r.status)).sort((a, b) => a.departAt - b.departAt);
   const mine = drives.length ? `<p class="sec">Your upcoming drives</p>${drives.map(driveCard).join('')}` : '';
-  if (!me.vehicles.length) return `<h1>Drive and share the cost</h1><p class="mut" style="margin:8px 0 16px">Add the car you already drive to work. Saath is for private cars sharing a commute — no taxis or cabs. Takes a minute; no documents needed.</p>${vehicleForm()}
+  if (!me.vehicles.length) return `<h1>${esc(t('drive_title'))}</h1><p class="mut" style="margin:8px 0 16px">Add the car you already drive to work. Saath is for private cars sharing a commute — no taxis or cabs. Takes a minute; no documents needed.</p>${vehicleForm()}
     <p class="xs mut" style="margin-top:12px">Riders trust drivers with a verified ID, good ratings and few cancellations. You can verify your ID any time from Account.</p>`;
   o.vehicleId ||= me.vehicles[0].id;
   o.origin ||= 'KPY'; o.dest ||= 'HTC';
   o.when ||= Math.ceil((Date.now() + 40 * 6e4) / 3e5) * 3e5;
   const v = me.vehicles.find(x => x.id === o.vehicleId) || me.vehicles[0];
   const q = S.quote, price = q ? (o.mode === 'fixed' ? (o.fixed ?? q.fare) : q.fare) : 0;
-  return `${mine}<h1 style="margin-top:${drives.length ? 18 : 0}px">Offer a ride</h1><p class="mut sm" style="margin:6px 0 14px">Riders anywhere along your route can book part of it. You keep the whole fare.</p>
+  return `${fuelCard()}${plansSection()}${mine}<h1 style="margin-top:18px">${esc(t('offer_ride'))}</h1><p class="mut sm" style="margin:6px 0 14px">Riders anywhere along your route can book part of it. You keep the whole fare.</p>
   <form class="form" data-form="offer">
     <div class="routebox" style="grid-template-columns:22px minmax(0,1fr)"><span class="dots"><i></i><s></s><u></u></span>
       <select name="origin" aria-label="Starting from">${locOptions(o.origin)}</select>
@@ -679,6 +806,11 @@ V.drive = () => {
       <p class="xs mut" style="margin-top:6px">Full car earns up to ${rs(price * o.seats)} — roughly what the trip costs you to run.</p></div>` : ''}
     <div class="seg" style="margin:0"><button type="button" data-act="pmode" data-m="market" aria-pressed="${o.mode === 'market'}">Market price</button><button type="button" data-act="pmode" data-m="fixed" aria-pressed="${o.mode === 'fixed'}">Fixed price</button></div>
     ${me.gender === 'female' ? `<label class="toggle"><input type="checkbox" name="women"${o.women ? ' checked' : ''}> Women riders only</label>` : ''}
+    <div class="row2"><label class="f">Accept riders<select name="autoAccept"><option value="4.5"${o.autoAccept !== 'all' ? ' selected' : ''}>4.5★+ instantly, approve others</option><option value="all"${o.autoAccept === 'all' ? ' selected' : ''}>Everyone instantly</option></select></label>
+      <label class="f">Max pickup detour<select name="detour">${[['', 'Any (up to 2.5 km)'], ['0.5', '0.5 km'], ['1', '1 km'], ['1.5', '1.5 km']].map(([v, l]) => `<option value="${v}"${String(o.detour || '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    ${(me.circles || []).length ? `<label class="f">Share with<select name="circle"><option value="">Everyone on Saath</option>${me.circles.map(c => `<option value="${esc(c.id)}"${o.circle === c.id ? ' selected' : ''}>${esc(c.name)} first (everyone can still book)</option><option value="${esc(c.id)}|only"${o.circle === c.id + '|only' ? ' selected' : ''}>Only ${esc(c.name)}</option>`).join('')}</select></label>` : ''}
+    <input name="pickupNote" maxlength="80" value="${esc(o.pickupNote || '')}" placeholder="Pickup landmark (optional) — e.g. opposite Metro Arm B" aria-label="Pickup landmark">
+    <label class="toggle"><input type="checkbox" name="usual"${o.usual ? ' checked' : ''}> Save as my usual drive (weekdays) — publish it in one tap or automatically</label>
     <input name="notes" maxlength="200" value="${esc(o.notes)}" placeholder="Note for riders (optional) — e.g. leaving on time, AC on" aria-label="Note for riders">
     <button class="btn primary block">Publish ride</button>
   </form>`;
@@ -688,11 +820,14 @@ function driveCard(r) {
   return `<div class="li"><div class="between"><div><b style="font-size:18px">${hm(r.departAt)}</b> <span class="sm mut">${esc(dayLabel(r.departAt))}</span></div>${st(r.status)}</div>
     <p style="font-weight:600;margin-top:2px">${esc([r.origin, ...r.via, r.dest].map(name).join(' → '))}</p>
     <p class="xs mut">${r.seatsTotal - r.seatsLeft}/${r.seatsTotal} seats booked · ${r.status === 'completed' ? 'earned' : 'expected'} ${rs(r.earnings)}${DIRECT() ? ' · paid to you directly' : ''}</p>
-    ${r.passengers.map(p => `<div class="pax"><div><b>${esc(p.rider.name)}</b> <span class="xs mut">${esc(stars(p.rider.rating))}</span><br><span class="xs mut">${hm(p.pickupAt)} ${esc(p.meetPickup ? p.meetPickup.name : name(p.pickup))} → ${esc(name(p.drop))} · ${p.seats} seat${p.seats > 1 ? 's' : ''}</span>${DEMO && S.demoOtps[p.bookingId] && p.status === 'confirmed' ? `<br><span class="xs mut">Demo: rider's code is ${esc(S.demoOtps[p.bookingId])}</span>` : ''}</div>
+    ${r.passengers.map(p => `<div class="pax"><div><b>${esc(p.rider.name)}</b> <span class="xs mut">${esc(stars(p.rider.rating))}${p.rider.prefs?.talk === 'quiet' ? ' · prefers quiet' : ''}</span><br><span class="xs mut">${hm(p.pickupAt)} ${esc(p.meetPickup ? p.meetPickup.name : name(p.pickup))} → ${esc(name(p.drop))} · ${p.seats} seat${p.seats > 1 ? 's' : ''}</span>${DEMO && S.demoOtps[p.bookingId] && p.status === 'confirmed' ? `<br><span class="xs mut">Demo: rider's code is ${esc(S.demoOtps[p.bookingId])}</span>` : ''}</div>
+      ${p.status === 'requested' ? `<span style="display:grid;gap:6px;justify-items:end"><span class="xs mut">${esc(stars(p.rider.rating))} · asks to join</span><span class="chips"><button class="chip" data-act="decide" data-id="${esc(p.bookingId)}" data-a="1" style="background:var(--ink);color:var(--bg)">Accept</button><button class="chip" data-act="decide" data-id="${esc(p.bookingId)}" data-a="0">Decline</button></span></span>` : ''}
+      ${['confirmed', 'boarded'].includes(p.status) ? `<button class="chip" data-act="chat" data-id="${esc(p.bookingId)}" aria-label="Chat with ${esc(p.rider.name)}">${I.chat}${p.unread ? ' •' : ''}</button>` : ''}
       ${p.payMode === 'direct' && ['boarded', 'completed'].includes(p.status) ? `<span class="xs" style="text-align:right">${p.paidAt ? `<span class="badge">✓ ${p.payMethod === 'upi' ? 'UPI' : 'Cash'} ${rs(p.amount)}</span>` : `<b>Collect ${rs(p.amount)}</b><br><button class="chip" data-act="markpaid" data-id="${esc(p.bookingId)}" data-m="cash">Got cash</button>`}</span>` : ''}
       ${r.status === 'ongoing' && p.status === 'confirmed' ? `<form class="otpin" data-form="board" data-id="${esc(p.bookingId)}"><input name="otp" inputmode="numeric" maxlength="4" placeholder="Code" aria-label="Boarding code for ${esc(p.rider.name)}" required><button class="btn primary sm">Board</button></form>` : st(p.status)}</div>`).join('')}
     ${r.live?.deviationKm > 1.5 ? `<div class="alert">You are ${r.live.deviationKm} km off your published route — riders have been alerted.</div>` : ''}
     <div class="chips" style="margin-top:10px">
+    ${r.status === 'scheduled' && soon && r.seatsTotal > r.seatsLeft ? `<button class="btn sm" data-act="leaving" data-id="${esc(r.id)}">Leaving now</button>` : ''}
     ${r.status === 'scheduled' ? `<button class="btn primary sm" data-act="start" data-id="${esc(r.id)}"${soon ? '' : ' disabled title="Available 45 minutes before departure"'}>Start trip</button><button class="btn ghost sm" data-act="cancelr" data-id="${esc(r.id)}">Cancel</button>` : ''}
     ${r.status === 'ongoing' ? `<button class="btn primary sm" data-act="showqr" data-id="${esc(r.id)}">${I.qr.replace('<svg', '<svg width="16" height="16"')} Boarding QR</button><button class="btn sm" data-act="complete" data-id="${esc(r.id)}">Complete trip</button>` : ''}
     </div>
@@ -721,7 +856,7 @@ V.activity = () => {
   const tab = S.actTab;
   const seg = `<div class="seg"><button data-act="atab" data-t="rides" aria-pressed="${tab === 'rides'}">Rides</button><button data-act="atab" data-t="drives" aria-pressed="${tab === 'drives'}">Drives</button></div>`;
   if (tab === 'rides') {
-    const list = S.trips, up = list.filter(b => ['confirmed', 'boarded', 'pending_payment'].includes(b.status)), past = list.filter(b => !up.includes(b));
+    const list = S.trips, up = list.filter(b => ['requested', 'confirmed', 'boarded', 'pending_payment'].includes(b.status)), past = list.filter(b => !up.includes(b));
     const row = b => `<button class="rowi" data-act="opentrip" data-id="${esc(b.id)}" style="grid-template-columns:76px minmax(0,1fr) auto">${carSvg(b.ride.vehicle.color)}<span><b>${esc(name(b.pickup))} → ${esc(name(b.drop))}</b><small>${esc(dayLabel(b.pickupAt))}, ${hm(b.pickupAt)} · ${esc(b.ride.driver.name)}</small></span><span style="text-align:right"><b>${rs(b.amount)}</b>${st(b.status)}</span></button>`;
     return `<h1>Activity</h1>${seg}` + (list.length ? `${up.length ? `<p class="sec">Upcoming</p><div class="rows">${up.map(row).join('')}</div>` : ''}${past.length ? `<p class="sec">Past</p><div class="rows">${past.map(row).join('')}</div>` : ''}` : `<div class="empty"><b>No rides yet</b>Your bookings show up here.<div class="sp"></div><button class="btn primary sm" data-act="search" data-p="to">Find a ride</button></div>`);
   }
@@ -750,12 +885,33 @@ V.account = () => {
     <button class="tile" data-act="go" data-v="activity" style="min-height:76px">${I.clock.replace('<svg', '<svg style="width:24px;height:24px"')}Activity</button>
   </div>
   <div class="impact"><div><b>${m.trips}</b><span>shared trips</span></div><div><b>${Math.round(m.kmShared)}</b><span>km shared</span></div><div><b>${(m.co2SavedG / 1000).toFixed(1)}</b><span>kg CO₂ saved</span></div></div>
+  ${(m.badges || []).length ? `<p class="sm" style="margin-top:8px">${m.badges.map(b => `<span class="badge" style="margin-right:10px">${I.shield.replace('<svg', '<svg width="13" height="13"')}${b === 'on_time' ? 'Always on time' : 'Reliable'}</span>`).join('')}</p>` : ''}
+  <p class="sec">${esc(t('commute'))}</p>
+  ${m.commute ? `<div class="rowi" style="cursor:default"><span class="ic">${I.cal}</span><span><b>${esc(name(m.commute.home))} ⇄ ${esc(name(m.commute.office))}</b><small>Leave ${esc(m.commute.leaveAt)} · back ${esc(m.commute.returnAt)} · ${esc(daysLabel(m.commute.days))}</small></span><button class="btn sm" data-act="commutesetup">Edit</button></div>` : `<button class="btn block" data-act="commutesetup">${esc(t('set_commute'))}</button>`}
+  ${(S.subs || []).length ? `<div class="rows">${S.subs.map(x => `<div class="rowi" style="cursor:default"><span class="ic">${I.user}</span><span><b>${esc(name(x.from))} → ${esc(name(x.to))} · ${esc(x.time)}</b><small>Recurring seat with ${esc(x.driver.name)} · ${esc(daysLabel(x.days))}</small></span><button class="btn sm" data-act="unsub" data-id="${esc(x.id)}">Stop</button></div>`).join('')}</div>` : ''}
+  <div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    <button class="tile" data-act="go" data-v="circles" style="min-height:76px">${I.people.replace('<svg', '<svg style="width:24px;height:24px"')}${esc(t('t_circles'))}</button>
+    <button class="tile" data-act="savings" style="min-height:76px">${I.leaf.replace('<svg', '<svg style="width:24px;height:24px"')}My month</button>
+    <button class="tile" data-act="wa" style="min-height:76px">${I.wa.replace('<svg', '<svg style="width:24px;height:24px"')}WhatsApp</button>
+  </div>
   <p class="sec" id="safety">Safety</p>
   <form class="form" data-form="contacts">
     <p class="sm mut">Emergency contacts get your live trip link when you press SOS — and on every trip with auto-share on.</p>
     ${[0, 1, 2].map(i => { const c = (m.contacts || [])[i] || {}; return `<div class="row2"><input name="cn${i}" value="${esc(c.name || '')}" placeholder="Contact ${i + 1} name" aria-label="Contact ${i + 1} name"><input name="cp${i}" inputmode="numeric" maxlength="10" value="${esc(c.phone || '')}" placeholder="Mobile" aria-label="Contact ${i + 1} mobile"></div>`; }).join('')}
     <label class="toggle"><input type="checkbox" name="autoShare"${m.autoShare ? ' checked' : ''}> Auto-share every trip with these contacts</label>
     <button class="btn block">Save safety settings</button></form>
+  <p class="sec">${esc(t('prefs'))}</p>
+  <form class="form" data-form="prefs">
+    <div class="row2"><label class="f">In the car<select name="talk">${[['any', 'Either is fine'], ['quiet', 'Quiet ride'], ['chatty', 'Happy to chat']].map(([v, l]) => `<option value="${v}"${(m.prefs.talk || 'any') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label class="f">Music<select name="music">${[['any', 'Any'], ['low', 'Low volume'], ['off', 'No music']].map(([v, l]) => `<option value="${v}"${(m.prefs.music || 'any') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    <div class="row2"><label class="f">AC<select name="ac"><option value="true"${m.prefs.ac !== false ? ' selected' : ''}>AC on</option><option value="false"${m.prefs.ac === false ? ' selected' : ''}>Windows down</option></select></label>
+    <label class="f">Luggage<select name="luggage">${[['small', 'Small bag'], ['boot', 'Boot space']].map(([v, l]) => `<option value="${v}"${(m.prefs.luggage || 'small') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    <label class="f">"Reached home?" check<select name="reachedCheck">${[['night', 'After late-night trips (9 pm – 6 am)'], ['always', 'After every trip'], ['off', 'Off']].map(([v, l]) => `<option value="${v}"${(m.prefs.reachedCheck || 'night') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <button class="btn block">${esc(t('save'))}</button></form>
+  <p class="sec">${esc(t('language'))} · ${esc(t('text_size'))}</p>
+  <div class="chips">${langChips()}</div><div class="sp2"></div>
+  <div class="chips">${[['m', 'A'], ['l', 'A+'], ['xl', 'A++']].map(([v, l]) => `<button class="chip" data-act="size" data-v="${v}" aria-pressed="${(document.documentElement.dataset.size || 'm') === v}">${l}</button>`).join('')}
+    <button class="chip" data-act="saver" aria-pressed="${store.get('saath_saver') === '1'}">${esc(t('data_saver'))}</button></div>
   <p class="sec">Profile</p>
   <form class="form" data-form="profile"><input name="name" value="${esc(m.name)}" required aria-label="Name">
     <select name="gender" aria-label="Gender"><option value="">Gender — prefer not to say</option>${['female', 'male', 'other'].map(g => `<option value="${g}"${m.gender === g ? ' selected' : ''}>${g[0].toUpperCase() + g.slice(1)}${g === 'female' ? ' (enables women-only rides)' : ''}</option>`).join('')}</select>
@@ -769,6 +925,7 @@ V.account = () => {
   ${m.idVerified ? '' : `<details><summary class="btn sm" style="list-style:none;margin-top:8px">Verify my ID</summary><div class="sp2"></div>${idForm()}</details>`}
   <details><summary class="btn sm" style="list-style:none;margin-top:8px">+ Add a car</summary><div class="sp2"></div>${vehicleForm()}</details>
   ${DIRECT() ? `<p class="sec">Receiving payments</p><form class="form" data-form="upi"><label class="f">Your UPI ID<input name="upi" value="${esc(m.upi || '')}" placeholder="name@okhdfc"></label><button class="btn block">Save</button><p class="xs mut">Riders on your car see a UPI QR for this ID and pay you directly at the end of the trip. Saath takes no commission.</p></form>` : ''}
+  ${DEMO ? `<div class="demo"><b>Demo tools</b><p class="xs mut" style="margin:4px 0 10px">See rain mode, and the SMS/WhatsApp messages Saath sends you (reminders, car nearby, reached-home check).</p><div class="chips"><button class="chip" data-act="rain" aria-pressed="${!!S.raining}">${I.rain} Make it rain</button><button class="chip" data-act="inbox">Messages sent to me</button></div></div>` : ''}
   ${DEMO ? `<div class="demo"><b>Demo accounts</b><p class="xs mut" style="margin:4px 0 10px">Switch to a driver to start a trip, show the boarding QR and get paid. Priya's Kukatpally → HITEC ride leaves soonest.</p><div class="chips">${[['9800000001', 'Priya (driver)'], ['9800000002', 'Arjun (EV driver)'], [S.homePhone || '9876543210', 'Back to my account']].map(([p, l]) => `<button class="chip" data-act="demoas" data-p="${p}">${l}</button>`).join('')}</div></div>` : ''}
   <div class="sp"></div><button class="btn ghost block" data-act="signout">${I.out.replace('<svg', '<svg width="18" height="18"')} Sign out</button>
   <p class="xs mut" style="margin-top:14px">${S.metroAttr ? esc(S.metroAttr) + ' ' : ''}${window.SaathTransit?.available || S.config.transit ? 'Bus routes and stops: Contains data provided by TGSRTC.' : ''}</p>`;
@@ -792,20 +949,26 @@ V.track = () => {
 };
 
 // ---------- render & navigation ----------
-const TABFOR = { search: 'home', results: 'home', ride: 'home', trip: 'activity', wallet: 'account' };
+const TABFOR = { search: 'home', results: 'home', ride: 'home', trip: 'activity', wallet: 'account', travel: 'home', circles: 'account', login: 'account' };
 function render() {
-  const view = S.trackToken ? 'track' : S.token ? S.view : 'login';
+  const GUEST = ['home', 'search', 'results', 'ride', 'travel', 'circles', 'login'];
+  const view = S.trackToken ? 'track' : S.token || GUEST.includes(S.view) ? S.view : 'login';
   $('#view').innerHTML = V[view]();
-  $('#tabs').hidden = !S.token || view === 'track' || ['search', 'ride'].includes(view);
+  $('#tabs').hidden = view === 'track' || ['search', 'ride', 'login'].includes(view);
+  applyLang();
   const tf = TABFOR[view] || view;
   document.querySelectorAll('#tabs button').forEach(b => b.dataset.v === tf ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const p = $('#panel');
-  if (narrowUI()) { p.classList.toggle('tall', ['search', 'drive', 'account', 'activity', 'wallet', 'login'].includes(view)); p.classList.toggle('short', ['home'].includes(view)); }
+  if (narrowUI()) { p.classList.toggle('tall', ['search', 'drive', 'account', 'activity', 'wallet', 'login', 'travel', 'circles'].includes(view)); p.classList.toggle('short', ['home'].includes(view)); }
   if (view === 'search') { const inp = $(S.pick === 'from' ? '#qfrom' : '#qto'); if (inp && document.activeElement?.tagName !== 'INPUT') { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } }
   drawMap();
 }
 async function go(v) {
+  if (!S.token && ['drive', 'activity', 'account', 'trip', 'wallet'].includes(v)) { S.view = 'login'; S.afterLogin = v; render(); return; }
   S.view = v; $('#view').scrollTop = 0;
+  clearInterval(S.poll);
+  if (v === 'home' && S.token) loadCommute();
+  if (v === 'circles') loadCircles();
   if (v === 'home') { S.focus = S.find.from ? { codes: [S.find.from], from: S.find.from } : null; S.live = null; }
   if (v === 'results') S.focus = { codes: [S.find.from, S.find.to], from: S.find.from, to: S.find.to };
   if (v === 'activity' || v === 'drive') {
@@ -815,7 +978,8 @@ async function go(v) {
     const ongoing = d.find(x => x.status === 'ongoing'), aboard = t.find(x => x.status === 'boarded');
     if (!DEMO && ongoing) startTracking(`/rides/${ongoing.id}/location`); else if (!DEMO && aboard) startTracking(`/bookings/${aboard.id}/location`); else stopTracking();
   }
-  if (v === 'drive') { S.focus = { codes: [S.offer.origin || 'KPY', ...S.offer.via, S.offer.dest || 'HTC'] }; if (S.me.vehicles.length) refreshQuote(); }
+  if (v === 'drive') { S.focus = { codes: [S.offer.origin || 'KPY', ...S.offer.via, S.offer.dest || 'HTC'] }; if (S.me.vehicles.length) refreshQuote(); const [pl, fu] = await Promise.all([api('GET', '/plans'), api('GET', '/fuel-covered')]); S.plans = pl; S.fuel = fu; if (pl.length) api('GET', '/demand').then(d => { S.demand = d; if (S.view === 'drive') render(); }).catch(() => {}); }
+  if (v === 'account') { api('GET', '/subscriptions').then(x => { S.subs = x; if (S.view === 'account') render(); }).catch(() => {}); }
   if (v === 'wallet') { S.wallet = null; render(); S.wallet = await api('GET', '/wallet'); }
   if (v === 'account') S.me = await api('GET', '/me');
   render();
@@ -827,6 +991,9 @@ async function openTrip(id) {
   S.focus = { codes: [b.ride.origin, ...b.ride.via, b.ride.dest], from: b.pickup, to: b.drop, rideId: b.ride.id };
   S.live = b.live?.lat ? b.live : null;
   S.view = 'trip'; $('#view').scrollTop = 0; render();
+  clearInterval(S.poll);
+  if (['requested', 'confirmed', 'boarded'].includes(b.status)) S.poll = setInterval(async () => { if (S.view !== 'trip' || S.trip?.id !== id) return clearInterval(S.poll); const t2 = (await api('GET', '/trips').catch(() => [])).find(x => x.id === id); if (t2 && JSON.stringify(t2) !== JSON.stringify(S.trip)) { S.trip = t2; S.live = t2.live?.lat ? t2.live : S.live; if (!document.querySelector('.sheet')) render(); } }, DEMO ? 4000 : 10000);
+  if (b.stranded) loadBackup(b.id);
 }
 
 // ---------- live location, QR, trip tracking ----------
@@ -1014,7 +1181,15 @@ const A = {
     S.view = 'ride'; $('#view').scrollTop = 0; render();
   },
   seats: d => { S.rideSeats = Math.max(1, Math.min(S.ride.seatsLeft, 4, S.rideSeats + Number(d.d))); render(); },
-  book: async (d, el) => { el.disabled = true; try { openCheckout(await api('POST', '/bookings', { rideId: S.ride.id, from: lf(), to: lt(), seats: S.rideSeats })); } finally { el.disabled = false; } },
+  book: async (d, el) => {
+    if (!S.token) { S.afterLogin = 'ride'; S.view = 'login'; render(); return toast(t('sign_in_to_book')); }
+    el.disabled = true;
+    try {
+      const res = await api('POST', '/bookings', { rideId: S.ride.id, from: lf(), to: lt(), seats: S.rideSeats });
+      if (S.repeat) api('POST', '/subscriptions', { rideId: S.ride.id, from: lf(), to: lt() }).then(() => toast('Recurring seat saved — booked automatically on your weekdays')).catch(e => toast(e.message, true));
+      S.repeat = false; openCheckout(res);
+    } finally { el.disabled = false; }
+  },
   closesheet: async () => {
     stopCam(); sheet('');
     const c = S.checkout; S.checkout = null; clearInterval(holdTimer);
@@ -1129,14 +1304,22 @@ document.addEventListener('change', e => {
   else if (n === 'seats') o.seats = Number(v);
   else if (n === 'women') o.women = e.target.checked;
   else if (n === 'notes') o.notes = v;
+  else if (n === 'autoAccept') o.autoAccept = v; else if (n === 'detour') o.detour = v; else if (n === 'circle') o.circle = v; else if (n === 'pickupNote') o.pickupNote = v; else if (n === 'usual') o.usual = e.target.checked;
   else if (n === 'fixed') o.fixed = Number(v);
   else if (['origin', 'dest', 'vehicleId'].includes(n)) o[n] = v;
   S.focus = { codes: [o.origin, ...o.via, o.dest] }; drawMap();
-  if (n !== 'notes' && n !== 'women') refreshQuote();
+  if (!['notes', 'women', 'autoAccept', 'detour', 'circle', 'pickupNote', 'usual'].includes(n)) refreshQuote();
 });
 const F = {
   otp: async fd => { const phone = fd.get('phone').replace(/\D/g, '').slice(-10); S.pendingName = fd.get('name'); const r = await api('POST', '/auth/otp', { phone }); S.otpPhone = phone; if (r.devCode) { S.demoCodes[phone] = r.devCode; toast(`${DEMO ? 'Demo' : 'Dev'} OTP ${r.devCode} — filled in for you`); } render(); },
-  verify: async fd => { S.homePhone ||= S.otpPhone; await signIn(await api('POST', '/auth/verify', { phone: S.otpPhone, code: fd.get('code'), name: S.pendingName })); if (!S.find.from) S.find.from = 'KPY'; go('home'); },
+  verify: async fd => {
+    S.homePhone ||= S.otpPhone; const keepRide = S.ride, after = S.afterLogin;
+    await signIn(await api('POST', '/auth/verify', { phone: S.otpPhone, code: fd.get('code'), name: S.pendingName })); if (!S.find.from) S.find.from = 'KPY';
+    if (S.me.lang && S.me.lang !== S.lang) { S.lang = S.me.lang; store.set('saath_lang', S.lang); } else if (S.lang !== 'en') api('PATCH', '/me', { lang: S.lang }).catch(() => {});
+    S.afterLogin = null;
+    if (after === 'ride' && keepRide) { S.ride = keepRide; S.view = 'ride'; render(); toast('Signed in — confirm your seat'); return; }
+    go(after || 'home');
+  },
   vehicle: async fd => { const v = await api('POST', '/vehicles', { ...Object.fromEntries(fd), privateCar: fd.get('privateCar') === 'on' }); S.me = await api('GET', '/me'); toast(`${v.model} ${v.plate} added`); go('drive'); },
   idcheck: async fd => { S.me = await api('POST', '/me/id', Object.fromEntries(fd)); toast('ID verified — badge added to your profile'); render(); },
   upi: async fd => { S.me = await api('PATCH', '/me', { upi: fd.get('upi').trim() }); toast(S.me.upi ? 'UPI ID saved' : 'UPI ID removed'); render(); },
@@ -1144,7 +1327,10 @@ const F = {
   scancode: async fd => submitScan(S.scanFor, fd.get('code').trim()),
   offer: async () => {
     const o = S.offer;
-    const r = await api('POST', '/rides', { vehicleId: o.vehicleId, origin: o.origin, dest: o.dest, via: o.via, departAt: o.when, seats: o.seats, priceMode: o.mode, fixedFare: o.mode === 'fixed' ? (o.fixed ?? S.quote?.fare) : undefined, womenOnly: o.women, notes: o.notes });
+    const [cid, only] = String(o.circle || '').split('|');
+    const extra = { autoAcceptMin: o.autoAccept === 'all' ? 'all' : 4.5, maxDetourKm: o.detour || null, circleId: cid || null, circleOnly: only === 'only', pickupNote: o.pickupNote || '' };
+    const r = await api('POST', '/rides', { vehicleId: o.vehicleId, origin: o.origin, dest: o.dest, via: o.via, departAt: o.when, seats: o.seats, priceMode: o.mode, fixedFare: o.mode === 'fixed' ? (o.fixed ?? S.quote?.fare) : undefined, womenOnly: o.women, notes: o.notes, ...extra });
+    if (o.usual) { await api('POST', '/plans', { vehicleId: o.vehicleId, origin: o.origin, dest: o.dest, via: o.via, time: hm(o.when), days: [1, 2, 3, 4, 5], seats: o.seats, womenOnly: o.women, notes: o.notes, ...extra, autoAcceptMin: extra.autoAcceptMin === 'all' ? 'all' : 4.5 }); toast('Saved as your usual drive'); o.usual = false; }
     toast(`Ride published · ${hm(r.departAt)} ${name(r.origin)} → ${name(r.dest)}`);
     S.offer.via = []; S.offer.when = null; S.offer.notes = ''; loadMarket(); go('drive');
   },
@@ -1158,8 +1344,286 @@ document.addEventListener('submit', e => {
   guard(F[f.dataset.form])(new FormData(f), f).finally(() => { if (btn && btn.isConnected) btn.disabled = false; });
 });
 
+// ---------- commute, circles, travel, trip experience ----------
+const DAYN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const daysLabel = d => { const k = [...(d || [])].sort().join(','); return k === '1,2,3,4,5' ? 'Weekdays' : k === '0,1,2,3,4,5,6' ? 'Every day' : (d || []).map(x => DAYN[x]).join(' '); };
+const langChips = () => [['en', 'English'], ['te', 'తెలుగు'], ['hi', 'हिन्दी'], ['ur', 'اردو']].map(([v, l]) => `<button class="chip" data-act="setlang" data-v="${v}" aria-pressed="${LANG() === v}">${l}</button>`).join('');
+function alertsBanner(alerts) {
+  if (!alerts || !alerts.length) return '';
+  return alerts.slice(0, 3).map(a => `<div class="banner${a.kind === 'event' ? ' b' : ''}">${(a.kind === 'event' ? I.cal : I.rain).replace('<svg', '<svg width="16" height="16" style="flex:none;margin-top:1px"')}<span>${esc(a.text)}</span></div>`).join('');
+}
+function prefsLine(p) {
+  if (!p) return '';
+  const out = [];
+  if (p.talk === 'quiet') out.push('Quiet ride'); else if (p.talk === 'chatty') out.push('Happy to chat');
+  if (p.ac === true) out.push('AC on'); else if (p.ac === false) out.push('Windows down');
+  if (p.music === 'off') out.push('No music'); else if (p.music === 'low') out.push('Low music');
+  if (p.luggage === 'boot') out.push('Boot space');
+  return out.length ? `<p class="xs mut" style="margin:6px 0">${out.map(esc).join(' · ')}</p>` : '';
+}
+function badgesLine(r) {
+  const out = [];
+  for (const c of r.sameCircles || []) out.push(`<span class="badge">${I.people.replace('<svg', '<svg width="13" height="13"')}${esc(c.kind === 'office' ? 'Same office: ' : c.kind === 'society' ? 'Your society: ' : 'Your circle: ')}${esc(c.name)}</span>`);
+  if (r.circle && !(r.sameCircles || []).some(c => c.id === r.circle.id)) out.push(`<span class="badge gray">${esc(r.circle.only ? 'Only for ' : 'Members first: ')}${esc(r.circle.name)}</span>`);
+  if ((r.driver.badges || []).includes('on_time')) out.push('<span class="badge">Always on time</span>');
+  if ((r.driver.badges || []).includes('reliable')) out.push('<span class="badge">Reliable</span>');
+  return out.length ? `<p class="sm" style="display:flex;flex-wrap:wrap;gap:6px 12px;margin:6px 0">${out.join('')}</p>` : '';
+}
+function mmtsCard(m) {
+  if (!m) return '';
+  if (m.none) return `<p class="xs mut" style="margin:8px 0">MMTS: no more trains today from ${esc(m.from.name)} to ${esc(m.to.name)}.</p>`;
+  return `<div class="opt" style="cursor:default;grid-template-columns:76px minmax(0,1fr) auto">${I.train.replace('<svg', '<svg style="width:34px;height:34px;justify-self:center"')}
+    <span><b>MMTS ${esc(m.trainNo)} · ${esc(m.depart)} → ${esc(m.arrive)}</b><span class="meta" style="display:block">${esc(m.from.name)} → ${esc(m.to.name)} · ${m.from.walkMin + m.to.walkMin} min walking</span><span class="xs mut" style="display:block">${esc(m.attribution)}</span></span>
+    <span class="pr"><s>~${m.totalMin} min</s></span></div>`;
+}
+const one = (title, sub, btn) => `<div class="one"><span><b>${title}</b><small>${sub}</small></span>${btn || ''}</div>`;
+function commuteCard() {
+  const c = S.commute;
+  if (!c) return '';
+  if (!c.commute) return `<button class="commute" data-act="commutesetup" style="width:100%;text-align:left;background:none;cursor:pointer;display:block"><span class="lab"><span>${esc(t('your_commute'))}</span>${I.chev}</span><h3>${esc(t('set_commute'))}</h3><span class="sm mut">${esc(t('set_commute_sub'))}</span></button>`;
+  const L = c.leg; if (!L) return '';
+  let body = '';
+  if (c.booked) body = one(`${esc(t('booked'))} · ${esc(c.booked.ride.driver.name.split(' ')[0])} · ${hm(c.booked.pickupAt)}`, `${esc(c.booked.meetPickup ? c.booked.meetPickup.name + (c.booked.meetPickup.entrance ? ', ' + c.booked.meetPickup.entrance : '') : name(c.booked.pickup))}${c.booked.status === 'requested' ? ' · awaiting driver' : ''}`, `<button class="btn sm" data-act="opentrip" data-id="${esc(c.booked.id)}">Open</button>`);
+  else if (c.rides.length) body = c.rides.slice(0, 2).map(r => one(`${hm(r.pickupAt)} · ${esc(r.driver.name.split(' ')[0])} ${r.driver.rating ? '★ ' + r.driver.rating : ''}`, `${esc(r.meetPickup ? r.meetPickup.name : name(L.from))} · ${esc(r.vehicle.model)} · ${rs(r.quote.total)}`, `<button class="btn sm primary" data-act="quickbook" data-id="${esc(r.id)}" data-f="${esc(L.from)}" data-t="${esc(L.to)}">${esc(t('book_seat'))}</button>`)).join('');
+  else body = one(`No car yet around ${hm(L.at)}`, c.metro ? `Metro ${esc(c.metro.from.name)} → ${esc(c.metro.to.name)} · ~${c.metro.totalMin} min` : 'Drivers on your route will be told you need a seat', `<button class="btn sm" data-act="quickrequest">Request</button>`);
+  let drive = '';
+  if (c.drivePlan) drive = c.drivePublished
+    ? one(`Your ${esc(c.drivePlan.time)} drive is live`, `${c.drivePublished.seatsTotal - c.drivePublished.seatsLeft} of ${c.drivePublished.seatsTotal} seats booked`, `<button class="btn sm" data-act="go" data-v="drive">View</button>`)
+    : one(`Driving at ${esc(c.drivePlan.time)}?`, c.demand && c.demand.riders ? `${c.demand.riders} ${esc(t('riders_want'))}` : 'Publish your usual drive in one tap', `<button class="btn sm primary" data-act="publishplan" data-id="${esc(c.drivePlan.id)}">${esc(t('publish_drive'))}</button>`);
+  return `<div class="commute"><div class="lab"><span>${esc(t('your_commute'))} · ${esc(L.dir === 'to_office' ? t('to_office') : t('to_home'))} · ${esc(dayLabel(L.at))} ${hm(L.at)}</span><button class="chip" data-act="commutesetup" style="min-height:30px">Edit</button></div>${body}${drive}</div>`;
+}
+async function loadCommute() {
+  if (!S.token) return;
+  try { S.commute = await api('GET', '/commute'); } catch { S.commute = null; }
+  if (S.view === 'home') render();
+}
+function commuteSheet() {
+  const c = S.me?.commute || { home: S.find.from || 'KPY', office: 'HTC', leaveAt: '08:30', returnAt: '18:30', days: [1, 2, 3, 4, 5] };
+  sheet(`<h2>${esc(t('set_commute'))}</h2><p class="mut sm" style="margin:6px 0 14px">${esc(t('set_commute_sub'))}</p>
+    <form class="form" data-form="commute">
+      <div class="row2"><label class="f">Home<select name="home">${locOptions(c.home)}</select></label><label class="f">Office<select name="office">${locOptions(c.office)}</select></label></div>
+      <div class="row2"><label class="f">Leave home<input type="time" name="leaveAt" value="${esc(c.leaveAt)}" required></label><label class="f">Leave office<input type="time" name="returnAt" value="${esc(c.returnAt)}" required></label></div>
+      <div class="chips">${DAYN.map((d, i) => `<label class="chip" style="cursor:pointer"><input type="checkbox" name="d${i}"${c.days.includes(i) ? ' checked' : ''} style="width:16px;height:16px;min-height:0;margin:0"> ${d}</label>`).join('')}</div>
+      <button class="btn primary block">${esc(t('save'))}</button></form>`);
+}
+function fuelCard() {
+  const f = S.fuel; if (!f || !f.drives) return '';
+  return `<div class="card" style="margin-bottom:14px"><p class="xs mut">${esc(t('fuel_covered'))}</p><div class="between"><div class="big" style="font-size:34px">${Math.min(999, f.pct)}%</div><p class="xs mut" style="text-align:right">${rs(f.collected)} from riders<br>of ${rs(f.runningCost)} running cost · ${f.drives} drives</p></div></div>`;
+}
+function plansSection() {
+  if (!S.plans.length) return '';
+  const dem = id => (S.demand || []).find(d => d.planId === id);
+  return `<p class="sec">${esc(t('usual_drives'))}</p>` + S.plans.map(p => { const d = dem(p.id); return `<div class="li"><div class="between"><div><b>${esc(p.time)} · ${esc(name(p.origin))} → ${esc(name(p.dest))}</b><p class="xs mut">${esc(daysLabel(p.days))} · ${p.seats} seats${p.subscribers ? ` · ${p.subscribers} regular rider${p.subscribers > 1 ? 's' : ''}` : ''}${d && d.riders ? ` · <b style="color:var(--green)">${d.riders} ${esc(t('riders_want'))}</b>` : ''}</p></div></div>
+    <div class="chips" style="margin-top:10px"><button class="btn primary sm" data-act="publishplan" data-id="${esc(p.id)}">${esc(t('publish_drive'))} next</button><button class="chip" data-act="autopub" data-id="${esc(p.id)}" aria-pressed="${p.autoPublish}">Auto-publish</button><button class="chip" data-act="delplan" data-id="${esc(p.id)}">Remove</button></div></div>`; }).join('');
+}
+// never stranded
+async function loadBackup(id) {
+  try { S.backup = { id, data: await api('GET', `/bookings/${id}/backup`) }; } catch { S.backup = null; }
+  if (S.view === 'trip') render();
+}
+function backupCard() {
+  const B = S.backup?.id === S.trip?.id ? S.backup.data : null;
+  if (!B) return '<div class="skel"></div>';
+  const cars = B.cars.map(r => `<button class="opt ride" data-act="openalt" data-id="${esc(r.id)}" data-f="${esc(B.from)}" data-t="${esc(B.to)}">${carSvg(r.vehicle.color)}<span><b>${esc(r.driver.name)}</b> <span class="sm mut">${esc(stars(r.driver.rating))}</span><span class="meta" style="display:block">${hm(r.pickupAt)} pickup · ${esc(inMin(r.pickupAt))}</span></span><span class="pr"><b>${rs(r.quote.total)}</b></span></button>`).join('');
+  return `<p class="sec">${esc(t('never_stranded'))}</p>${alertsBanner(B.alerts)}${cars || '<p class="sm mut">No other cars in the next 2 hours —</p>'}${comboCards({ combos: B.combos })}${metroCard(B)}${mmtsCard(B.mmts)}${busCard({ bus: B.bus, transit: true })}`;
+}
+// chat
+const TPL = { at_pickup: "I'm at the pickup point", late_2: 'Running 2 min late', coming: 'On my way', wait: 'Please wait, coming', cant_find: "Can't find you", here_gate: "I'm at the Metro entrance" };
+async function openChat(id) {
+  S.chat = { id, data: await api('GET', `/bookings/${id}/messages`) };
+  drawChat();
+  clearInterval(S.chatPoll);
+  S.chatPoll = setInterval(async () => { if (!S.chat || !document.querySelector('.chat')) return clearInterval(S.chatPoll); const d = await api('GET', `/bookings/${S.chat.id}/messages`).catch(() => null); if (d && d.messages.length !== S.chat.data.messages.length) { S.chat.data = d; drawChat(); } }, DEMO ? 3000 : 6000);
+}
+function drawChat() {
+  const d = S.chat.data;
+  sheet(`<div class="between"><h2>${esc(t('chat'))}</h2><button class="iconbtn" data-act="closesheet" aria-label="Close">✕</button></div><p class="xs mut" style="margin:4px 0 10px">Messages stay in Saath — your number is never shared.</p>
+    <div class="chat">${d.messages.map(m => `<div class="bub${m.mine ? ' me' : ''}">${esc(m.text)}<small>${hm(m.at)}</small></div>`).join('') || '<p class="sm mut">No messages yet.</p>'}</div>
+    <div class="hscroll" style="margin:10px 0">${d.templates.map(k => `<button class="chip" data-act="tpl" data-k="${k}">${esc(TPL[k] || k)}</button>`).join('')}</div>
+    <form class="otpin" data-form="chatmsg" style="display:grid;grid-template-columns:minmax(0,1fr) auto"><input name="text" maxlength="300" placeholder="Message" aria-label="Message" style="width:auto;letter-spacing:0;text-align:left" autocomplete="off"><button class="btn primary sm">Send</button></form>`);
+  const c = document.querySelector('.chat'); if (c) c.scrollTop = c.scrollHeight;
+}
+// travel: trains & airport
+V.travel = () => {
+  const T = S.travel, tab = T.tab;
+  const seg = `<div class="seg"><button data-act="ttab" data-t="train" aria-pressed="${tab === 'train'}">${esc(t('t_train'))}</button><button data-act="ttab" data-t="air" aria-pressed="${tab === 'air'}">${esc(t('t_airport'))}</button></div>`;
+  const head = `<div class="head"><button class="iconbtn" data-act="go" data-v="home" aria-label="Back">${I.back}</button><div class="t"><h3>${esc(tab === 'train' ? t('t_train') : t('t_airport'))}</h3></div></div>`;
+  const rideList = (rides, from, to, note) => rides.length ? rides.map(r => `<button class="opt ride" data-act="openalt" data-id="${esc(r.id)}" data-f="${esc(from)}" data-t="${esc(to)}">${carSvg(r.vehicle.color)}<span><b>${esc(r.driver.name)}</b> <span class="sm mut">${esc(stars(r.driver.rating))}</span><span class="meta" style="display:block">${hm(r.pickupAt)} pickup · drop ${hm(r.dropAt)}${note ? ' · ' + note(r) : ''}</span></span><span class="pr"><b>${rs(r.quote.total)}</b></span></button>`).join('') : '<p class="sm mut" style="margin:8px 0">No shared cars yet for that time.</p>';
+  if (tab === 'train') {
+    const R = T.train;
+    return head + seg + `<p class="sm mut" style="margin-bottom:10px">Arriving by train? We track your train and line up a shared car from the station for when you actually arrive.</p>
+    <form class="form" data-form="train"><div class="row2"><label class="f">Train number<input name="trainNo" inputmode="numeric" maxlength="5" placeholder="12760" required value="${esc(T.trainNo || '')}"></label>
+      <label class="f">Arriving at<select name="station">${[['SC', 'Secunderabad'], ['KCG', 'Kacheguda'], ['HYB', 'Nampally'], ['LGP', 'Lingampally']].map(([v, l]) => `<option value="${v}"${T.station === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+      <label class="f">Going to<select name="to">${locOptions(T.to || 'HTC')}</select></label><button class="btn primary block">Find my ride from the station</button></form>
+    ${R ? `<div class="card" style="margin-top:14px"><b>${esc(R.train.name || 'Train ' + R.train.trainNo)}</b><p class="sm">Expected at ${esc(R.stationName)} <b>${hm(R.train.expected)}</b>${R.train.delayMin ? ` · <span style="color:var(--amber)">${R.train.delayMin} min late</span>` : ' · on time'}${R.train.platform ? ` · platform ${esc(R.train.platform)}` : ''}</p><p class="xs mut">Rides shown from ${hm(R.readyAt)} (15 min after arrival)${R.train.source === 'mock' ? ' · demo train data' : ''}</p></div>
+      <p class="sec">Shared cars from ${esc(R.stationName)}</p>${rideList(R.rides || [], R.station, R.to)}${comboCards({ combos: R.combos || [] })}${metroCard(R)}${mmtsCard(R.mmts)}${busCard({ bus: R.bus, transit: true })}` : ''}`;
+  }
+  const A2 = T.air;
+  return head + seg + `<p class="sm mut" style="margin-bottom:10px">Plan around your flight: we only show cars that get you to RGIA in time, or that leave after you land.</p>
+    <form class="form" data-form="air"><div class="seg" style="margin:0"><button type="button" data-act="adir" data-d="to" aria-pressed="${(T.dir || 'to') === 'to'}">To the airport</button><button type="button" data-act="adir" data-d="from" aria-pressed="${T.dir === 'from'}">From the airport</button></div>
+      <label class="f">${(T.dir || 'to') === 'to' ? 'From' : 'To'}<select name="place">${locOptions(T.place || S.find.from || 'HTC')}</select></label>
+      <div class="row2"><label class="f">Flight time<input type="datetime-local" name="flightAt" value="${esc(localInput(T.flightAt || Date.now() + 6 * 36e5))}" required></label><label class="f">Flight no. (optional)<input name="flightNo" placeholder="6E 5321" value="${esc(T.flightNo || '')}"></label></div>
+      <label class="toggle"><input type="checkbox" name="intl"${T.intl ? ' checked' : ''}> International flight</label><button class="btn primary block">Find rides</button></form>
+    ${A2 ? `<div class="card" style="margin-top:14px">${A2.direction === 'to' ? `<b>Be at RGIA by ${hm(A2.arriveBy)}</b><p class="sm">${A2.bufferMin / 60} h before your ${hm(A2.flightAt)} flight${A2.flight?.delayMin ? ` (running ${A2.flight.delayMin} min late)` : ''}</p>` : `<b>Ready to leave RGIA from ${hm(A2.readyAt)}</b><p class="sm">Flight lands ${hm(A2.flightAt)}${A2.flight?.delayMin ? ` (${A2.flight.delayMin} min late)` : ''}</p>`}</div>
+      ${rideList(A2.rides, A2.direction === 'to' ? T.place : 'RGI', A2.direction === 'to' ? 'RGI' : T.place, A2.direction === 'to' ? r => `${Math.round((A2.arriveBy - r.dropAt) / 6e4)} min to spare` : null)}${A2.tooLate ? `<p class="xs mut">${A2.tooLate} later car${A2.tooLate > 1 ? 's' : ''} hidden — they arrive too late for your flight.</p>` : ''}${busCard({ bus: A2.bus, transit: true })}` : ''}`;
+};
+// circles
+async function loadCircles() { try { S.circles = await api('GET', '/circles' + (S.circleQ ? `?q=${encodeURIComponent(S.circleQ)}` : '')); } catch { S.circles = { circles: [], leaderboard: [] }; } if (S.view === 'circles') render(); }
+V.circles = () => {
+  const C = S.circles, head = `<div class="head"><button class="iconbtn" data-act="go" data-v="${S.token ? 'account' : 'home'}" aria-label="Back">${I.back}</button><div class="t"><h3>${esc(t('circles'))}</h3></div></div>`;
+  if (!C) return head + '<div class="spin"></div>';
+  const mine = C.circles.filter(c => c.mine), other = C.circles.filter(c => !c.mine);
+  const kind = k => ({ office: 'Office', society: 'Society', women: 'Women only' }[k]);
+  const row = c => `<div class="rowi" style="cursor:default"><span class="ic">${I.people}</span><span><b>${esc(c.name)}</b><small>${esc(kind(c.kind))}${c.domain ? ' · @' + esc(c.domain) : ''} · ${c.members} member${c.members === 1 ? '' : 's'}${c.code ? ' · invite code ' + esc(c.code) : ''}</small></span>${c.mine ? `<button class="btn sm" data-act="leavecircle" data-id="${esc(c.id)}">Leave</button>` : `<button class="btn sm primary" data-act="joincircle" data-id="${esc(c.id)}" data-k="${c.kind}" data-n="${esc(c.name)}" data-d="${esc(c.domain || '')}">Join</button>`}</div>`;
+  return head + `<p class="sm mut">Carpool with people you already know — your office (checked by office email), your apartment society, or women commuters. Drivers can share rides with a circle first or only.</p>
+    ${mine.length ? `<p class="sec">Your circles</p><div class="rows">${mine.map(row).join('')}</div>` : ''}
+    <p class="sec">Find your office or circle</p>
+    <form class="otpin" data-form="circlefind" style="display:grid;grid-template-columns:minmax(0,1fr) auto"><input name="q" value="${esc(S.circleQ || '')}" placeholder="Company name, email domain or society invite code" aria-label="Search circles" style="width:auto;letter-spacing:0;text-align:left"><button class="btn sm">Search</button></form>
+    <div class="rows">${other.map(row).join('') || (S.circleQ && !mine.some(c => c.name.toLowerCase().includes(S.circleQ.toLowerCase())) ? '<p class="sm mut" style="margin:8px 0">No circles found — start one below.</p>' : '')}</div>
+    <details style="margin-top:10px"><summary class="btn sm" style="list-style:none">+ Start a circle</summary><div class="sp2"></div>
+      <form class="form" data-form="circlenew"><input name="name" required placeholder="Circle name, e.g. Acme Technologies" aria-label="Circle name">
+        <select name="kind" aria-label="Kind"><option value="office">Office — members verify their office email</option><option value="society">Apartment / society — invite code</option>${S.me?.gender === 'female' ? '<option value="women">Women commuters</option>' : ''}</select>
+        <input name="domain" placeholder="Office email domain, e.g. acme.in" aria-label="Office email domain"><button class="btn primary block">Create</button></form></details>
+    <p class="sec">Green leaderboard · last 30 days</p>
+    ${C.leaderboard.length ? C.leaderboard.map((x, i) => `<div class="lb"><b>${i + 1}</b><span><b>${esc(x.name)}</b><br><span class="xs mut">${x.members} members · ${x.seats} seats shared · ${x.km} km</span></span><b style="color:var(--green)">${x.co2Kg} kg</b></div>`).join('') : '<p class="sm mut">Shared trips by circle members show up here.</p>'}`;
+};
+// monthly savings card
+async function savingsCard() {
+  const s = await api('GET', '/savings');
+  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; const g = cv.getContext('2d');
+  const F = w => `${w} ${'px'} Inter, system-ui, sans-serif`;
+  g.fillStyle = '#0c0c0c'; g.fillRect(0, 0, 1080, 1350);
+  g.fillStyle = '#3ccf7e'; g.beginPath(); g.arc(940, 160, 300, 0, Math.PI * 2); g.globalAlpha = .12; g.fill(); g.globalAlpha = 1;
+  g.fillStyle = '#fff'; g.font = '800 64px Inter, system-ui, sans-serif'; g.fillText('Saath', 90, 150);
+  g.font = '600 40px Inter, system-ui, sans-serif'; g.fillStyle = '#a6a6a6'; g.fillText(`${s.name}'s ${new Date(s.month + '-01T00:00').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}`, 90, 220);
+  const stat = (y, big, small, col = '#fff') => { g.fillStyle = col; g.font = '800 150px Inter, system-ui, sans-serif'; g.fillText(big, 90, y); g.fillStyle = '#d0d0d0'; g.font = '500 42px Inter, system-ui, sans-serif'; g.fillText(small, 90, y + 62); };
+  stat(470, '₹' + Math.round(s.saved / 100).toLocaleString('en-IN'), `saved vs driving alone (${s.km} km shared)`, '#3ccf7e');
+  stat(740, s.co2Kg + ' kg', 'CO₂ kept out of Hyderabad’s air');
+  stat(1010, String(s.carsOffRoad), `car trips taken off the road · ${s.rides} rides${s.drive.drives ? ` · ${s.drive.drives} drives` : ''}`);
+  if (s.drive.drives) { g.fillStyle = '#a6a6a6'; g.font = '500 38px Inter, system-ui, sans-serif'; g.fillText(`Riders covered ${s.drive.pct}% of my fuel this month`, 90, 1160); }
+  g.fillStyle = '#7a7a7a'; g.font = '500 34px Inter, system-ui, sans-serif'; g.fillText('Share the ride. Split the cost. · Saath carpool, Hyderabad', 90, 1270);
+  const url = cv.toDataURL('image/png');
+  S.saveCard = { url, cv, s };
+  const msg = `My month on Saath: saved ₹${Math.round(s.saved / 100)} and ${s.co2Kg} kg CO₂ by sharing rides in Hyderabad.`;
+  sheet(`<div class="between"><h2>${esc(t('savings'))}</h2><button class="iconbtn" data-act="closesheet" aria-label="Close">✕</button></div><div class="sp2"></div><img class="savecard" src="${url}" alt="${esc(msg)}"><div class="sp2"></div>
+    <div class="row2"><button class="btn primary" data-act="sharecard">${esc(t('share'))}</button><a class="btn" href="${url}" download="saath-${esc(s.month)}.png">Download</a></div><div class="sp2"></div>
+    <a class="btn block" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${I.wa.replace('<svg', '<svg width="20" height="20"')} Share on WhatsApp</a>
+    <p class="note">Savings compare what you paid with the fuel and upkeep of driving the same km in your own petrol car.</p>`);
+}
+// voice and natural-language trip entry
+function applyParsed(p, said) {
+  if (p.from && p.to) { S.find.from = p.from; S.find.to = p.to; S.find.after = p.at && p.at > Date.now() + 5 * 6e4 ? p.at : null; S.find.seats = p.seats || 1; sheet(''); toast(`"${said}"`); return doSearch(); }
+  if (p.to) { S.find.to = p.to; sheet(''); return S.find.from ? doSearch() : (S.pick = 'from', S.view = 'search', render()); }
+  toast("Didn't catch the places — try “KPHB to Hitec 9am”", true);
+}
+function typeItSheet(msg) {
+  sheet(`<h2>Say or type your trip</h2><p class="mut sm" style="margin:6px 0 12px">${esc(msg || 'In English, Telugu, Hindi or Urdu — e.g. “KPHB to Hitec 9am”, “అమీర్‌పేట్ నుండి హైటెక్ సిటీ సాయంత్రం 6”.')}</p>
+    <form class="otpin" data-form="nlq" style="display:grid;grid-template-columns:minmax(0,1fr) auto"><input name="q" placeholder="Where and when?" aria-label="Where and when" style="width:auto;letter-spacing:0;text-align:left" autocomplete="off"><button class="btn primary sm">Go</button></form>`);
+  setTimeout(() => document.querySelector('[data-form=nlq] input')?.focus(), 60);
+}
+const parseTrip = text => window.SaathNlu.parse(text, { places: S.locs, now: Date.now(), home: S.me?.commute?.home, office: S.me?.commute?.office });
+// WhatsApp booking simulator (demo) / link (live)
+function waSheet() {
+  const W = S.wa ||= { msgs: [] };
+  const live = !DEMO && !S.config.waSim;
+  if (live) return sheet(`<h2>Book on WhatsApp</h2><p class="mut" style="margin:8px 0 14px">Message Saath like you'd message a friend — in English, Telugu, Hindi or Urdu.</p>${S.config.whatsappNumber ? `<a class="btn primary block" href="https://wa.me/${esc(S.config.whatsappNumber)}?text=${encodeURIComponent('KPHB to Hitec 9am')}" target="_blank" rel="noopener">Open WhatsApp</a>` : '<p class="note">WhatsApp booking turns on once a WhatsApp Business number is connected (WHATSAPP_NUMBER).</p>'}`);
+  sheet(`<div class="between"><h2>${I.wa.replace('<svg', '<svg width="24" height="24" style="vertical-align:-4px"')} Saath on WhatsApp</h2><button class="iconbtn" data-act="closesheet" aria-label="Close">✕</button></div><p class="xs mut" style="margin:4px 0 10px">${DEMO ? 'Demo of the WhatsApp bot — the same replies a rider gets on WhatsApp.' : 'Development simulator.'}</p>
+    <div class="wa"><div class="chat">${W.msgs.map(m => `<div class="bub${m.me ? ' me' : ''}">${esc(m.text)}</div>`).join('') || '<div class="bub">Send “hi”, or where you are going.</div>'}</div></div>
+    <div class="hscroll" style="margin:10px 0">${['hi', 'KPHB to Hitec 9am', 'కూకట్‌పల్లి నుండి హైటెక్ సిటీ ఉదయం 9', 'अमीरपेट से हाईटेक सिटी शाम 6 बजे', '1', 'trips'].map(x => `<button class="chip" data-act="wasay" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+    <form class="otpin" data-form="wa" style="display:grid;grid-template-columns:minmax(0,1fr) auto"><input name="text" placeholder="Message" aria-label="Message" style="width:auto;letter-spacing:0;text-align:left" autocomplete="off"><button class="btn primary sm">Send</button></form>`);
+  const c = document.querySelector('.wa .chat'); if (c) c.scrollTop = c.scrollHeight;
+}
+async function waSend(text) {
+  const W = S.wa ||= { msgs: [] }; W.msgs.push({ me: true, text }); waSheet();
+  const r = await api('POST', '/whatsapp/inbound', { from: '91' + (S.me?.phone || S.homePhone || '9876543210'), text });
+  W.msgs.push({ me: false, text: r.reply }); waSheet();
+  if (/Booked|బుక్ అయింది|बुक हो गया|بک ہو گیا/.test(r.reply)) loadCommute();
+}
+Object.assign(A, {
+  commutesetup: () => (S.token ? commuteSheet() : go('login')),
+  quickbook: async (d, el) => { el.disabled = true; try { const res = await api('POST', '/bookings', { rideId: d.id, from: d.f, to: d.t, seats: 1 }); openCheckout(res); loadCommute(); } finally { el.disabled = false; } },
+  quickrequest: async () => { const L = S.commute.leg; await api('POST', '/requests', { from: L.from, to: L.to, at: L.at }); toast("Request sent — drivers on your route are told, and we'll message you when a car is published"); },
+  requestride: async () => { await api('POST', '/requests', { from: S.find.from, to: S.find.to, at: S.find.after || Date.now() }); toast("Request sent — drivers on this route are told, and we'll message you when a car is published"); },
+  publishplan: async (d, el) => { el.disabled = true; try { const r = await api('POST', `/plans/${d.id}/publish`); toast(`Published · ${dayLabel(r.departAt)} ${hm(r.departAt)} ${name(r.origin)} → ${name(r.dest)}`); loadMarket(); S.view === 'drive' ? go('drive') : loadCommute(); } finally { el.disabled = false; } },
+  autopub: async d => { const p = S.plans.find(x => x.id === d.id); await api('POST', '/plans', { ...p, id: p.id, autoPublish: !p.autoPublish, autoAcceptMin: p.autoAcceptMin == null ? 'all' : p.autoAcceptMin }); toast(!p.autoPublish ? 'Will publish automatically the evening before each drive' : 'Auto-publish off'); go('drive'); },
+  delplan: async d => { await api('POST', `/plans/${d.id}/delete`); go('drive'); },
+  unsub: async d => { await api('POST', `/subscriptions/${d.id}/stop`); S.subs = await api('GET', '/subscriptions'); toast('Recurring seat stopped'); render(); },
+  decide: async d => { await api('POST', `/bookings/${d.id}/decide`, { accept: d.a === '1' }); toast(d.a === '1' ? 'Rider accepted' : 'Declined — the rider has been shown other options'); go(S.view); },
+  leaving: async d => { await api('POST', `/rides/${d.id}/leaving`); toast('Riders told you are leaving now'); },
+  omw: async d => { await api('POST', `/bookings/${d.id}/on-my-way`); toast('Driver told you are on your way'); },
+  reached: async d => { await api('POST', `/bookings/${d.id}/reached-home`); toast('Glad you are home'); openTrip(d.id); },
+  chat: d => (S.token ? openChat(d.id) : null),
+  tpl: async d => { S.chat.data.messages = await api('POST', `/bookings/${S.chat.id}/messages`, { template: d.k }); drawChat(); },
+  callmask: async d => {
+    const c = await api('POST', `/bookings/${d.id}/call`);
+    sheet(`<h2>${esc(t('call'))} ${esc(c.otherName)}</h2><p class="mut" style="margin:8px 0 14px">${c.mode === 'bridge' ? `Saath calls you and connects you to ${esc(c.otherName)}. Neither of you sees the other's number.` : 'Call this Saath number — it forwards to the other person without showing either number.'}</p>
+      ${c.proxyNumber ? `<a class="btn primary block" href="tel:${esc(c.proxyNumber.replace(/\s/g, ''))}">${I.phone.replace('<svg', '<svg width="18" height="18"')} ${esc(c.proxyNumber)}</a>` : ''}${DEMO ? '<p class="note">Demo: the number is a placeholder; live calls go through your telephony provider.</p>' : ''}<div class="sp2"></div><button class="btn block" data-act="closesheet">${esc(t('close'))}</button>`);
+  },
+  openalt: async d => {
+    const r = await api('GET', `/rides/${d.id}?from=${d.f}&to=${d.t}`);
+    S.find.from = d.f; S.find.to = d.t; S.leg = null; S.results = { results: [r], combos: [], market: { level: 'balanced' } };
+    S.ride = r; S.rideSeats = 1; S.focus = { codes: [r.origin, ...r.via, r.dest], from: d.f, to: d.t, rideId: r.id }; S.view = 'ride'; $('#view').scrollTop = 0; render();
+  },
+  travel: d => { S.travel.tab = d.tab || 'train'; go('travel'); },
+  ttab: d => { S.travel.tab = d.t; render(); },
+  adir: d => { S.travel.dir = d.d; S.travel.air = null; render(); },
+  joincircle: async d => {
+    if (!S.token) return go('login');
+    if (d.k === 'office') return sheet(`<h2>Join ${esc(d.n)}</h2><p class="mut sm" style="margin:6px 0 12px">Enter your @${esc(d.d)} office email — we'll send a code to confirm you work there. Your email is not shown to anyone.</p><form class="form" data-form="circleemail" data-id="${esc(d.id)}"><input name="email" type="email" required placeholder="you@${esc(d.d)}" aria-label="Office email"><button class="btn primary block">Send code</button></form>`);
+    if (d.k === 'society') return sheet(`<h2>Join ${esc(d.n)}</h2><form class="form" data-form="circlecode2" data-id="${esc(d.id)}"><input name="code" inputmode="numeric" maxlength="6" required placeholder="6-digit invite code" aria-label="Invite code"><button class="btn primary block">Join</button></form>`);
+    await api('POST', `/circles/${d.id}/join`, {}); toast('Joined'); S.me = await api('GET', '/me'); loadCircles();
+  },
+  leavecircle: async d => { await api('POST', `/circles/${d.id}/leave`); S.me = await api('GET', '/me'); loadCircles(); },
+  savings: () => (S.token ? savingsCard() : go('login')),
+  sharecard: async () => {
+    const { cv, s } = S.saveCard; const msg = `My month on Saath: saved ₹${Math.round(s.saved / 100)} and ${s.co2Kg} kg CO₂ by sharing rides in Hyderabad.`;
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], `saath-${s.month}.png`, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: msg }); } catch {} } else toast('Sharing images is not supported here — use Download or WhatsApp', true);
+  },
+  voice: () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return typeItSheet();
+    const rec = new SR(); rec.lang = { en: 'en-IN', te: 'te-IN', hi: 'hi-IN', ur: 'ur-IN' }[LANG()]; rec.interimResults = false;
+    const btns = document.querySelectorAll('[data-act=voice]'); btns.forEach(b => b.classList.add('on'));
+    rec.onresult = e => { const said = e.results[0][0].transcript; applyParsed(parseTrip(said), said); };
+    rec.onerror = () => typeItSheet("Couldn't hear that — type it instead:");
+    rec.onend = () => btns.forEach(b => b.classList.remove('on'));
+    try { rec.start(); toast('Listening… say e.g. “KPHB to Hitec 9am”'); } catch { typeItSheet(); }
+  },
+  wa: () => waSheet(),
+  wasay: d => waSend(d.q),
+  setlang: async d => { S.lang = d.v; store.set('saath_lang', d.v); if (S.token) api('PATCH', '/me', { lang: d.v }).catch(() => {}); render(); },
+  size: d => { document.documentElement.dataset.size = d.v; store.set('saath_size', d.v); render(); },
+  saver: () => { const on = store.get('saath_saver') !== '1'; store.set('saath_saver', on ? '1' : null); toast(on ? 'Data saver on: standard map, no web fonts, slower refresh. Reload to apply fully.' : 'Data saver off'); render(); },
+  rain: () => { S.raining = !S.raining; SaathDemoBackend.setRain(S.raining ? 9 : 0); toast(S.raining ? 'Demo: heavy rain in Hyderabad — travel times and alerts update within a minute' : 'Demo: rain stopped'); setTimeout(loadCommute, 500); render(); },
+  inbox: () => { const list = SaathDemoBackend.inbox(S.me.phone).reverse(); sheet(`<div class="between"><h2>Messages sent to you</h2><button class="iconbtn" data-act="closesheet" aria-label="Close">✕</button></div><p class="xs mut" style="margin:4px 0 10px">What Saath sends by SMS/WhatsApp — reminders, car nearby, safety checks.</p>${list.map(m => `<div class="ent"><span>${esc(m.text)}</span><span class="r xs mut">${esc(m.kind)}</span></div>`).join('') || '<p class="sm mut">Nothing yet. Book a ride, then switch to the driver and simulate the drive.</p>'}`); },
+  repeat: (d, el) => { S.repeat = el.checked; }
+});
+Object.assign(F, {
+  commute: async fd => {
+    const days = DAYN.map((_, i) => fd.get('d' + i) === 'on' ? i : null).filter(x => x != null);
+    await api('PUT', '/me/commute', { home: fd.get('home'), office: fd.get('office'), leaveAt: fd.get('leaveAt'), returnAt: fd.get('returnAt'), days });
+    S.me = await api('GET', '/me'); sheet(''); toast('Commute saved — your daily ride is on the home screen'); S.view === 'home' ? loadCommute() : go(S.view);
+  },
+  prefs: async fd => { S.me = await api('PATCH', '/me', { prefs: Object.fromEntries(fd) }); toast('Preferences saved — drivers and riders see them'); render(); },
+  chatmsg: async (fd, f) => { const text = fd.get('text').trim(); if (!text) return; S.chat.data.messages = await api('POST', `/bookings/${S.chat.id}/messages`, { text }); drawChat(); },
+  train: async fd => { Object.assign(S.travel, { trainNo: fd.get('trainNo'), station: fd.get('station'), to: fd.get('to') }); S.travel.train = await api('POST', '/trains/pickup', { trainNo: fd.get('trainNo'), station: fd.get('station'), to: fd.get('to') }); S.focus = { codes: [fd.get('station'), fd.get('to')], from: fd.get('station'), to: fd.get('to') }; render(); },
+  air: async fd => {
+    const T = S.travel; Object.assign(T, { place: fd.get('place'), flightAt: new Date(fd.get('flightAt')).getTime(), flightNo: fd.get('flightNo').trim(), intl: fd.get('intl') === 'on', dir: T.dir || 'to' });
+    T.air = await api('POST', '/airport', { direction: T.dir, place: T.place, flightAt: T.flightAt, flightNo: T.flightNo || undefined, intl: T.intl });
+    S.focus = { codes: T.dir === 'to' ? [T.place, 'RGI'] : ['RGI', T.place], from: T.dir === 'to' ? T.place : 'RGI', to: T.dir === 'to' ? 'RGI' : T.place }; render();
+  },
+  circlefind: async fd => { S.circleQ = fd.get('q').trim(); loadCircles(); },
+  circlenew: async fd => { const c = await api('POST', '/circles', { name: fd.get('name'), kind: fd.get('kind'), domain: fd.get('domain') }); toast(c.kind === 'office' ? 'Circle created — verify your own office email to join it' : `Circle created${c.code ? ' · invite code ' + c.code : ''}`); S.circleQ = ''; S.me = await api('GET', '/me'); loadCircles(); },
+  circleemail: async (fd, f) => { const r = await api('POST', `/circles/${f.dataset.id}/join`, { email: fd.get('email') }); sheet(`<h2>Enter the code</h2><p class="mut sm" style="margin:6px 0 12px">We sent a 6-digit code to ${esc(fd.get('email'))}.</p><form class="form" data-form="circlecode" data-id="${esc(f.dataset.id)}"><input name="code" inputmode="numeric" maxlength="6" required value="${esc(r.devCode || '')}" aria-label="Code" style="font-size:22px;letter-spacing:.3em;font-weight:700"><button class="btn primary block">Verify and join</button>${r.devCode ? `<p class="note">${DEMO ? 'Demo' : 'Dev'}: code filled in for you.</p>` : ''}</form>`); },
+  circlecode: async (fd, f) => { await api('POST', `/circles/${f.dataset.id}/verify`, { code: fd.get('code') }); sheet(''); toast('Office email verified — you are in'); S.me = await api('GET', '/me'); loadCircles(); },
+  circlecode2: async (fd, f) => { await api('POST', `/circles/${f.dataset.id}/join`, { code: fd.get('code') }); sheet(''); toast('Joined your society circle'); S.me = await api('GET', '/me'); loadCircles(); },
+  nlq: async fd => { const q = fd.get('q').trim(); if (q) applyParsed(parseTrip(q), q); },
+  wa: async (fd, f) => { const text = fd.get('text').trim(); if (text) await waSend(text); }
+});
+
 async function signIn(res) { Object.values(S.sims).forEach(clearInterval); S.sims = {}; S.live = null; S.token = res.token; S.me = res.user; if (!DEMO) store.set('saath_token', res.token); S.otpPhone = null; S.results = null; S.ride = null; S.trip = null; }
-function signOut() { S.token = null; S.me = null; store.set('saath_token', null); S.view = 'home'; S.focus = null; render(); }
+function signOut() { S.token = null; S.me = null; store.set('saath_token', null); S.view = 'home'; S.focus = null; S.commute = null; render(); }
 
 (async function boot() {
   try {
@@ -1167,8 +1631,12 @@ function signOut() { S.token = null; S.me = null; store.set('saath_token', null)
     const L = await api('GET', '/localities'); S.locs = L.localities; S.zones = L.zones; S.metroLines = L.metroLines || []; S.metroStations = L.metroStations || []; S.metroAttr = L.metroAttribution; S.by = Object.fromEntries(S.locs.map(l => [l.code, l]));
     S.focus = { codes: ['KPY', 'KPH', 'MDP', 'HTC'] };
     const tok = DEMO ? null : store.get('saath_token');
-    if (tok) { S.token = tok; try { S.me = await api('GET', '/me'); S.find.from ||= 'KPY'; S.focus = null; } catch { S.token = null; } }
-    if (S.config.googleMapsKey) initGoogle(S.config.googleMapsKey).catch(() => toast('Google Maps could not load — showing the standard map', true));
+    S.find.from ||= 'KPY';
+    if (tok) { S.token = tok; try { S.me = await api('GET', '/me'); S.focus = null; if (S.me.lang && !store.get('saath_lang')) S.lang = S.me.lang; } catch { S.token = null; } }
+    if (!DEMO && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+    const qa = new URLSearchParams(location.search).get('a');
+    if (S.token) { if (qa === 'drive') S.view = 'drive'; loadCommute(); }
+    if (S.config.googleMapsKey && store.get('saath_saver') !== '1') initGoogle(S.config.googleMapsKey).catch(() => toast('Google Maps could not load — showing the standard map', true));
     render(); loadMarket(); routeHash();
   } catch (e) { $('#view').innerHTML = `<div class="empty"><b>Could not reach Saath</b>${esc(e.message || '')}</div>`; }
 })();

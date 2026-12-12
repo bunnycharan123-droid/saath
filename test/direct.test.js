@@ -6,7 +6,7 @@ const { createApp } = require('../server/index');
 const { createSqliteStore } = require('../server/sqlite-store');
 
 let clock = new Date('2026-12-01T07:00:00+05:30').getTime();
-const { app } = createApp({ store: createSqliteStore(':memory:'), now: () => clock, env: { SEED: 'true' } });
+const { app } = createApp({ store: createSqliteStore(':memory:'), now: () => clock, env: { SEED: 'true', WEATHER: 'off' } });
 let server, base;
 test.before(() => new Promise(r => { server = app.listen(0, () => { base = `http://127.0.0.1:${server.address().port}/api`; r(); }); }));
 test.after(() => server.close());
@@ -66,9 +66,9 @@ test('drive with no licence check, book with no prepayment, pay the driver direc
 
 test('cancelling costs nothing but late cancels show on the profile', async () => {
   const R = await login('9000000103', 'Flaky Rider');
-  const s = await call('GET', `/rides/search?from=KPY&to=HTC&after=${clock}&windowHrs=12`, null, R);
-  const r = s.results[0];
-  const bk = await call('POST', '/bookings', { rideId: r.id, from: 'KPY', to: 'HTC', seats: 1 }, R);
+  const s = await call('GET', `/rides/search?from=BJH&to=KMP&after=${clock}&windowHrs=12`, null, R);
+  const r = s.results.find(x => !x.autoAccept); // a driver who accepts everyone, so the seat is confirmed at once
+  const bk = await call('POST', '/bookings', { rideId: r.id, from: 'BJH', to: 'KMP', seats: 1 }, R);
   const before = (await call('GET', `/rides/${r.id}`, null, R)).seatsLeft;
   clock = r.departAt - 60 * 60e3; // 1 h before: late
   const c = await call('POST', `/bookings/${bk.booking.id}/cancel`, null, R);

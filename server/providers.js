@@ -70,6 +70,34 @@ function httpKyc({ base, token }) {
   };
 }
 
+// ---- Weather: Open-Meteo current precipitation for Hyderabad (free, no key). Cached by the service. ----
+function openMeteo({ lat = 17.39, lng = 78.48 } = {}) {
+  return { name: 'open-meteo', async now() {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=precipitation,rain`);
+    if (!r.ok) throw new Error('weather unavailable');
+    const j = await r.json(); const mm = Number(j.current?.precipitation ?? j.current?.rain ?? 0);
+    return { mmPerHr: mm, raining: mm >= 0.3, source: 'open-meteo' };
+  } };
+}
+// ---- Generic JSON status APIs for trains / flights (point at your licensed vendor). ----
+function httpStatus(kind, { base, key }) {
+  return { name: 'http', async status(q) {
+    const r = await fetch(`${base.replace(/\/$/, '')}/${kind}?` + new URLSearchParams(Object.entries(q).filter(([, v]) => v != null)), { headers: key ? { authorization: 'Bearer ' + key } : {} });
+    if (!r.ok) throw Object.assign(new Error(`${kind} status unavailable`), { status: 502 });
+    const d = await r.json();
+    const ts = v => (v ? new Date(v).getTime() : null);
+    return { ...q, name: d.name || null, scheduled: ts(d.scheduled), expected: ts(d.expected || d.estimated || d.scheduled), delayMin: d.delay_min ?? d.delayMin ?? null, platform: d.platform || null, terminal: d.terminal || null, source: 'http' };
+  } };
+}
+// ---- Masked calls: POST {from, to, ref} to your telephony bridge (Exotel/Knowlarity connect API behind your proxy). ----
+function bridgeCalls({ url, token }) {
+  return { name: 'bridge', async connect(q) {
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(q) });
+    if (!r.ok) throw Object.assign(new Error('Calling is unavailable right now'), { status: 502 });
+    return r.json();
+  } };
+}
+
 // ---- Messaging: POSTs {to, text, kind} to your SMS/WhatsApp gateway (MSG91, Gupshup, Twilio...). DLT templates needed in India. ----
 function webhookNotify({ url, token, safetyDesk }) {
   return {
@@ -86,6 +114,10 @@ function webhookNotify({ url, token, safetyDesk }) {
 function fromEnv(env) {
   return {
     traffic: env.GOOGLE_MAPS_SERVER_KEY ? googleTraffic({ serverKey: env.GOOGLE_MAPS_SERVER_KEY }) : mocks.traffic(),
+    weather: env.WEATHER === 'off' ? mocks.weather() : openMeteo(),
+    trains: env.TRAIN_API_BASE ? httpStatus('train', { base: env.TRAIN_API_BASE, key: env.TRAIN_API_KEY }) : mocks.trains(),
+    flights: env.FLIGHT_API_BASE ? httpStatus('flight', { base: env.FLIGHT_API_BASE, key: env.FLIGHT_API_KEY }) : mocks.flights(),
+    calls: env.CALL_BRIDGE_URL ? bridgeCalls({ url: env.CALL_BRIDGE_URL, token: env.CALL_BRIDGE_TOKEN }) : mocks.calls(),
     kyc: env.KYC_API_BASE ? httpKyc({ base: env.KYC_API_BASE, token: env.KYC_API_TOKEN }) : mocks.kyc(),
     notify: env.SMS_WEBHOOK_URL ? webhookNotify({ url: env.SMS_WEBHOOK_URL, token: env.SMS_WEBHOOK_TOKEN, safetyDesk: env.SAFETY_DESK_PHONE }) : mocks.notify(m => console.log(`[notify:${m.kind}] → ${m.to}: ${m.text}`))
   };

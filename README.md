@@ -29,6 +29,29 @@ There is no licence or RC check, so there is no per-driver verification cost and
 4. **Reputation:** star ratings, trip count, and late cancellations (under 2 hours) shown on the profile.
 5. **Behaviour caps that keep it carpooling, not cab work:** at most **2 rides a day** and **10 a week** per driver, and fares capped at a share of running cost.
 
+## Built for the daily commute
+
+| Area | What it does |
+|---|---|
+| **Commute mode** | Save home, office and usual times once. The home screen shows your next leg ("To office · 08:40") with the best 1–2 cars and a one-tap **Book** button, or your booked seat. Drivers see their usual drive with **Publish** and how many riders want it. App shortcuts: *Book my commute*, *Publish my usual drive*. |
+| **Recurring seats** | "Every weekday with Priya": you are booked automatically whenever that driver publishes a matching ride on your days. |
+| **Usual drives** | Drivers save a drive (time, days, seats, settings) and publish it in one tap, or let Saath publish it automatically the evening before. |
+| **Saath Circles** | Office circles (members verify their office email with a code), apartment-society circles (invite code) and women-only circles. Drivers share a ride with a circle first or only; riders see "Same office: Acme". A green leaderboard ranks circles by CO₂ saved over 30 days. |
+| **Never stranded** | If a driver cancels, declines or doesn't respond, the rider immediately gets the next cars, Car + Metro, Metro, MMTS and bus options for the same trip, by SMS/WhatsApp and in the app. |
+| **Rider demand alerts** | No car on a route? Riders request it. Drivers whose usual drive passes by get "3 riders want KPHB → HITEC around 09:00 — publish?" and requesters are told the moment a car is published. |
+| **Driver controls** | Auto-accept riders rated 4.5★+ and approve the rest (the seat is held; unanswered requests expire and the rider gets backups). Maximum pickup detour. Pickup landmark note. "Fuel covered this month" card. |
+| **Trip experience** | Live car ETA and "2 min away" / "arrived" alerts; Metro pickups name the exact station entrance from HMRL data ("Ameerpet Metro, Arm D (lift)"); ride preferences (quiet/chatty, AC, music, luggage); in-app chat with quick replies; masked calling; 15-minute pickup reminders; "I'm on my way" / "Leaving now"; late-night "Reached home?" check that alerts emergency contacts if unanswered; on-time and reliability badges. |
+| **Smart travel** | Rain mode (live Open-Meteo rainfall adds time and warns about waterlogging points on the route); event alerts (cricket at Uppal, immersion days — added by an admin); train arrivals (enter the train number, Saath lines up a car from Secunderabad / Kacheguda / Nampally / Lingampally for the real arrival time); airport trips planned around your flight; MMTS trains with real departure times once a timetable is loaded. |
+| **WhatsApp, voice, languages** | Book by WhatsApp in English, Telugu, Hindi or Urdu ("కూకట్‌పల్లి నుండి హైటెక్ సిటీ ఉదయం 9" → three options → reply "1"). Voice search. The app itself in English, తెలుగు, हिन्दी and اردو (right-to-left). Browse rides before signing in. Larger text, data-saver mode, and an installable app that opens offline. |
+| **Your month** | A shareable card: money saved vs driving alone, CO₂, car trips taken off the road, and fuel covered for drivers. |
+
+### Data you load (switched off until you do — the app never shows invented data)
+
+- **MMTS timetable:** `node scripts/import-mmts.js <mmts-gtfs.zip>` → `core/mmts-data.js`. The public feed on Telangana Open Data dates from 2019–20; load SCR's current timetable.
+- **Waterlogging points:** fill `core/hotspots-data.js` (or `HOTSPOTS_FILE`) from the GHMC / HYDRAA / Cyberabad / Malkajgiri lists published before each monsoon.
+- **Events:** `POST /api/admin/events` with header `X-Admin-Token: $ADMIN_TOKEN`.
+- **Metro entrances:** already loaded (531 entrances from the HMRL GTFS).
+
 ## Live traffic (Google Maps)
 
 - **Map:** with `GOOGLE_MAPS_BROWSER_KEY` set, the map becomes Google Maps with the live **TrafficLayer**: green, orange and red congestion on every road. Saath routes are drawn on top.
@@ -126,15 +149,18 @@ No-show → driver keeps 50%, rider refunded 50%
 
 ## API
 
-All endpoints are under `/api` and use JSON. Send `Authorization: Bearer <token>` except on `auth/*`, `localities` and `market`.
+All endpoints are under `/api` and use JSON. Send `Authorization: Bearer <token>` except on `auth/*`, `localities`, `market`, ride search and ride details (guests can browse), circles list, leaderboard, weather/alerts/events, trains and airport.
 
-`POST auth/otp` · `POST auth/verify` · `GET|PATCH me` · `POST me/id` · `POST vehicles` · `GET traffic?from&to&via&at` · `GET rides/:id/board-qr` · `POST rides/:id/location` · `POST bookings/:id/scan|location|sos` · `GET share/:token` · `POST rides/quote` · `POST rides` · `GET rides/search?from&to&after&seats` · `GET rides/:id?from&to` · `POST rides/:id/start|complete|cancel` · `GET drives` · `GET trips` · `POST bookings` · `POST bookings/:id/confirm|cancel|board|paid|rate` · `GET wallet` · `POST wallet/withdraw` · `GET market` · `POST webhooks/razorpay`
+`POST auth/otp` · `POST auth/verify` · `GET|PATCH me` · `PUT me/commute` · `GET commute` · `GET|POST subscriptions` · `GET|POST plans` · `POST plans/:id/publish` · `GET|POST circles` · `POST circles/:id/join|verify|leave` · `GET leaderboard` · `GET|POST requests` · `GET demand` · `POST bookings/:id/decide` · `GET bookings/:id/backup` · `GET|POST bookings/:id/messages` · `POST bookings/:id/call|on-my-way|reached-home` · `POST rides/:id/leaving` · `GET fuel-covered|savings|weather|alerts|events` · `POST trains/pickup` · `POST airport` · `POST whatsapp/inbound` · `POST me/id` · `POST vehicles` · `GET traffic?from&to&via&at` · `GET rides/:id/board-qr` · `POST rides/:id/location` · `POST bookings/:id/scan|location|sos` · `GET share/:token` · `POST rides/quote` · `POST rides` · `GET rides/search?from&to&after&seats` · `GET rides/:id?from&to` · `POST rides/:id/start|complete|cancel` · `GET drives` · `GET trips` · `POST bookings` · `POST bookings/:id/confirm|cancel|board|paid|rate` · `GET wallet` · `POST wallet/withdraw` · `GET market` · `POST webhooks/razorpay`
 
 ## Before going live
 
 - **Regulation:** get a legal opinion and the Telangana Transport Department's position before launch. Carrying passengers in private (non-transport) cars through an app is regulated under the Motor Vehicles Act and the MoRTH Motor Vehicle Aggregator Guidelines, and it depends on state permission. The cost-share cap and the absence of driver profit are designed to support a carpooling (not taxi) position, but that has to be confirmed.
 - **ID badge:** connect DigiLocker or a KYC vendor for the optional ID badge (pay only per member who opts in).
 - **Maps:** add Places autocomplete so riders can use any address, not only the built-in localities. Google Maps keys are already supported.
+- **WhatsApp:** connect a WhatsApp Business number (Meta Cloud API or a BSP such as Gupshup). Point its webhook at `/api/whatsapp/inbound`, set `WHATSAPP_VERIFY_TOKEN` and `WHATSAPP_WEBHOOK_SECRET` (sent as `X-Saath-Webhook` by your gateway), and send replies through `SMS_WEBHOOK_URL`. Template messages need approval.
+- **Train and flight status:** point `TRAIN_API_BASE` / `FLIGHT_API_BASE` at licensed data vendors (NTES has no public API). Without them a clearly labelled mock is used.
+- **Masked calls:** set `CALL_BRIDGE_URL` to your Exotel/Knowlarity click-to-call bridge.
 - **SMS:** OTP, trip-share, deviation and SOS messages go to `SMS_WEBHOOK_URL` (MSG91, Gupshup and similar), which needs DLT template registration in India. Staff a safety desk number in `SAFETY_DESK_PHONE`.
 - **Native app:** wrap the app (or rebuild it) as an Android/iOS app for background GPS during trips. Browsers stop location updates when the screen is off.
 - **Infrastructure:** Postgres (replace `sqlite-store.js`), Redis for the rate limits, a job runner for hold expiry and refunds, and push notifications.

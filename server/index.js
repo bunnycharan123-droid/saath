@@ -36,10 +36,12 @@ function createApp(opts = {}) {
   const now = opts.now || (() => Date.now());
   const id = p => `${p}_${crypto.randomBytes(8).toString('hex')}`;
   const randomDigits = n => String(crypto.randomInt(0, 10 ** n)).padStart(n, '0');
-  const { traffic, kyc, notify } = { ...services.fromEnv(env), ...(opts.providers || {}) };
+  const { traffic, kyc, notify, weather, trains, flights, calls } = { ...services.fromEnv(env), ...(opts.providers || {}) };
+  const rail = require('../core/rail');
+  const hotspots = (() => { try { return require(env.HOTSPOTS_FILE || '../core/hotspots-data'); } catch { return []; } })();
   if (prod && (kyc.name === 'mock')) throw new Error('Configure KYC_API_BASE for licence and RC verification in production');
   const randomToken = () => crypto.randomBytes(12).toString('hex');
-  const svc = createService({ store, payments, kyc, traffic, notify, transit, metro, now, id, randomDigits, randomToken, exposeOtp: !prod, appUrl: env.APP_URL || '', payMode: env.PAYMENT_MODE || 'direct' });
+  const svc = createService({ store, payments, kyc, traffic, notify, transit, metro, now, id, randomDigits, randomToken, exposeOtp: !prod, appUrl: env.APP_URL || '', payMode: env.PAYMENT_MODE || 'direct', weather, trains, flights, calls, rail, hotspots, adminToken: env.ADMIN_TOKEN || null });
 
   if (env.SEED !== 'false' && !store.find('users', {}).length) seed(store, { now, id });
 
@@ -70,15 +72,29 @@ function createApp(opts = {}) {
   });
 
   app.use(express.json({ limit: '100kb' }));
+  // WhatsApp Cloud API webhook verification + message normalisation. Messages must carry the shared secret
+  // (X-Saath-Webhook header from your gateway, or Meta's verify flow) — otherwise anyone could book as anyone.
+  app.get('/api/whatsapp/inbound', (req, res) => (req.query['hub.verify_token'] && req.query['hub.verify_token'] === env.WHATSAPP_VERIFY_TOKEN ? res.send(String(req.query['hub.challenge'] || '')) : res.sendStatus(403)));
+  const whatsappBody = req => {
+    if (!env.WHATSAPP_WEBHOOK_SECRET || req.get('x-saath-webhook') !== env.WHATSAPP_WEBHOOK_SECRET) {
+      if (prod || env.WHATSAPP_WEBHOOK_SECRET) throw new AppError(403, 'FORBIDDEN', 'Webhook secret missing');
+    }
+    const m = req.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
+    return m ? { from: m.from, text: m.text?.body || m.button?.text || '' } : req.body;
+  };
   app.get('/api/health', (req, res) => res.json({ ok: true, provider: payments.name }));
-  app.get('/api/config', (req, res) => res.json({ payMode: (env.PAYMENT_MODE || 'direct') === 'online' ? 'online' : 'direct', provider: payments.name, razorpayKeyId: env.RAZORPAY_KEY_ID || null, googleMapsKey: env.GOOGLE_MAPS_BROWSER_KEY || null, traffic: traffic.name, kyc: kyc.name, transit: transit.available ? { feedVersion: transit.feedVersion, attribution: transit.attribution } : null, demo: !prod }));
+  app.get('/api/config', (req, res) => res.json({ waSim: !prod, whatsappNumber: env.WHATSAPP_NUMBER || null, payMode: (env.PAYMENT_MODE || 'direct') === 'online' ? 'online' : 'direct', provider: payments.name, razorpayKeyId: env.RAZORPAY_KEY_ID || null, googleMapsKey: env.GOOGLE_MAPS_BROWSER_KEY || null, traffic: traffic.name, kyc: kyc.name, transit: transit.available ? { feedVersion: transit.feedVersion, attribution: transit.attribution } : null, demo: !prod }));
 
   for (const [method, p, auth, handler] of routes) {
     if (p === '/payments/mock/pay' && payments.name !== 'mock') continue;
     app[method.toLowerCase()]('/api' + p, async (req, res) => {
       try {
         let uid = null;
-        if (auth) { uid = verify((req.get('authorization') || '').replace(/^Bearer /, '')); if (!uid) throw new AppError(401, 'AUTH', 'Please sign in'); }
+        const bearer = (req.get('authorization') || '').replace(/^Bearer /, '');
+        if (auth) { uid = verify(bearer); if (!uid) throw new AppError(401, 'AUTH', 'Please sign in'); }
+        else if (bearer) uid = verify(bearer); // optional sign-in: guests can browse rides
+        if (p === '/whatsapp/inbound') req.body = whatsappBody(req);
+        if (p === '/admin/events') req.body = { ...req.body, adminKey: req.get('x-admin-token') };
         if (p.startsWith('/auth/') && !limit(req.ip + p, 10, 10 * 60e3)) throw new AppError(429, 'RATE', 'Too many attempts, try again in a few minutes');
         const out = await handler(svc, { uid, params: req.params, query: req.query, body: req.body || {}, payments });
         if (p === '/auth/verify') out.token = issue(out.user.id);
@@ -92,10 +108,11 @@ function createApp(opts = {}) {
   }
   app.use('/api', (req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No such endpoint' } }));
   app.get('/vendor/qrcode.js', (req, res) => res.sendFile(require.resolve('qrcode-generator/qrcode.js')));
+  app.get('/vendor/nlu.js', (req, res) => res.sendFile(path.join(__dirname, '..', 'core', 'nlu.js')));
   app.get('/vendor/jsQR.js', (req, res) => res.sendFile(require.resolve('jsqr/dist/jsQR.js')));
   app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
 
-  const timer = setInterval(() => svc.expireHolds(), 60e3); timer.unref();
+  const timer = setInterval(() => svc.tick().catch(e => console.error('tick', e)), 60e3); timer.unref();
   return { app, svc, store, payments };
 }
 

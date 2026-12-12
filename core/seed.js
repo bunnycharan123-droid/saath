@@ -49,6 +49,34 @@
       const depart = Math.round((t + h * 36e5) / 3e5) * 3e5;
       store.insert('rides', { id: id('ride'), driver_id: u.id, vehicle_id: v.id, origin, dest, via, depart_at: depart, seats_total: seats, seats_left: seats, distance_km: E.routeKm([origin, ...via, dest]), price_mode: 'market', fixed_fare_per_km: null, women_only: women, notes, status: 'scheduled', created_at: t - 36e5 });
     }
+    // Ride preferences, so riders can see what each car is like.
+    const PREFS = [{ talk: 'quiet', ac: true, music: 'low', luggage: 'small' }, { talk: 'chatty', ac: true, music: 'any', luggage: 'boot' }, { talk: 'any', ac: true, music: 'off' }, { talk: 'quiet', ac: false, music: 'off', luggage: 'boot' }];
+    users.forEach((x, i) => store.update('users', x.u.id, { prefs: PREFS[i % PREFS.length] }));
+    // Usual drives (one tap to publish) for the first few drivers, from their first seeded ride.
+    const hhmm = ts => { const d = new Date(ts); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    for (const di of [0, 1, 4]) {
+      const r = store.find('rides', { driver_id: users[di].u.id }).sort((a, b) => a.depart_at - b.depart_at)[0]; if (!r) continue;
+      store.insert('plans', { id: id('pln'), driver_id: r.driver_id, vehicle_id: r.vehicle_id, origin: r.origin, dest: r.dest, via: r.via, time: hhmm(r.depart_at), days: [1, 2, 3, 4, 5], seats: r.seats_total, circle_id: null, circle_only: 0, max_detour_km: null, auto_accept_min: 4.5, women_only: r.women_only, notes: r.notes, pickup_note: '', auto_publish: 0, active: 1, published: [new Date(r.depart_at).toDateString()], created_at: t - 30 * 864e5 });
+      store.update('rides', r.id, { auto_accept_min: 4.5 });
+    }
+    // Saath Circles (fictional sample names).
+    const circle = (name, kind, extra, members) => { const c = { id: id('cir'), name, kind, owner_id: users[members[0]].u.id, created_at: t - 60 * 864e5, ...extra }; store.insert('circles', c); for (const i of members) store.insert('members', { id: id('mem'), circle_id: c.id, user_id: users[i].u.id, status: 'active', joined_at: t - 50 * 864e5 }); return c; };
+    const acme = circle('Acme Technologies', 'office', { domain: 'acme.in' }, [1, 3]);
+    const women = circle('Women commuters · IT corridor', 'women', {}, [0, 2, 4, 7]);
+    circle('Green Meadows Society', 'society', { code: '482193' }, [5, 6]);
+    for (const r of store.find('rides', { driver_id: users[2].u.id })) store.update('rides', r.id, { circle_id: women.id });
+    for (const r of store.find('rides', { driver_id: users[1].u.id })) store.update('rides', r.id, { circle_id: acme.id });
+    // Past shared trips within circles (last few weeks): drives the green leaderboard and reliability badges.
+    const pairs = [[0, 2], [2, 4], [4, 7], [7, 0], [1, 3], [3, 1], [0, 4], [2, 7], [1, 3], [4, 0], [3, 1], [7, 2]];
+    pairs.forEach(([di, ri], k) => {
+      const drv = users[di], rider = users[ri];
+      const tmpl = store.find('rides', { driver_id: drv.u.id })[0]; if (!tmpl) return;
+      const dep = Math.round((t - (k + 1) * 2 * 864e5 - 3 * 36e5) / 3e5) * 3e5, km = E.routeKm([tmpl.origin, ...tmpl.via, tmpl.dest]);
+      const rid = id('ride');
+      store.insert('rides', { id: rid, driver_id: drv.u.id, vehicle_id: drv.v.id, origin: tmpl.origin, dest: tmpl.dest, via: tmpl.via, depart_at: dep, seats_total: 3, seats_left: 2, distance_km: km, price_mode: 'market', fixed_fare_per_km: null, women_only: 0, notes: '', status: 'completed', started_at: dep + 2 * 6e4, completed_at: dep + 50 * 6e4, created_at: dep - 864e5 });
+      const q = E.quote({ segmentKm: km, fuel: drv.v.fuel, departAt: dep });
+      store.insert('bookings', { id: id('bkg'), ride_id: rid, rider_id: rider.u.id, seats: 1, pickup: tmpl.origin, drop: tmpl.dest, segment_km: km, fare_per_seat: q.fare, fare: q.fare, fee: 0, amount: q.fare, multiplier: 1, status: 'completed', otp: '0000', pickup_at: dep, created_at: dep - 864e5, pay_mode: 'direct', paid_at: dep + 50 * 6e4, pay_method: k % 3 ? 'upi' : 'cash', paid_by: 'driver', completed_at: dep + 50 * 6e4, rated_driver: 1 });
+    });
     // Recent searches, so the market multiplier has history to work from.
     const pick = z => E.LOCALITIES.find(l => l.zone === z).code;
     for (const [a, b, n] of CORR_DEMAND) for (let i = 0; i < n; i++) {

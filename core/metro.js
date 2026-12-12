@@ -81,7 +81,13 @@
   function meetAt(code, maxKm = 0.8) {
     const L = E.BY_CODE[code]; if (!L) return null;
     const n = nearest(L);
-    return n.d <= maxKm ? { name: n.s.name + ' Metro Station', lat: n.s.lat, lng: n.s.lng, kind: 'metro', walkMin: Math.round(n.d / WALK_KMPH * 60) } : null;
+    if (n.d > maxKm) return null;
+    // Exact entrance: the station arm nearest to where the rider is coming from (HMRL GTFS entrances).
+    const es = n.s.entrances || [];
+    const e = es.length ? es.reduce((b, x) => (walkKm(L, x) < walkKm(L, b) ? x : b)) : null;
+    const lift = e && es.some(x => x.arm === e.arm && x.lift);
+    return { name: n.s.name + ' Metro Station', station: n.s.name, entrance: e ? `Arm ${e.arm || ''}`.trim() + (lift ? ' (lift)' : '') : null,
+      lat: e ? e.lat : n.s.lat, lng: e ? e.lng : n.s.lng, kind: 'metro', walkMin: Math.round(n.d / WALK_KMPH * 60) };
   }
   const lines = () => Object.entries(D.lines).map(([k, l]) => ({ key: k, name: l.name, color: l.color, shape: l.shape }));
   return { available: true, metroOption, meetAt, lines, stations: D.stations, attribution: D.attribution };

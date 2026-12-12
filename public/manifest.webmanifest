@@ -1,0 +1,13 @@
+{
+  "name": "Saath — Hyderabad carpool",
+  "short_name": "Saath",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }],
+  "shortcuts": [
+    { "name": "Book my commute", "short_name": "Commute", "url": "/?a=commute" },
+    { "name": "Publish my usual drive", "short_name": "Drive", "url": "/?a=drive" }
+  ]
+}

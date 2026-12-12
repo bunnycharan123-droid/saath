@@ -51,5 +51,30 @@
     return { name: 'mock', async send({ to, text, kind }) { const m = { to, text, kind, at: Date.now() }; log && log(m); return { id: 'msg_' + Math.random().toString(36).slice(2, 9), ...m }; } };
   }
 
-  return { kyc, traffic, notify, COMMERCIAL };
+  // Weather for rain mode. The demo can switch rain on to see the effect; production uses Open-Meteo (server/providers.js).
+  function weather(state = { mmPerHr: 0 }) {
+    return { name: 'mock', state, async now() { return { mmPerHr: state.mmPerHr, raining: state.mmPerHr >= 0.3, source: 'mock' }; } };
+  }
+  const hash = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  // Train running status (production: a licensed NTES/IRCTC data vendor). Mock: deterministic times for any train number.
+  function trains(clock = () => Date.now()) {
+    return { name: 'mock', async status({ trainNo, station }) {
+      const h = hash(trainNo + station), t = clock();
+      const sched = Math.round((t + (20 + h % 240) * 6e4) / 3e5) * 3e5, delay = h % 3 === 0 ? 0 : (h % 37);
+      return { trainNo, name: `Train ${trainNo}`, station, scheduled: sched, expected: sched + delay * 6e4, delayMin: delay, platform: 1 + h % 10, source: 'mock' };
+    } };
+  }
+  // Flight status (production: an aviation data API). Mock: deterministic.
+  function flights(clock = () => Date.now()) {
+    return { name: 'mock', async status({ flightNo, at }) {
+      const h = hash(flightNo); const sched = at || Math.round((clock() + (90 + h % 300) * 6e4) / 3e5) * 3e5, delay = h % 4 === 0 ? 0 : h % 41;
+      return { flightNo, scheduled: sched, expected: sched + delay * 6e4, delayMin: delay, terminal: 'T1', source: 'mock' };
+    } };
+  }
+  // Masked calling (production: Exotel / Knowlarity click-to-call bridge). Neither side sees the other's number.
+  function calls() {
+    return { name: 'mock', async connect({ ref }) { return { mode: 'bridge', proxyNumber: '+91 40 4' + String(hash(ref) % 1e7).padStart(7, '0'), sessionId: 'call_' + hash(ref + Date.now()).toString(36) }; } };
+  }
+
+  return { kyc, traffic, notify, weather, trains, flights, calls, COMMERCIAL };
 });

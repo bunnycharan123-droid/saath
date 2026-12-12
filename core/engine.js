@@ -33,6 +33,7 @@
     ['DSN', 'Dilsukhnagar', 17.3688, 78.5247, 'EAST'], ['HBG', 'Habsiguda', 17.4180, 78.5430, 'EAST'],
     ['CHM', 'Charminar', 17.3616, 78.4747, 'OLD'], ['ABD', 'Abids', 17.3930, 78.4760, 'OLD'],
     ['KTI', 'Koti', 17.3850, 78.4860, 'OLD'],
+    ['KCG', 'Kacheguda Station', 17.3895, 78.4999, 'CEN'], ['HYB', 'Nampally (Hyderabad Station)', 17.3922, 78.4677, 'CEN'],
     ['RGI', 'RGI Airport', 17.2403, 78.4294, 'SOUTH'], ['ATP', 'Attapur', 17.3700, 78.4290, 'SOUTH'],
     ['RJN', 'Rajendranagar', 17.3220, 78.4030, 'SOUTH']
   ];
