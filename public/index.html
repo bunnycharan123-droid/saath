@@ -563,7 +563,7 @@ function rideOpt(r) {
     ${carSvg(r.vehicle.color)}
     <span><b>${esc(r.driver.name)}</b> <span class="sm mut">${esc(stars(r.driver.rating))}</span>
       <span class="meta" style="display:block">${hm(r.pickupAt)} pickup · ${esc(inMin(r.pickupAt))} · drop ${hm(r.dropAt)}</span>
-      <span class="tags">${r.vehicle.fuel === 'ev' ? '<span class="tag g">Electric</span>' : ''}${r.womenOnly ? '<span class="tag b">Women only</span>' : ''}${q.level === 'high' ? '<span class="tag a">Busy</span>' : q.level === 'low' ? '<span class="tag g">Great price</span>' : ''}${tTag(r.traffic)}<span class="tag">${r.seatsLeft} left</span></span></span>
+      <span class="tags">${r.driver.idVerified ? '<span class="tag b">ID verified</span>' : ''}${r.vehicle.fuel === 'ev' ? '<span class="tag g">Electric</span>' : ''}${r.womenOnly ? '<span class="tag b">Women only</span>' : ''}${q.level === 'high' ? '<span class="tag a">Busy</span>' : q.level === 'low' ? '<span class="tag g">Great price</span>' : ''}${tTag(r.traffic)}<span class="tag">${r.seatsLeft} left</span></span></span>
     <span class="pr"><b>${rs(q.total)}</b><s>${esc(r.vehicle.model)}</s></span></button>`;
 }
 const lf = () => S.leg?.from || S.find.from, lt = () => S.leg?.to || S.find.to;
@@ -600,8 +600,8 @@ V.ride = () => {
   const adj = q.fare - q.base;
   return `<div class="head"><button class="iconbtn" data-act="go" data-v="results" aria-label="Back">${I.back}</button><div class="t"><h3>Confirm your ride</h3><p class="xs mut">${esc(dayLabel(r.pickupAt))} · ${esc(inMin(r.pickupAt))}</p></div></div>
   <div class="drv"><span class="av lg">${esc(initials(r.driver.name))}<span class="st">${esc(stars(r.driver.rating))}</span></span>
-    <div><h3>${esc(r.driver.name)}</h3><p class="sm mut">${r.driver.trips} trips · ${r.driver.verified ? '<span class="badge">' + I.shield.replace('<svg', '<svg width="13" height="13"') + 'Licence verified</span>' : 'New driver'}</p></div>${carSvg(r.vehicle.color, 'carbig')}</div>
-  <p class="sm" style="margin:10px 0 2px">${esc(r.vehicle.color)} ${esc(r.vehicle.model)} · ${esc(fuelTag(r.vehicle.fuel))} · <span class="badge">${I.shield.replace('<svg', '<svg width="13" height="13"')}Private car, checked on Vahan</span></p>
+    <div><h3>${esc(r.driver.name)}</h3><p class="sm mut">${r.driver.trips ? `${r.driver.trips} trips` : 'New member'} · ${trustBadge(r.driver)}${r.driver.lateCancels ? ` · <span class="tag a">${r.driver.lateCancels} late cancel${r.driver.lateCancels > 1 ? 's' : ''}</span>` : ''}</p></div>${carSvg(r.vehicle.color, 'carbig')}</div>
+  <p class="sm" style="margin:10px 0 2px">${esc(r.vehicle.color)} ${esc(r.vehicle.model)} · ${esc(fuelTag(r.vehicle.fuel))} · <span class="xs mut">Private car, as declared by the driver</span></p>
   ${r.notes ? `<p class="sm mut">“${esc(r.notes)}”</p>` : ''}
   <div class="stops">
     <div><b>${hm(r.pickupAt)} · ${esc(r.meetPickup ? r.meetPickup.name : name(lf()))}</b><small>${r.meetPickup ? (r.meetPickup.kind === 'metro' ? `Meet outside the station — CCTV-covered and staffed · ${r.meetPickup.walkMin} min walk from ${esc(name(lf()))}` : `Busy TGSRTC stop in ${esc(name(lf()))} — public, easy to find`) : `${esc(zoneOf(lf()))}${m.pickupDetourKm > 0.3 ? ` · ${m.pickupDetourKm} km from the car's route` : ' · on the car\'s route'}`}</small></div>
@@ -610,11 +610,12 @@ V.ride = () => {
   <details class="fare"><summary><span>Fare per seat</span><span>${rs(q.total)} ${I.chev}</span></summary>
     <div class="kv" style="padding-bottom:10px"><span>Fuel + upkeep share for ${m.segmentKm} km</span><span class="r">${rs(q.base)}</span>
     <span>Demand ${q.mode === 'market' ? `×${q.multiplier.toFixed(2)}` : '(driver set)'}</span><span class="r">${adj >= 0 ? '+' : '−'}${rs(Math.abs(adj))}</span>
-    <span>Saath service fee</span><span class="r">${rs(q.fee)}</span><span class="tot">Per seat</span><span class="r tot">${rs(q.total)}</span></div>
+    ${q.fee ? `<span>Saath service fee</span><span class="r">${rs(q.fee)}</span>` : '<span>Booking fee</span><span class="r">₹0</span>'}<span class="tot">Per seat</span><span class="r tot">${rs(q.total)}</span></div>
     <p class="xs mut">Fares always stay between ${rs(q.floor)} and ${rs(q.ceil)} — a share of running cost, never a taxi fare.</p></details>
   <div class="between" style="padding:6px 0"><b>Seats</b><div class="stepper"><button data-act="seats" data-d="-1" aria-label="Fewer seats">−</button><output>${n}</output><button data-act="seats" data-d="1" aria-label="More seats">+</button></div></div>
-  <div class="pmrow"><span class="upiic">UPI</span><span style="flex:1"><b>UPI · card · netbanking</b><br><span class="xs mut">Held in escrow, paid to the driver after the trip</span></span></div>
-  <div class="sticky"><button class="btn primary block" data-act="book">Confirm and pay ${rs(q.total * n)}</button><p class="xs mut" style="text-align:center">Free cancellation up to 2 h before · board by scanning the driver's QR</p></div>`;
+  ${DIRECT() ? `<div class="pmrow"><span class="upiic">₹</span><span style="flex:1"><b>Pay ${esc(r.driver.name.split(' ')[0])} at the end of the trip</b><br><span class="xs mut">Cash or UPI straight to the driver · nothing to pay now</span></span></div>`
+    : `<div class="pmrow"><span class="upiic">UPI</span><span style="flex:1"><b>UPI · card · netbanking</b><br><span class="xs mut">Held in escrow, paid to the driver after the trip</span></span></div>`}
+  <div class="sticky"><button class="btn primary block" data-act="book">${DIRECT() ? `Book ${n > 1 ? n + ' seats' : 'seat'} · ${rs(q.total * n)}` : `Confirm and pay ${rs(q.total * n)}`}</button><p class="xs mut" style="text-align:center">${DIRECT() ? 'Free to cancel · board by scanning the driver\'s QR' : 'Free cancellation up to 2 h before · board by scanning the driver\'s QR'}</p></div>`;
 };
 
 // rider's live trip screen
@@ -635,17 +636,28 @@ V.trip = () => {
     <button class="sos" data-act="sos" data-id="${esc(b.id)}">${I.sos}SOS</button></div>` : ''}
   ${b.status === 'confirmed' ? `<div class="card between"><div><p class="xs mut">Backup boarding code</p><div class="code">${esc(b.otp)}</div></div><p class="xs mut" style="max-width:150px;text-align:right">Give this to the driver if the QR can't be scanned</p></div>` : ''}
   <div class="stops"><div><b>${esc(meet)}</b><small>${hm(b.pickupAt)} pickup</small></div><div class="d"><b>${esc(name(b.drop))}</b><small>${b.segmentKm} km</small></div></div>
+  ${payCard(b)}
   ${b.status === 'completed' && !b.rated ? `<div class="card"><b>How was your ride with ${esc(r.driver.name.split(' ')[0])}?</b><div class="stars" style="flex-direction:row-reverse;justify-content:flex-end">${[5, 4, 3, 2, 1].map(n => `<button data-act="rate" data-id="${esc(b.id)}" data-s="${n}" aria-label="${n} stars">★</button>`).join('')}</div></div>` : ''}
   ${b.refund ? `<p class="sm pos">Refunded ${rs(b.refund)} to your original payment method</p>` : ''}
   ${['confirmed', 'pending_payment'].includes(b.status) ? `<div class="sp2"></div><button class="btn ghost block" data-act="cancelb" data-id="${esc(b.id)}">Cancel booking</button>` : ''}`;
 };
 
+function payCard(b) {
+  if (b.payMode !== 'direct' || !['confirmed', 'boarded', 'completed'].includes(b.status)) return '';
+  const p = b.payTo || {}, first = (p.name || 'the driver').split(' ')[0];
+  if (b.paidAt) return `<div class="card between"><div><b>Paid ${rs(b.amount)}</b><p class="xs mut">${b.payMethod === 'upi' ? 'UPI' : 'Cash'} to ${esc(first)} · ${hm(b.paidAt)}</p></div><span class="badge">✓ Settled</span></div>`;
+  const link = p.upi ? upiLink(p.upi, p.name, b.amount, 'Saath carpool') : null;
+  return `<div class="card"><div class="between"><div><p class="xs mut">${b.status === 'confirmed' ? 'Pay at the end of the trip' : 'Pay the driver'}</p><div class="big" style="font-size:26px">${rs(b.amount)}</div></div><p class="xs mut" style="text-align:right;max-width:160px">Cash or UPI straight to ${esc(first)}. Saath charges no fee.</p></div>
+    ${b.status !== 'confirmed' ? `${link ? `<div class="qrbox" style="max-width:170px;margin:10px auto">${qrSvg(link)}</div><p class="xs mut" style="text-align:center">${esc(p.upi)} · scan with any UPI app</p><a class="btn primary block" href="${esc(link)}">Pay ${rs(b.amount)} with UPI</a>` : `<p class="sm mut" style="margin:8px 0">${esc(first)} hasn't added a UPI ID — pay in cash.</p>`}
+    <div class="chips" style="margin-top:10px"><button class="chip" data-act="markpaid" data-id="${esc(b.id)}" data-m="upi">I paid by UPI</button><button class="chip" data-act="markpaid" data-id="${esc(b.id)}" data-m="cash">I paid cash</button></div>` : ''}</div>`;
+}
+
 V.drive = () => {
   const me = S.me, o = S.offer;
   const drives = S.drives.filter(r => ['scheduled', 'ongoing'].includes(r.status)).sort((a, b) => a.departAt - b.departAt);
   const mine = drives.length ? `<p class="sec">Your upcoming drives</p>${drives.map(driveCard).join('')}` : '';
-  if (!me.licenceVerified) return `<h1>Drive and share the cost</h1><p class="mut" style="margin:8px 0 16px">Saath is for private car owners sharing their daily drive — no taxis or cabs. Start by verifying your driving licence.</p>${licenceForm()}`;
-  if (!me.vehicles.length) return `<h1>Add your private car</h1><p class="mut" style="margin:8px 0 16px">We check the registration on Vahan. Only privately registered (white-plate) cars owned by you or your family are allowed — commercial and taxi registrations are refused.</p>${vehicleForm()}`;
+  if (!me.vehicles.length) return `<h1>Drive and share the cost</h1><p class="mut" style="margin:8px 0 16px">Add the car you already drive to work. Saath is for private cars sharing a commute — no taxis or cabs. Takes a minute; no documents needed.</p>${vehicleForm()}
+    <p class="xs mut" style="margin-top:12px">Riders trust drivers with a verified ID, good ratings and few cancellations. You can verify your ID any time from Account.</p>`;
   o.vehicleId ||= me.vehicles[0].id;
   o.origin ||= 'KPY'; o.dest ||= 'HTC';
   o.when ||= Math.ceil((Date.now() + 40 * 6e4) / 3e5) * 3e5;
@@ -675,8 +687,9 @@ function driveCard(r) {
   const soon = r.departAt - Date.now() < 45 * 6e4;
   return `<div class="li"><div class="between"><div><b style="font-size:18px">${hm(r.departAt)}</b> <span class="sm mut">${esc(dayLabel(r.departAt))}</span></div>${st(r.status)}</div>
     <p style="font-weight:600;margin-top:2px">${esc([r.origin, ...r.via, r.dest].map(name).join(' → '))}</p>
-    <p class="xs mut">${r.seatsTotal - r.seatsLeft}/${r.seatsTotal} seats booked · ${r.status === 'completed' ? 'earned' : 'expected'} ${rs(r.earnings)}</p>
+    <p class="xs mut">${r.seatsTotal - r.seatsLeft}/${r.seatsTotal} seats booked · ${r.status === 'completed' ? 'earned' : 'expected'} ${rs(r.earnings)}${DIRECT() ? ' · paid to you directly' : ''}</p>
     ${r.passengers.map(p => `<div class="pax"><div><b>${esc(p.rider.name)}</b> <span class="xs mut">${esc(stars(p.rider.rating))}</span><br><span class="xs mut">${hm(p.pickupAt)} ${esc(p.meetPickup ? p.meetPickup.name : name(p.pickup))} → ${esc(name(p.drop))} · ${p.seats} seat${p.seats > 1 ? 's' : ''}</span>${DEMO && S.demoOtps[p.bookingId] && p.status === 'confirmed' ? `<br><span class="xs mut">Demo: rider's code is ${esc(S.demoOtps[p.bookingId])}</span>` : ''}</div>
+      ${p.payMode === 'direct' && ['boarded', 'completed'].includes(p.status) ? `<span class="xs" style="text-align:right">${p.paidAt ? `<span class="badge">✓ ${p.payMethod === 'upi' ? 'UPI' : 'Cash'} ${rs(p.amount)}</span>` : `<b>Collect ${rs(p.amount)}</b><br><button class="chip" data-act="markpaid" data-id="${esc(p.bookingId)}" data-m="cash">Got cash</button>`}</span>` : ''}
       ${r.status === 'ongoing' && p.status === 'confirmed' ? `<form class="otpin" data-form="board" data-id="${esc(p.bookingId)}"><input name="otp" inputmode="numeric" maxlength="4" placeholder="Code" aria-label="Boarding code for ${esc(p.rider.name)}" required><button class="btn primary sm">Board</button></form>` : st(p.status)}</div>`).join('')}
     ${r.live?.deviationKm > 1.5 ? `<div class="alert">You are ${r.live.deviationKm} km off your published route — riders have been alerted.</div>` : ''}
     <div class="chips" style="margin-top:10px">
@@ -687,19 +700,21 @@ function driveCard(r) {
     ${r.status === 'ongoing' ? `<p class="xs mut" style="margin-top:8px">${DEMO ? 'Demo: GPS is simulated.' : (S.watch ? '● Sharing live location with riders' : 'Allow location to share the trip live.')}</p>${DEMO ? `<div class="chips" style="margin-top:6px"><button class="chip" data-act="simulate" data-id="${esc(r.id)}">Simulate the drive</button><button class="chip" data-act="simulate" data-id="${esc(r.id)}" data-wrong="1">Simulate a wrong turn</button></div>` : ''}` : ''}
   </div>`;
 }
-function licenceForm() {
-  return `<form class="form" data-form="licence">
-    <label class="f">Driving licence number<input name="dlNumber" required placeholder="TS0920190001234" autocapitalize="characters" ${DEMO ? 'value="TS0920190001234"' : ''}></label>
-    <label class="f">Date of birth<input type="date" name="dob" required ${DEMO ? 'value="1995-04-12"' : ''}></label>
-    <button class="btn primary block">Verify with Sarathi</button>
-    <p class="xs mut">The name on the licence must match your profile. Your number is stored masked.</p></form>`;
+function idForm() {
+  return `<form class="form" data-form="idcheck">
+    <div class="row2"><label class="f">Document<select name="docType"><option value="aadhaar">Aadhaar</option><option value="pan">PAN</option><option value="dl">Driving licence</option><option value="passport">Passport</option><option value="voter">Voter ID</option></select></label>
+    <label class="f">Number<input name="docNumber" required autocapitalize="characters" ${DEMO ? 'value="ABCDE1234F"' : ''} placeholder="As printed"></label></div>
+    <button class="btn block">Verify my ID</button>
+    <p class="xs mut">Optional. Adds a "ID verified" badge riders look for. Only the document type and last 4 characters are kept.${DEMO ? ' Demo: choose PAN to use the filled number.' : ''}</p></form>`;
 }
 function vehicleForm() {
   return `<form class="form" data-form="vehicle">
     <div class="row2"><label class="f">Registration no.<input name="plate" required placeholder="TS09AB1234" autocapitalize="characters"></label><label class="f">Seats to share<select name="seats">${[1, 2, 3, 4, 5, 6].map(n => `<option${n === 3 ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
-    <label class="f">Who owns this car?<select name="ownerRelation"><option value="">I do</option><option value="spouse">My spouse</option><option value="parent">My parent</option><option value="child">My child</option><option value="sibling">My sibling</option></select></label>
-    <button class="btn primary block">Check registration and add</button>
-    <p class="xs mut">Model, fuel and colour come from the RC.${DEMO ? ' Demo: any plate works; try TS08UC5678 to see a taxi refused.' : ''}</p></form>`;
+    <div class="row2"><label class="f">Model<input name="model" required placeholder="Hyundai i20"></label><label class="f">Colour<input name="color" placeholder="White"></label></div>
+    <label class="f">Fuel<select name="fuel"><option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="cng">CNG</option><option value="ev">Electric</option></select></label>
+    <label class="toggle"><input type="checkbox" name="privateCar" required> This is my own private car (white number plate), not a taxi or commercial vehicle</label>
+    <button class="btn primary block">Add my car</button>
+    <p class="xs mut">Riders see your car's model, colour and plate so they can find you. Offering rides for profit in a private car is not allowed — fares on Saath only share running costs.</p></form>`;
 }
 
 V.activity = () => {
@@ -730,7 +745,7 @@ V.account = () => {
   const m = S.me;
   return `<div class="between"><div><h1>${esc(m.name)}</h1><p class="sm mut" style="margin-top:4px">${esc(stars(m.rating))} · +91 ${esc(m.phone)}</p></div><span class="av lg">${esc(initials(m.name))}</span></div>
   <div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-    <button class="tile" data-act="go" data-v="wallet" style="min-height:76px">${I.wallet.replace('<svg', '<svg style="width:24px;height:24px"')}Wallet</button>
+    ${DIRECT() ? `<button class="tile" data-act="scrollto" data-s="trust" style="min-height:76px">${I.id.replace('<svg', '<svg style="width:24px;height:24px"')}Verify</button>` : `<button class="tile" data-act="go" data-v="wallet" style="min-height:76px">${I.wallet.replace('<svg', '<svg style="width:24px;height:24px"')}Wallet</button>`}
     <button class="tile" data-act="scrollto" data-s="safety" style="min-height:76px">${I.shield.replace('<svg', '<svg style="width:24px;height:24px"')}Safety</button>
     <button class="tile" data-act="go" data-v="activity" style="min-height:76px">${I.clock.replace('<svg', '<svg style="width:24px;height:24px"')}Activity</button>
   </div>
@@ -745,12 +760,15 @@ V.account = () => {
   <form class="form" data-form="profile"><input name="name" value="${esc(m.name)}" required aria-label="Name">
     <select name="gender" aria-label="Gender"><option value="">Gender — prefer not to say</option>${['female', 'male', 'other'].map(g => `<option value="${g}"${m.gender === g ? ' selected' : ''}>${g[0].toUpperCase() + g.slice(1)}${g === 'female' ? ' (enables women-only rides)' : ''}</option>`).join('')}</select>
     <button class="btn block">Save profile</button></form>
-  <p class="sec">Verification & cars</p>
+  <p class="sec" id="trust">Trust & cars</p>
   <div class="rows">
-    <div class="rowi" style="cursor:default"><span class="ic">${I.id}</span><span><b>Driving licence</b><small>${m.licenceVerified ? esc(m.licenceMasked) : 'Needed to offer rides'}</small></span>${m.licenceVerified ? `<span class="badge">${I.shield.replace('<svg', '<svg width="14" height="14"')}Verified</span>` : '<button class="btn sm" data-act="go" data-v="drive">Verify</button>'}</div>
-    ${m.vehicles.map(v => `<div class="rowi" style="cursor:default;grid-template-columns:76px minmax(0,1fr) auto">${carSvg(v.color)}<span><b>${esc(v.model)}</b><small>${esc(v.plate)} · ${v.seats} seats · ${esc(fuelTag(v.fuel))}${v.ownerRelation ? ' · ' + esc(v.ownerRelation) + "'s car" : ''}</small></span><span class="badge">${v.verified ? 'Private' : ''}</span></div>`).join('')}
+    <div class="rowi" style="cursor:default"><span class="ic">${I.shield}</span><span><b>Mobile number</b><small>+91 ${esc(m.phone)}</small></span><span class="badge">Verified</span></div>
+    <div class="rowi" style="cursor:default"><span class="ic">${I.id}</span><span><b>Government ID</b><small>${m.idVerified ? `${esc({ aadhaar: 'Aadhaar', pan: 'PAN', dl: 'Driving licence', passport: 'Passport', voter: 'Voter ID' }[m.idDoc.type])} ••••${esc(m.idDoc.last4)}` : 'Optional — riders book verified members more'}</small></span>${m.idVerified ? `<span class="badge">${I.shield.replace('<svg', '<svg width="14" height="14"')}Verified</span>` : ''}</div>
+    ${m.vehicles.map(v => `<div class="rowi" style="cursor:default;grid-template-columns:76px minmax(0,1fr) auto">${carSvg(v.color)}<span><b>${esc(v.model)}</b><small>${esc(v.plate)} · ${v.seats} seats · ${esc(fuelTag(v.fuel))}${v.ownerRelation ? ' · ' + esc(v.ownerRelation) + "'s car" : ''}</small></span><span class="badge">${v.verified ? 'Private' : v.selfDeclared ? 'Private · declared' : ''}</span></div>`).join('')}
   </div>
-  ${m.licenceVerified ? `<details><summary class="btn sm" style="list-style:none;margin-top:8px">+ Add a car</summary><div class="sp2"></div>${vehicleForm()}</details>` : ''}
+  ${m.idVerified ? '' : `<details><summary class="btn sm" style="list-style:none;margin-top:8px">Verify my ID</summary><div class="sp2"></div>${idForm()}</details>`}
+  <details><summary class="btn sm" style="list-style:none;margin-top:8px">+ Add a car</summary><div class="sp2"></div>${vehicleForm()}</details>
+  ${DIRECT() ? `<p class="sec">Receiving payments</p><form class="form" data-form="upi"><label class="f">Your UPI ID<input name="upi" value="${esc(m.upi || '')}" placeholder="name@okhdfc"></label><button class="btn block">Save</button><p class="xs mut">Riders on your car see a UPI QR for this ID and pay you directly at the end of the trip. Saath takes no commission.</p></form>` : ''}
   ${DEMO ? `<div class="demo"><b>Demo accounts</b><p class="xs mut" style="margin:4px 0 10px">Switch to a driver to start a trip, show the boarding QR and get paid. Priya's Kukatpally → HITEC ride leaves soonest.</p><div class="chips">${[['9800000001', 'Priya (driver)'], ['9800000002', 'Arjun (EV driver)'], [S.homePhone || '9876543210', 'Back to my account']].map(([p, l]) => `<button class="chip" data-act="demoas" data-p="${p}">${l}</button>`).join('')}</div></div>` : ''}
   <div class="sp"></div><button class="btn ghost block" data-act="signout">${I.out.replace('<svg', '<svg width="18" height="18"')} Sign out</button>
   <p class="xs mut" style="margin-top:14px">${S.metroAttr ? esc(S.metroAttr) + ' ' : ''}${window.SaathTransit?.available || S.config.transit ? 'Bus routes and stops: Contains data provided by TGSRTC.' : ''}</p>`;
@@ -767,7 +785,7 @@ V.track = () => {
   ${t.sos ? '<div class="alert">SOS raised — contacts and the Saath safety desk have been alerted. If you are nearby, call 112.</div>' : ''}
   ${t.deviationKm > 1.5 ? `<div class="alert">The car is ${t.deviationKm} km away from its planned route.</div>` : ''}
   <div class="drv"><span class="av lg">${esc(initials(t.driver.name))}</span><div><span class="plate">${esc(t.vehicle.plate)}</span><p class="sm" style="margin-top:4px">${esc(t.vehicle.color)} ${esc(t.vehicle.model)} · ${esc(t.driver.name)}</p></div>${carSvg(t.vehicle.color, 'carbig')}</div>
-  <p class="sm" style="margin-top:8px">${t.vehicle.privateVerified ? `<span class="badge">${I.shield.replace('<svg', '<svg width="13" height="13"')}Private registration checked</span>` : ''} ${t.driver.verified ? '<span class="badge">Licence verified</span>' : ''}</p>
+  <p class="sm" style="margin-top:8px">${t.driver.idVerified ? `<span class="badge">${I.shield.replace('<svg', '<svg width="13" height="13"')}Driver ID verified</span>` : '<span class="badge">Driver phone verified</span>'}</p>
   <div class="stops"><div><b>${esc(name(t.pickup))}</b><small>Pickup ${hm(t.pickupAt)}${t.boardedAt ? ` · boarded ${hm(t.boardedAt)}` : ''}</small></div><div class="d"><b>${esc(name(t.drop))}</b><small>${t.completedAt ? 'Arrived ' + hm(t.completedAt) : 'On the way'}</small></div></div>
   ${t.live ? `<a class="btn block" href="https://maps.google.com/?q=${t.live.lat},${t.live.lng}" target="_blank" rel="noopener">Open in Google Maps</a>` : ''}
   <p class="xs mut" style="margin-top:12px">Refreshes every 10 seconds. The link stops working 6 hours after the trip.</p>`;
@@ -847,6 +865,9 @@ function routeHash() {
   if (m) { S.trackToken = m[1]; S.track = null; loadTrack(); S.trackTimer = setInterval(loadTrack, 10e3); } else if (S.trackToken) { S.trackToken = null; S.track = null; S.live = null; render(); }
 }
 window.addEventListener('hashchange', routeHash);
+const DIRECT = () => (S.config.payMode || 'direct') === 'direct';
+const trustBadge = d => d.idVerified ? `<span class="badge">${I.shield.replace('<svg', '<svg width="13" height="13"')}ID verified</span>` : '<span class="badge" style="opacity:.75">Phone verified</span>';
+const upiLink = (upi, nm, amt, note) => `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(nm)}&am=${(amt / 100).toFixed(2)}&cu=INR&tn=${encodeURIComponent(note)}`;
 function qrSvg(text) { const q = window.qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
 function loadScript(src, test) { return test() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(sc); }); }
 async function decodeQrFromImage(img) {
@@ -907,8 +928,17 @@ function whenSheet() {
   S._whenOpts = Object.fromEntries(opts.map(([k, , v]) => [k, v]));
 }
 let holdTimer;
+function bookedSheet(conf) {
+  S.demoOtps[conf.id] = conf.otp;
+  S.checkout = null; clearInterval(holdTimer); S.results = null;
+  sheet(`<div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg></div>
+    <h2>You're booked with ${esc(conf.ride.driver.name.split(' ')[0])}</h2><p class="mut" style="margin:8px 0 16px">${esc(dayLabel(conf.pickupAt))} at ${hm(conf.pickupAt)} · ${esc(conf.meetPickup ? conf.meetPickup.name : name(conf.pickup))}. When the car arrives, scan the driver's QR to board.${conf.payMode === 'direct' ? ` Pay ${rs(conf.amount)} to ${esc(conf.ride.driver.name.split(' ')[0])} in cash or UPI at the end of the trip.` : ''}</p>
+    <button class="btn primary block" data-act="closesheet">View trip</button>`);
+  loadMarket(); openTrip(conf.id);
+}
 function openCheckout(res) {
   const { booking: b, order } = res;
+  if (!order) return bookedSheet(b);
   S.checkout = { b, order, method: 'upi', app: 'GPay' };
   if (S.config.provider === 'razorpay' && S.config.razorpayKeyId) return razorpayCheckout(b, order);
   const draw = () => {
@@ -942,13 +972,7 @@ function razorpayCheckout(b, order) {
   const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = go; s.onerror = () => toast('Could not load Razorpay', true); document.head.appendChild(s);
 }
 async function finishPayment(b, sig) {
-  const conf = await api('POST', `/bookings/${b.id}/confirm`, sig);
-  S.demoOtps[conf.id] = conf.otp;
-  S.checkout = null; clearInterval(holdTimer); S.results = null;
-  sheet(`<div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg></div>
-    <h2>You're booked with ${esc(conf.ride.driver.name.split(' ')[0])}</h2><p class="mut" style="margin:8px 0 16px">${esc(dayLabel(conf.pickupAt))} at ${hm(conf.pickupAt)} · ${esc(conf.meetPickup ? conf.meetPickup.name : name(conf.pickup))}. When the car arrives, scan the driver's QR to board.</p>
-    <button class="btn primary block" data-act="closesheet">View trip</button>`);
-  loadMarket(); openTrip(conf.id);
+  bookedSheet(await api('POST', `/bookings/${b.id}/confirm`, sig));
 }
 
 // ---------- actions ----------
@@ -1008,12 +1032,13 @@ const A = {
   atab: d => { S.actTab = d.t; go('activity'); },
   opentrip: d => openTrip(d.id),
   pmode: d => { S.offer.mode = d.m; refreshQuote(); render(); },
-  cancelb: d => sheet(`<h2>Cancel this booking?</h2><p class="mut" style="margin:8px 0 16px">Full fare refund if more than 2 hours before departure, 50% until 15 minutes before, none after. The service fee is non-refundable.</p><button class="btn danger block" data-act="cancelb2" data-id="${esc(d.id)}">Yes, cancel</button><div class="sp2"></div><button class="btn block" data-act="closesheet">Keep booking</button>`),
+  cancelb: d => sheet(`<h2>Cancel this booking?</h2><p class="mut" style="margin:8px 0 16px">${DIRECT() ? 'Cancelling is free — you haven\'t paid anything. Cancelling within 2 hours of departure shows on your profile, and drivers see it.' : 'Full fare refund if more than 2 hours before departure, 50% until 15 minutes before, none after. The service fee is non-refundable.'}</p><button class="btn danger block" data-act="cancelb2" data-id="${esc(d.id)}">Yes, cancel</button><div class="sp2"></div><button class="btn block" data-act="closesheet">Keep booking</button>`),
   cancelb2: async d => { sheet(''); const b = await api('POST', `/bookings/${d.id}/cancel`); toast(b.refund ? `Cancelled · ${rs(b.refund)} refund initiated` : 'Booking cancelled'); openTrip(d.id); },
-  cancelr: d => sheet(`<h2>Cancel your ride?</h2><p class="mut" style="margin:8px 0 16px">All riders get a full refund including fees. Frequent cancellations lower your visibility.</p><button class="btn danger block" data-act="cancelr2" data-id="${esc(d.id)}">Cancel ride</button><div class="sp2"></div><button class="btn block" data-act="closesheet">Keep ride</button>`),
-  cancelr2: async d => { sheet(''); await api('POST', `/rides/${d.id}/cancel`); toast('Ride cancelled and riders refunded'); go(S.view); },
+  cancelr: d => sheet(`<h2>Cancel your ride?</h2><p class="mut" style="margin:8px 0 16px">${DIRECT() ? 'Your riders will be told to find another car. Cancelling within 2 hours of departure shows on your profile.' : 'All riders get a full refund including fees. Frequent cancellations lower your visibility.'}</p><button class="btn danger block" data-act="cancelr2" data-id="${esc(d.id)}">Cancel ride</button><div class="sp2"></div><button class="btn block" data-act="closesheet">Keep ride</button>`),
+  cancelr2: async d => { sheet(''); await api('POST', `/rides/${d.id}/cancel`); toast(DIRECT() ? 'Ride cancelled — riders notified' : 'Ride cancelled and riders refunded'); go(S.view); },
   start: async d => { await api('POST', `/rides/${d.id}/start`); toast('Trip started — show riders your boarding QR'); go(S.view === 'drive' ? 'drive' : 'activity'); },
-  complete: async d => { const r = await api('POST', `/rides/${d.id}/complete`); toast(`Trip complete · ${rs(r.paidToWallet)} added to your wallet`); S.me = await api('GET', '/me'); loadMarket(); go(S.view === 'drive' ? 'drive' : 'activity'); },
+  complete: async d => { const r = await api('POST', `/rides/${d.id}/complete`); toast(r.toCollect != null && DIRECT() ? `Trip complete · ${rs(r.toCollect)} from riders, paid to you directly` : `Trip complete · ${rs(r.paidToWallet)} added to your wallet`); S.me = await api('GET', '/me'); loadMarket(); go(S.view === 'drive' ? 'drive' : 'activity'); },
+  markpaid: async d => { const b = await api('POST', `/bookings/${d.id}/paid`, { method: d.m }); toast(`Marked as paid · ${b.payMethod === 'upi' ? 'UPI' : 'cash'}`); S.view === 'trip' ? openTrip(d.id) : go(S.view); },
   rate: async d => { await api('POST', `/bookings/${d.id}/rate`, { stars: Number(d.s) }); toast('Thanks for rating'); openTrip(d.id); },
   rmvia: d => { S.offer.via.splice(Number(d.i), 1); S.focus = { codes: [S.offer.origin, ...S.offer.via, S.offer.dest] }; refreshQuote(); render(); },
   signout: () => signOut(),
@@ -1112,8 +1137,9 @@ document.addEventListener('change', e => {
 const F = {
   otp: async fd => { const phone = fd.get('phone').replace(/\D/g, '').slice(-10); S.pendingName = fd.get('name'); const r = await api('POST', '/auth/otp', { phone }); S.otpPhone = phone; if (r.devCode) { S.demoCodes[phone] = r.devCode; toast(`${DEMO ? 'Demo' : 'Dev'} OTP ${r.devCode} — filled in for you`); } render(); },
   verify: async fd => { S.homePhone ||= S.otpPhone; await signIn(await api('POST', '/auth/verify', { phone: S.otpPhone, code: fd.get('code'), name: S.pendingName })); if (!S.find.from) S.find.from = 'KPY'; go('home'); },
-  vehicle: async fd => { const v = await api('POST', '/vehicles', Object.fromEntries(fd)); S.me = await api('GET', '/me'); toast(`${v.model} ${v.plate} verified as a private car`); go('drive'); },
-  licence: async fd => { S.me = await api('POST', '/me/licence', Object.fromEntries(fd)); toast('Driving licence verified'); go('drive'); },
+  vehicle: async fd => { const v = await api('POST', '/vehicles', { ...Object.fromEntries(fd), privateCar: fd.get('privateCar') === 'on' }); S.me = await api('GET', '/me'); toast(`${v.model} ${v.plate} added`); go('drive'); },
+  idcheck: async fd => { S.me = await api('POST', '/me/id', Object.fromEntries(fd)); toast('ID verified — badge added to your profile'); render(); },
+  upi: async fd => { S.me = await api('PATCH', '/me', { upi: fd.get('upi').trim() }); toast(S.me.upi ? 'UPI ID saved' : 'UPI ID removed'); render(); },
   contacts: async fd => { const contacts = [0, 1, 2].map(i => ({ name: fd.get('cn' + i).trim(), phone: fd.get('cp' + i).trim() })).filter(c => c.name || c.phone); S.me = await api('PATCH', '/me', { contacts, autoShare: fd.get('autoShare') === 'on' }); toast('Safety settings saved'); render(); },
   scancode: async fd => submitScan(S.scanFor, fd.get('code').trim()),
   offer: async () => {

@@ -18,7 +18,10 @@
   const fail = (s, c, m) => { throw new AppError(s, c, m); };
   const must = (cond, s, c, m) => { if (!cond) fail(s, c, m); };
 
-  function createService({ store, payments, kyc, traffic, notify, transit = null, metro = null, now = () => Date.now(), id, randomDigits, randomToken, exposeOtp = false, appUrl = '' }) {
+  function createService({ store, payments, kyc, traffic, notify, transit = null, metro = null, now = () => Date.now(), id, randomDigits, randomToken, exposeOtp = false, appUrl = '', payMode = 'direct' }) {
+    // payMode 'direct' (default, the BlaBlaCar India model): rider pays the driver in cash or UPI at the end of the trip, no platform fee, no escrow.
+    // payMode 'online': rider prepays through the gateway into escrow (Razorpay), released to the driver's wallet when the trip completes.
+    const DIRECT = payMode !== 'online';
     const S = store;
     const DAY = 864e5;
 
@@ -27,11 +30,11 @@
     const rideOr404 = rid => S.get('rides', rid) || fail(404, 'NO_RIDE', 'Ride not found');
     const bookingOr404 = bid => S.get('bookings', bid) || fail(404, 'NO_BOOKING', 'Booking not found');
     const publicUser = u => u && ({
-      id: u.id, name: u.name, verified: !!u.verified, gender: u.gender || null,
+      id: u.id, name: u.name, verified: !!u.verified, phoneVerified: !!u.verified, idVerified: !!u.id_verified, gender: u.gender || null, lateCancels: u.late_cancels || 0,
       rating: u.rating_count ? Math.round((u.rating_sum / u.rating_count) * 10) / 10 : null,
       ratingCount: u.rating_count || 0, trips: u.trips || 0, since: u.created_at
     });
-    const vehicleView = v => v && ({ id: v.id, model: v.model, plate: v.plate, color: v.color, seats: v.seats, fuel: v.fuel, verified: !!v.verified, registrationType: v.reg_type || null, vehicleClass: v.vehicle_class || null, ownerRelation: v.owner_relation || null });
+    const vehicleView = v => v && ({ id: v.id, model: v.model, plate: v.plate, color: v.color, seats: v.seats, fuel: v.fuel, verified: !!v.verified, selfDeclared: !!v.self_declared, registrationType: v.reg_type || null, vehicleClass: v.vehicle_class || null, ownerRelation: v.owner_relation || null });
     const token = () => (randomToken ? randomToken() : randomDigits(8) + randomDigits(8));
     const shareUrl = t => `${appUrl}#trip-${t}`;
     // Loose name match for KYC: any shared word of 3+ letters ("B. Charan Naik" ~ "BHUKYA CHARAN NAIK").
@@ -71,11 +74,12 @@
     function quoteFor(ride, m, from, to) {
       const v = S.get('vehicles', ride.vehicle_id);
       const corr = E.corridor(from, to);
-      return E.quote({
+      const q = E.quote({
         segmentKm: m.segmentKm, fuel: v?.fuel, departAt: ride.depart_at,
         demand: demandFor(corr, ride.depart_at), supply: supplyFor(corr, ride.depart_at),
         fixedFare: ride.price_mode === 'fixed' ? Math.round(ride.fixed_fare_per_km * m.segmentKm / 100) * 100 : null
       });
+      return DIRECT ? { ...q, fee: 0, total: q.fare } : q;
     }
 
     function expireHolds() {
@@ -128,10 +132,10 @@
       const u = user(uid);
       return { ...publicUser(u), phone: u.phone, email: u.email, co2SavedG: u.co2_g || 0, kmShared: u.km_shared || 0, wallet: balance('user:' + uid), vehicles: S.find('vehicles', { user_id: uid }).map(vehicleView),
         licenceVerified: !!u.dl_verified, licenceMasked: u.dl_number ? u.dl_number.slice(0, 4) + '•••••••' + u.dl_number.slice(-4) : null,
-        contacts: contactsOf(u), autoShare: !!u.auto_share };
+        contacts: contactsOf(u), autoShare: !!u.auto_share, upi: u.upi || null, idVerified: !!u.id_verified, idDoc: u.id_verified ? { type: u.id_doc_type, last4: u.id_last4 } : null, payMode: DIRECT ? 'direct' : 'online' };
     }
 
-    async function updateProfile(uid, { name, email, gender, contacts, autoShare }) {
+    async function updateProfile(uid, { name, email, gender, contacts, autoShare, upi }) {
       user(uid);
       const patch = {};
       if (contacts != null) {
@@ -140,6 +144,7 @@
           .filter(c => c.name || c.phone);
         for (const c of patch.contacts) must(c.name.length >= 2 && /^[6-9]\d{9}$/.test(c.phone), 400, 'CONTACTS', 'Each contact needs a name and a 10-digit mobile number');
       }
+      if (upi != null) { const x = String(upi).trim(); must(!x || /^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(x), 400, 'UPI', 'Enter a valid UPI ID, e.g. name@okhdfc'); patch.upi = x || null; }
       if (autoShare != null) patch.auto_share = autoShare ? 1 : 0;
       if (name != null) { must(String(name).trim().length >= 2, 400, 'NAME', 'Name is too short'); patch.name = String(name).trim().slice(0, 60); }
       if (email != null) patch.email = String(email).slice(0, 120);
@@ -148,44 +153,41 @@
       return me(uid);
     }
 
-    // ---------- KYC: driving licence + private vehicles only ----------
-    async function verifyLicence(uid, { dlNumber, dob }) {
+    // ---------- trust: the BlaBlaCar model ----------
+    // Everyone signs in with a verified mobile number. Government ID is OPTIONAL and earns a "Verified ID" badge
+    // (production: DigiLocker consent flow through a KYC vendor, paid per check only for members who opt in).
+    // Trust then comes from ratings, reviews, trip count and reliability, not from a regulator-grade licence/RC check.
+    const ID_DOCS = { aadhaar: /^\d{12}$/, pan: /^[A-Z]{5}\d{4}[A-Z]$/, dl: /^[A-Z]{2}\d{13}$/, passport: /^[A-Z]\d{7}$/, voter: /^[A-Z]{3}\d{7}$/ };
+    async function verifyId(uid, { docType, docNumber }) {
       const u = user(uid);
-      const dl = String(dlNumber || '').toUpperCase().replace(/[\s-]/g, '');
-      must(/^[A-Z]{2}\d{13}$/.test(dl), 400, 'DL', 'Enter the 15-character licence number, e.g. TS0920190001234');
-      must(/^\d{4}-\d{2}-\d{2}$/.test(String(dob || '')), 400, 'DOB', 'Enter your date of birth');
-      const r = await kyc.verifyLicence({ dlNumber: dl, dob, expectedName: u.name });
-      must(r?.found, 400, 'DL_NOT_FOUND', 'Licence not found in Sarathi — check the number and date of birth');
-      must(r.status !== 'SUSPENDED' && (!r.validTill || r.validTill >= new Date(now()).toISOString().slice(0, 10)), 400, 'DL_INVALID', 'This licence is not currently valid');
-      must(nameMatch(r.name, u.name), 400, 'DL_NAME', `The licence is in the name of ${r.name}. Update your profile name to match your licence.`);
-      must(!S.find('users', { dl_number: dl }, x => x.id !== uid).length, 409, 'DL_USED', 'This licence is already linked to another account');
-      S.update('users', uid, { dl_verified: 1, dl_number: dl, dl_name: r.name });
+      const n = String(docNumber || '').toUpperCase().replace(/[\s-]/g, '');
+      must(ID_DOCS[docType], 400, 'DOC_TYPE', 'Choose Aadhaar, PAN, driving licence, passport or voter ID');
+      must(ID_DOCS[docType].test(n), 400, 'DOC_NUMBER', 'That number does not look right for this document');
+      if (kyc?.verifyId) {
+        const r = await kyc.verifyId({ docType, docNumber: n, expectedName: u.name });
+        must(r?.verified, 400, 'ID_NOT_VERIFIED', 'We could not verify this document');
+        must(!r.name || nameMatch(r.name, u.name), 400, 'ID_NAME', `The document is in the name of ${r.name}. Update your profile name to match.`);
+      }
+      // Only the type and last 4 characters are kept; the full number is never stored.
+      S.update('users', uid, { id_verified: 1, id_doc_type: docType, id_last4: n.slice(-4) });
       return me(uid);
     }
+    // Kept for members who want to show a licence too; not required to drive.
+    async function verifyLicence(uid, { dlNumber }) { return verifyId(uid, { docType: 'dl', docNumber: dlNumber }); }
 
-    // Only privately registered (non-transport, white-plate) cars, owned by the driver or a declared family member.
-    async function addVehicle(uid, { plate, seats, ownerRelation, model, color, fuel }) {
+    // Cars are self-declared, as on BlaBlaCar: the driver confirms it is their own private (white-plate) car.
+    async function addVehicle(uid, { plate, seats, model, color, fuel, privateCar }) {
       const u = user(uid);
-      must(u.dl_verified, 400, 'DL_REQUIRED', 'Verify your driving licence first');
       plate = String(plate || '').toUpperCase().replace(/[\s-]/g, '');
       must(/^([A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}|\d{2}BH\d{4}[A-Z]{1,2})$/.test(plate), 400, 'PLATE', 'Enter a valid registration number, e.g. TS09EA1234');
-      must(S.find('vehicles', { user_id: uid }).length < E.CFG.MAX_VEHICLES, 400, 'MAX_VEHICLES', 'You can register up to 2 cars');
-      must(!S.find('vehicles', { plate }).length, 409, 'PLATE_USED', 'This car is already registered on Saath');
-      const rc = await kyc.lookupRC({ plate, expectedOwner: u.dl_name || u.name });
-      must(rc?.found, 400, 'RC_NOT_FOUND', 'Registration not found on Vahan');
-      must(rc.status !== 'BLACKLISTED', 400, 'RC_BLOCKED', 'This vehicle is blacklisted on Vahan');
-      if (rc.registrationType !== 'non-transport' || /cab|taxi|tr\)|transport|maxi|omni bus/i.test(rc.vehicleClass || '') || rc.permit) {
-        fail(403, 'COMMERCIAL_VEHICLE', `${plate} is registered as a commercial vehicle (${rc.vehicleClass}${rc.permit ? ', ' + rc.permit : ''}). Saath is only for privately owned cars — taxis and cabs can't offer rides.`);
-      }
-      must(!rc.insuranceUpto || rc.insuranceUpto >= new Date(now()).toISOString().slice(0, 10), 400, 'INSURANCE', 'Vehicle insurance has expired on Vahan');
-      const own = nameMatch(rc.ownerName, u.dl_name || u.name);
-      const relation = ['spouse', 'parent', 'child', 'sibling'].includes(ownerRelation) ? ownerRelation : null;
-      must(own || relation, 400, 'OWNER_MISMATCH', `The RC is in the name of ${rc.ownerName}. If this is a family car, choose your relationship to the owner.`);
+      must(privateCar === true || privateCar === 'on' || privateCar === 'true', 400, 'DECLARATION', 'Confirm this is your own private car, not a taxi or commercial vehicle');
+      must(String(model || '').trim().length >= 2, 400, 'MODEL', 'Enter the car model, e.g. Hyundai i20');
+      must(S.find('vehicles', { user_id: uid }).length < E.CFG.MAX_VEHICLES, 400, 'MAX_VEHICLES', 'You can add up to 2 cars');
+      must(!S.find('vehicles', { plate }).length, 409, 'PLATE_USED', 'This car is already on Saath');
       seats = Number(seats); must(seats >= 1 && seats <= 6, 400, 'SEATS', 'Seats must be 1–6');
       const v = {
-        id: id('veh'), user_id: uid, plate, seats, model: String(rc.model || model || 'Car').slice(0, 40), color: String(rc.color || color || '').slice(0, 20),
-        fuel: E.RUN_COST[rc.fuel] ? rc.fuel : E.RUN_COST[fuel] ? fuel : 'petrol', verified: 1, reg_type: rc.registrationType, vehicle_class: rc.vehicleClass,
-        owner_name: rc.ownerName, owner_relation: own ? null : relation, rc_checked_at: now(), created_at: now()
+        id: id('veh'), user_id: uid, plate, seats, model: String(model).trim().slice(0, 40), color: String(color || '').trim().slice(0, 20) || 'White',
+        fuel: E.RUN_COST[fuel] ? fuel : 'petrol', verified: 0, self_declared: 1, declared_at: now(), reg_type: 'self-declared private', created_at: now()
       };
       S.insert('vehicles', v);
       return vehicleView(v);
@@ -214,7 +216,7 @@
       const via = validateRoute(b);
       const v = S.get('vehicles', b.vehicleId);
       must(v && v.user_id === uid, 400, 'VEHICLE', 'Add or choose your vehicle');
-      must(u.dl_verified && v.verified && v.reg_type === 'non-transport', 403, 'NOT_VERIFIED', 'Only verified private cars can offer rides');
+      must(v.self_declared || v.verified, 403, 'NOT_PRIVATE', 'Confirm this is your own private car before offering rides');
       const departAt = Number(b.departAt);
       // Anti-commercial guardrails: a commuter drives out and back, not all day.
       const mine = S.find('rides', { driver_id: uid }, r => r.status !== 'cancelled');
@@ -353,7 +355,14 @@
         status: 'pending_payment', hold_until: now() + E.CFG.HOLD_MIN * 6e4, otp: randomDigits(4),
         pickup_at: r.depart_at + m.pickupEtaMin * 6e4, created_at: now()
       };
+      if (DIRECT) Object.assign(b, { status: 'confirmed', hold_until: null, share_token: token(), pay_mode: 'direct' });
       S.tx(() => { S.insert('bookings', b); S.update('rides', r.id, { seats_left: r.seats_left - seats }); });
+      if (DIRECT) {
+        const d = S.get('users', r.driver_id);
+        await send(d.phone, `Saath: ${u.name} booked ${seats} seat${seats > 1 ? 's' : ''} (${E.BY_CODE[from].name} → ${E.BY_CODE[to].name}). Collect ₹${Math.round(b.amount / 100)} at the end of the trip.`, 'booking');
+        logDemand(from, to, r.depart_at, 'book');
+        return { booking: bookingView(b), order: null };
+      }
       const order = await payments.createOrder({ amount: b.amount, receipt: b.id, notes: { ride: r.id, rider: uid } });
       S.insert('payments', { id: id('pay'), booking_id: b.id, provider: order.provider, order_id: order.id, payment_id: null, amount: b.amount, status: 'created', created_at: now() });
       logDemand(from, to, r.depart_at, 'book');
@@ -411,6 +420,8 @@
         meetPickup: meet(b.pickup), refund: b.refund || 0, rated: !!b.rated_driver, ride: r && rideCard(r), createdAt: b.created_at,
         shareToken: ['confirmed', 'boarded', 'completed'].includes(b.status) ? b.share_token : null,
         boardedBy: b.boarded_by || null, sosAt: b.sos_at || null,
+        payMode: b.pay_mode || 'online', paidAt: b.paid_at || null, payMethod: b.pay_method || null,
+        payTo: b.pay_mode === 'direct' && r ? (u => ({ name: u.name, upi: u.upi || null }))(S.get('users', r.driver_id)) : null,
         live: r && ['ongoing'].includes(r.status) ? { lat: r.last_lat, lng: r.last_lng, at: r.last_at, deviationKm: r.deviation_km || 0 } : null
       };
     }
@@ -424,6 +435,17 @@
         return bookingView(S.get('bookings', b.id));
       }
       must(b.status === 'confirmed' && r.status === 'scheduled', 409, 'NOT_CANCELLABLE', 'This booking can no longer be cancelled');
+      if (b.pay_mode === 'direct') {
+        // Nothing was paid, so nothing to refund. Late cancellations (under 2 h) are counted and shown on the profile.
+        const late = r.depart_at - now() < 2 * 36e5, ru = S.get('users', uid);
+        S.tx(() => {
+          S.update('bookings', b.id, { status: 'cancelled', refund: 0 });
+          S.update('rides', r.id, { seats_left: r.seats_left + b.seats });
+          if (late) S.update('users', uid, { late_cancels: (ru.late_cancels || 0) + 1 });
+        });
+        await send(S.get('users', r.driver_id).phone, `Saath: ${ru.name} cancelled their seat on your ${new Date(r.depart_at).toTimeString().slice(0, 5)} ride.`, 'booking_cancelled');
+        return bookingView(S.get('bookings', b.id));
+      }
       const share = E.refundShare({ by: 'rider', departAt: r.depart_at, now: now() });
       const refundFare = Math.round(b.fare * share.fare), keptFare = b.fare - refundFare;
       await refundBooking(b, refundFare, 0, 'Rider cancelled');
@@ -448,10 +470,18 @@
       const r = rideOr404(rideId);
       must(r.driver_id === uid, 403, 'FORBIDDEN', 'Not your ride');
       must(r.status === 'scheduled', 409, 'NOT_CANCELLABLE', 'Only scheduled rides can be cancelled');
+      const late = r.depart_at - now() < 2 * 36e5;
+      let hadRiders = false;
       for (const b of S.find('bookings', { ride_id: r.id })) {
+        if (b.status === 'confirmed' && b.pay_mode === 'direct') {
+          hadRiders = true; S.update('bookings', b.id, { status: 'cancelled', refund: 0 });
+          await send(S.get('users', b.rider_id).phone, 'Saath: your driver cancelled this ride. Search again for another car going your way.', 'ride_cancelled');
+          continue;
+        }
         if (b.status === 'confirmed') { await refundBooking(b, b.fare, b.fee, 'Driver cancelled'); S.update('bookings', b.id, { status: 'cancelled', refund: b.amount }); }
         if (b.status === 'pending_payment') S.update('bookings', b.id, { status: 'cancelled' });
       }
+      if (late && hadRiders) S.update('users', uid, { late_cancels: (user(uid).late_cancels || 0) + 1 });
       S.update('rides', r.id, { status: 'cancelled' });
       return rideCard(S.get('rides', r.id));
     }
@@ -465,7 +495,7 @@
       user(uid);
       return S.find('rides', { driver_id: uid }).sort((a, b) => b.depart_at - a.depart_at).map(r => rideCard(r, {
         passengers: S.find('bookings', { ride_id: r.id }, b => ['confirmed', 'boarded', 'completed', 'no_show'].includes(b.status)).map(b => ({
-          bookingId: b.id, status: b.status, boardedBy: b.boarded_by || null, meetPickup: meet(b.pickup), seats: b.seats, pickup: b.pickup, drop: b.drop, pickupAt: b.pickup_at, fare: b.fare, rated: !!b.rated_rider,
+          bookingId: b.id, status: b.status, boardedBy: b.boarded_by || null, meetPickup: meet(b.pickup), seats: b.seats, pickup: b.pickup, drop: b.drop, pickupAt: b.pickup_at, fare: b.fare, amount: b.amount, payMode: b.pay_mode || 'online', paidAt: b.paid_at || null, payMethod: b.pay_method || null, rated: !!b.rated_rider,
           rider: { ...publicUser(S.get('users', b.rider_id)), phoneMasked: '******' + (S.get('users', b.rider_id)?.phone || '').slice(-4) }
         })),
         earnings: S.find('bookings', { ride_id: r.id }, b => ['confirmed', 'boarded', 'completed'].includes(b.status)).reduce((a, b) => a + b.fare, 0),
@@ -506,11 +536,13 @@
       S.tx(() => {
         for (const b of S.find('bookings', { ride_id: r.id })) {
           if (b.status === 'boarded') {
-            post(b.id, 'Ride completed — fare released', [['escrow', -b.fare], ['user:' + uid, b.fare]]);
+            if (b.pay_mode !== 'direct') post(b.id, 'Ride completed — fare released', [['escrow', -b.fare], ['user:' + uid, b.fare]]);
             S.update('bookings', b.id, { status: 'completed' });
             const ru = S.get('users', b.rider_id);
             S.update('users', ru.id, { trips: (ru.trips || 0) + 1, co2_g: (ru.co2_g || 0) + E.co2SavedG(b.segment_km) * b.seats, km_shared: Math.round(((ru.km_shared || 0) + b.segment_km * b.seats) * 10) / 10 });
             paid += b.fare; riders += b.seats;
+          } else if (b.status === 'confirmed' && b.pay_mode === 'direct') {
+            S.update('bookings', b.id, { status: 'no_show' });
           } else if (b.status === 'confirmed') {
             // No-show: driver keeps half the fare, rest is refunded later by the refund job.
             const half = Math.round(b.fare / 2);
@@ -527,7 +559,18 @@
         await refundBooking(b, b.refund_due, 0, 'No-show');
         S.update('bookings', b.id, { refund: b.refund_due, refund_due: 0 });
       }
-      return { ride: rideCard(S.get('rides', r.id)), paidToWallet: paid };
+      return { ride: rideCard(S.get('rides', r.id)), paidToWallet: DIRECT ? 0 : paid, toCollect: DIRECT ? paid : 0 };
+    }
+
+    // Direct payment: either side records that the fare was paid (cash or UPI straight to the driver).
+    async function markPaid(uid, bookingId, { method } = {}) {
+      const b = bookingOr404(bookingId), r = S.get('rides', b.ride_id);
+      must(b.rider_id === uid || r.driver_id === uid, 403, 'FORBIDDEN', 'Not your booking');
+      must(b.pay_mode === 'direct', 400, 'NOT_DIRECT', 'This booking was paid online');
+      must(['boarded', 'completed'].includes(b.status), 409, 'STATE', 'You can mark the fare paid once the rider is on board');
+      must(['cash', 'upi'].includes(method), 400, 'METHOD', 'Choose cash or UPI');
+      if (!b.paid_at) S.update('bookings', b.id, { paid_at: now(), pay_method: method, paid_by: uid === b.rider_id ? 'rider' : 'driver' });
+      return bookingView(S.get('bookings', b.id));
     }
 
     async function rate(uid, bookingId, { stars, comment }) {
@@ -623,8 +666,8 @@
       must(!ended, 410, 'EXPIRED', 'This trip ended more than 6 hours ago');
       return {
         rider: ru.name.split(' ')[0], status: b.status, rideStatus: r.status, pickup: b.pickup, drop: b.drop, pickupAt: b.pickup_at, boardedAt: b.boarded_at || null,
-        route: [r.origin, ...(r.via || []), r.dest], driver: { name: d.name, rating: publicUser(d).rating, verified: !!d.dl_verified },
-        vehicle: { model: v.model, color: v.color, plate: v.plate, privateVerified: v.reg_type === 'non-transport' },
+        route: [r.origin, ...(r.via || []), r.dest], driver: { name: d.name, rating: publicUser(d).rating, idVerified: !!d.id_verified },
+        vehicle: { model: v.model, color: v.color, plate: v.plate, privateVerified: v.reg_type === 'non-transport', selfDeclared: !!v.self_declared },
         live: r.last_at ? { lat: r.last_lat, lng: r.last_lng, at: r.last_at, by: r.last_by } : null,
         deviationKm: r.status === 'ongoing' ? r.deviation_km || 0 : 0, sos: !!b.sos_at, completedAt: r.completed_at || null
       };
@@ -680,7 +723,7 @@
       requestOtp, verifyOtp, me, updateProfile, addVehicle, suggestPrice, createRide, search, getRide,
       createBooking, confirmPayment, handleWebhook, cancelBooking, cancelRide, myTrips, myDrives,
       startRide, boardRider, completeRide, rate, wallet, withdraw, market, expireHolds,
-      verifyLicence, routeTraffic, boardQr, scanBoard, postLocation, sos, sharedTrip,
+      verifyLicence, verifyId, markPaid, routeTraffic, boardQr, scanBoard, postLocation, sos, sharedTrip,
       localities: async () => ({ zones: E.ZONES, localities: E.LOCALITIES, metroLines: metro?.available ? metro.lines() : [], metroStations: metro?.available ? metro.stations.map(s => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng, lines: s.lines })) : [], metroAttribution: metro?.attribution || null })
     };
   }

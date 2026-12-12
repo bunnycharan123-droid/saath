@@ -49,6 +49,12 @@ function httpKyc({ base, token }) {
       if (!d) return { found: false };
       return { found: true, dlNumber, name: d.name, dob: d.dob, validTill: d.doe || d.valid_till || null, classes: d.vehicle_classes || [], status: (d.status || 'ACTIVE').toUpperCase() };
     },
+    // Optional ID badge. Vendor endpoints follow the common Indian KYC API shape (pan, aadhaar-validation, driving-license, passport, voter-id).
+    async verifyId({ docType, docNumber }) {
+      const path = { pan: '/pan', aadhaar: '/aadhaar-validation', dl: '/driving-license', passport: '/passport', voter: '/voter-id' }[docType];
+      const d = await post(path, { id_number: docNumber });
+      return d ? { verified: d.valid !== false, name: d.name || d.full_name || null } : { verified: false };
+    },
     async lookupRC({ plate }) {
       const d = await post('/rc-full', { id_number: plate });
       if (!d) return { found: false };

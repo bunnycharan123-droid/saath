@@ -39,7 +39,7 @@ function createApp(opts = {}) {
   const { traffic, kyc, notify } = { ...services.fromEnv(env), ...(opts.providers || {}) };
   if (prod && (kyc.name === 'mock')) throw new Error('Configure KYC_API_BASE for licence and RC verification in production');
   const randomToken = () => crypto.randomBytes(12).toString('hex');
-  const svc = createService({ store, payments, kyc, traffic, notify, transit, metro, now, id, randomDigits, randomToken, exposeOtp: !prod, appUrl: env.APP_URL || '' });
+  const svc = createService({ store, payments, kyc, traffic, notify, transit, metro, now, id, randomDigits, randomToken, exposeOtp: !prod, appUrl: env.APP_URL || '', payMode: env.PAYMENT_MODE || 'direct' });
 
   if (env.SEED !== 'false' && !store.find('users', {}).length) seed(store, { now, id });
 
@@ -71,7 +71,7 @@ function createApp(opts = {}) {
 
   app.use(express.json({ limit: '100kb' }));
   app.get('/api/health', (req, res) => res.json({ ok: true, provider: payments.name }));
-  app.get('/api/config', (req, res) => res.json({ provider: payments.name, razorpayKeyId: env.RAZORPAY_KEY_ID || null, googleMapsKey: env.GOOGLE_MAPS_BROWSER_KEY || null, traffic: traffic.name, kyc: kyc.name, transit: transit.available ? { feedVersion: transit.feedVersion, attribution: transit.attribution } : null, demo: !prod }));
+  app.get('/api/config', (req, res) => res.json({ payMode: (env.PAYMENT_MODE || 'direct') === 'online' ? 'online' : 'direct', provider: payments.name, razorpayKeyId: env.RAZORPAY_KEY_ID || null, googleMapsKey: env.GOOGLE_MAPS_BROWSER_KEY || null, traffic: traffic.name, kyc: kyc.name, transit: transit.available ? { feedVersion: transit.feedVersion, attribution: transit.attribution } : null, demo: !prod }));
 
   for (const [method, p, auth, handler] of routes) {
     if (p === '/payments/mock/pay' && payments.name !== 'mock') continue;

@@ -1,4 +1,4 @@
-// End-to-end API test: sign up → offer ride → search → book → pay → board → complete → payout.
+// End-to-end API test in PAYMENT_MODE=online: sign up → offer ride → search → book → prepay → board → complete → payout.
 const test = require('node:test');
 const assert = require('node:assert');
 const { createApp } = require('../server/index');
@@ -6,7 +6,7 @@ const { createSqliteStore } = require('../server/sqlite-store');
 const E = require('../core/engine');
 
 let clock = new Date('2026-12-01T07:00:00+05:30').getTime();
-const { app, store } = createApp({ store: createSqliteStore(':memory:'), now: () => clock, env: { SEED: 'true', RAZORPAY_KEY_ID: '' } });
+const { app, store } = createApp({ store: createSqliteStore(':memory:'), now: () => clock, env: { SEED: 'true', RAZORPAY_KEY_ID: '', PAYMENT_MODE: 'online' } });
 let server, base;
 test.before(() => new Promise(r => { server = app.listen(0, () => { base = `http://127.0.0.1:${server.address().port}/api`; r(); }); }));
 test.after(() => server.close());
@@ -38,16 +38,11 @@ test('full ride, payment, escrow and payout lifecycle', async () => {
   const rider = await login('9123456781', 'Test Rider');
   const D = driver.token, R = rider.token;
 
-  assert.strictEqual((await call('POST', '/vehicles', { plate: 'TS09AB1234', seats: 4 }, D)).status, 400, 'licence required first');
-  const lic = await call('POST', '/me/licence', { dlNumber: 'TS09 2019 0001234', dob: '1995-04-12' }, D);
-  assert.ok(lic.licenceVerified);
-  const cab = await call('POST', '/vehicles', { plate: 'TS08UC5678', seats: 4 }, D);
-  assert.strictEqual(cab.status, 403); assert.match(cab.error.message, /commercial/);
-  const notMine = await call('POST', '/vehicles', { plate: 'TS10AB9999', seats: 4 }, D);
-  assert.strictEqual(notMine.error.code, 'OWNER_MISMATCH');
-  const veh = await call('POST', '/vehicles', { model: 'Maruti Swift', plate: 'TS 09 AB 1234', color: 'Red', seats: 4, fuel: 'petrol' }, D);
-  assert.strictEqual(veh.plate, 'TS09AB1234'); assert.ok(veh.verified); assert.strictEqual(veh.registrationType, 'non-transport');
-  assert.strictEqual((await call('POST', '/vehicles', { plate: 'TS09AB1234', seats: 4 }, R)).status, 400);
+  const undeclared = await call('POST', '/vehicles', { model: 'Maruti Swift', plate: 'TS09AB1234', seats: 4 }, D);
+  assert.strictEqual(undeclared.error.code, 'DECLARATION', 'driver must declare the car is private');
+  const veh = await call('POST', '/vehicles', { model: 'Maruti Swift', plate: 'TS 09 AB 1234', color: 'Red', seats: 4, fuel: 'petrol', privateCar: true }, D);
+  assert.strictEqual(veh.plate, 'TS09AB1234'); assert.ok(veh.selfDeclared);
+  assert.strictEqual((await call('POST', '/vehicles', { model: 'Swift', plate: 'TS09AB1234', seats: 4, privateCar: true }, R)).status, 409, 'same plate twice');
   await call('PATCH', '/me', { contacts: [{ name: 'Amma', phone: '9900011122' }], autoShare: true }, R);
   const departAt = clock + 40 * 60e3;
   const q = await call('POST', '/rides/quote', { origin: 'KPY', dest: 'GCB', via: ['KPH', 'HTC'], departAt, vehicleId: veh.id }, D);

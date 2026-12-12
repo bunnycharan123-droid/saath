@@ -21,7 +21,7 @@
   SaathSeed(store, { now, id });
   const compiled = SaathRoutes.map(([m, p, auth, h]) => ({ m, auth, h, re: new RegExp('^' + p.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$') }));
   window.SaathDemoBackend = {
-    config: { provider: 'mock', demo: true },
+    config: { provider: 'mock', demo: true, payMode: 'direct' },
     async request(method, path, body, token) {
       const [p, qs] = path.split('?');
       const r = compiled.find(x => x.m === method && x.re.test(p));

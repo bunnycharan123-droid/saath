@@ -26,6 +26,8 @@
         if (!/^[A-Z]{2}\d{13}$/.test(dl)) return { found: false };
         return { found: true, dlNumber: dl, name: expectedName, dob, validTill: '2041-05-31', classes: ['MCWG', 'LMV'], status: 'ACTIVE' };
       },
+      // Production: DigiLocker consent flow via a KYC vendor; the mock accepts any well-formed number.
+      async verifyId({ docType, docNumber, expectedName }) { return { verified: true, docType, name: expectedName }; },
       async lookupRC({ plate, expectedOwner }) {
         if (COMMERCIAL[plate]) return { found: true, plate, registrationType: 'transport', ...COMMERCIAL[plate], insuranceUpto: '2027-03-31', fitnessUpto: '2027-03-31', status: 'ACTIVE' };
         return { found: true, plate, registrationType: 'non-transport', vehicleClass: 'Motor Car (LMV)', permit: null, ownerName: OTHER_OWNER[plate] || expectedOwner, model: null, fuel: null, color: null, insuranceUpto: '2027-08-31', status: 'ACTIVE' };

@@ -1,6 +1,6 @@
 # Saath: carpooling for Hyderabad commuters
 
-Saath lets drivers who are already making a trip (for example Kukatpally to HITEC City at 8:40) publish the empty seats in their car. Riders whose pickup and drop lie along that route can book a seat. The rider pays through Razorpay. The money is held in escrow and goes to the driver's wallet only after the trip is completed. Drivers withdraw their earnings to UPI.
+Saath lets drivers who are already making a trip (for example Kukatpally to HITEC City at 8:40) publish the empty seats in their car. Riders whose pickup and drop lie along that route can book a seat. By default it works the way BlaBlaCar does in India: anyone signs in with their mobile number, drivers add their own private car without documents, the seat is booked instantly, and the rider pays the driver in cash or UPI at the end of the trip. Saath takes no fee and holds no money. A prepaid mode (Razorpay escrow, driver wallet, UPI payouts) is built in and can be switched on later with `PAYMENT_MODE=online`.
 
 The goal is fewer cars on the road. Every rider who shares a seat leaves a car at home, and the app tracks the km shared and the CO2 avoided.
 
@@ -16,17 +16,18 @@ The goal is fewer cars on the road. Every rider who shares a seat leaves a car a
 | Payments | `server/payments.js` | Razorpay Orders, Checkout signature verification, refunds, webhooks, RazorpayX UPI payouts, plus a signed mock for development |
 | Web app | `public/index.html` | Mobile-first app for riders and drivers with a live Hyderabad map |
 | Demo build | `scripts/build-demo.js` | Bundles the same service into the page so the app runs without a server |
-| Providers | `server/providers.js`, `core/mock-providers.js` | Google Routes API traffic, Vahan/Sarathi KYC, SMS/WhatsApp messaging, with development mocks |
-| Tests | `test/api.test.js` | Covers the whole money flow end to end (a forged signature is rejected, seat holds expire, refunds work, the ledger nets to zero), plus licence and RC checks with taxi rejection, QR boarding and wrong-car detection, deviation alerts, SOS, the share link and the daily ride cap |
+| Providers | `server/providers.js`, `core/mock-providers.js` | Google Routes API traffic, optional ID check, SMS/WhatsApp messaging, with development mocks |
+| Tests | `test/*.test.js` | `direct.test.js` covers the default flow (no-document car, optional ID, instant booking, pay the driver, late-cancel record). `api.test.js` covers the prepaid mode end to end (a forged signature is rejected, seat holds expire, refunds work, the ledger nets to zero), plus QR boarding and wrong-car detection, deviation alerts, SOS, the share link and the daily ride cap |
 
-## Private cars only: no taxis or cabs
+## Onboarding and trust (the BlaBlaCar model)
 
-Drivers must pass these checks before they can offer a ride:
+There is no licence or RC check, so there is no per-driver verification cost and no regulator-grade KYC to run.
 
-1. **Driving licence (Sarathi):** the licence number and date of birth are verified. The licence must be valid, the name on it must match the profile, and one licence can be linked to only one account.
-2. **Vehicle RC (Vahan):** the registration is looked up, and the app **refuses any transport/commercial registration**. That covers yellow-plate vehicles, Motor Cab or LMV-TR, Maxi Cab, and anything with a tourist or contract-carriage permit. Insurance must be current, the vehicle must not be blacklisted, and the RC owner must be the driver or a declared spouse, parent, child or sibling. A plate can be registered on only one account, and each driver can register up to 2 cars.
-3. **Behaviour caps:** each driver can offer at most **2 rides a day** (out and back) and **10 a week**. Fares are capped at the cost-share band, so a full car only recovers its running cost and doing cab work through Saath doesn't pay.
-4. Rides are shown only for verified private cars, and riders see a "Private registration checked on Vahan" badge.
+1. **Mobile number (OTP):** required for everyone. This is the only mandatory check.
+2. **Self-declared private car:** the driver enters plate, model, colour and fuel, and ticks a declaration that it is their own private (white-plate) car, not a taxi or commercial vehicle. A plate can be on only one account; up to 2 cars per driver.
+3. **Optional government ID:** Aadhaar, PAN, driving licence, passport or voter ID earns a "ID verified" badge that riders look for. Only the document type and last 4 characters are stored. In production this runs through DigiLocker or a KYC vendor, paid per check only for members who opt in (`KYC_API_BASE`).
+4. **Reputation:** star ratings, trip count, and late cancellations (under 2 hours) shown on the profile.
+5. **Behaviour caps that keep it carpooling, not cab work:** at most **2 rides a day** and **10 a week** per driver, and fares capped at a share of running cost.
 
 ## Live traffic (Google Maps)
 
@@ -100,15 +101,26 @@ The band keeps fares in cost-sharing territory: a full car recovers roughly its 
 
 ## Money flow
 
+**Default, `PAYMENT_MODE=direct` (BlaBlaCar India model):**
+
+```
+Book     → seat confirmed instantly; no payment, no booking fee
+Board    → rider scans the driver's QR (or gives the 4-digit code)
+Pay      → rider pays the driver in cash, or by UPI from a QR/deep link to the driver's own UPI ID
+           either side taps "paid by UPI" / "got cash" so the trip record is complete
+Cancel   → free; cancellations within 2 h of departure are counted on the profile
+No money ever passes through Saath, so there is no escrow, no gateway, no payout and no GST on fees.
+```
+
+**Optional, `PAYMENT_MODE=online` (prepaid escrow, for when you want to charge a fee):**
+
 ```
 Book    → seat held 10 min, Razorpay order created
 Pay     → signature verified (or webhook payment.captured)
           gateway −amount │ escrow +fare │ platform +fee
-Board   → driver enters rider's 4-digit code
 Complete→ escrow −fare │ driver wallet +fare
 Withdraw→ driver wallet −x │ payout +x  (RazorpayX UPI)
 Cancel  → rider ≥2h before: fare refunded (fee kept); ≥15 min: 50%; later: none, driver compensated
-          driver cancels: everything refunded, including the fee
 No-show → driver keeps 50%, rider refunded 50%
 ```
 
@@ -116,15 +128,14 @@ No-show → driver keeps 50%, rider refunded 50%
 
 All endpoints are under `/api` and use JSON. Send `Authorization: Bearer <token>` except on `auth/*`, `localities` and `market`.
 
-`POST auth/otp` · `POST auth/verify` · `GET|PATCH me` · `POST me/licence` · `POST vehicles` · `GET traffic?from&to&via&at` · `GET rides/:id/board-qr` · `POST rides/:id/location` · `POST bookings/:id/scan|location|sos` · `GET share/:token` · `POST rides/quote` · `POST rides` · `GET rides/search?from&to&after&seats` · `GET rides/:id?from&to` · `POST rides/:id/start|complete|cancel` · `GET drives` · `GET trips` · `POST bookings` · `POST bookings/:id/confirm|cancel|board|rate` · `GET wallet` · `POST wallet/withdraw` · `GET market` · `POST webhooks/razorpay`
+`POST auth/otp` · `POST auth/verify` · `GET|PATCH me` · `POST me/id` · `POST vehicles` · `GET traffic?from&to&via&at` · `GET rides/:id/board-qr` · `POST rides/:id/location` · `POST bookings/:id/scan|location|sos` · `GET share/:token` · `POST rides/quote` · `POST rides` · `GET rides/search?from&to&after&seats` · `GET rides/:id?from&to` · `POST rides/:id/start|complete|cancel` · `GET drives` · `GET trips` · `POST bookings` · `POST bookings/:id/confirm|cancel|board|paid|rate` · `GET wallet` · `POST wallet/withdraw` · `GET market` · `POST webhooks/razorpay`
 
 ## Before going live
 
 - **Regulation:** get a legal opinion and the Telangana Transport Department's position before launch. Carrying passengers in private (non-transport) cars through an app is regulated under the Motor Vehicles Act and the MoRTH Motor Vehicle Aggregator Guidelines, and it depends on state permission. The cost-share cap and the absence of driver profit are designed to support a carpooling (not taxi) position, but that has to be confirmed.
-- **KYC:** verify driving licence and RC through Vahan/Sarathi APIs (via an API provider such as DigiLocker). Verify riders by Aadhaar-based eKYC or office email.
+- **ID badge:** connect DigiLocker or a KYC vendor for the optional ID badge (pay only per member who opts in).
 - **Maps:** add Places autocomplete so riders can use any address, not only the built-in localities. Google Maps keys are already supported.
-- **KYC vendor:** set `KYC_API_BASE`/`KYC_API_TOKEN` and check the field mapping in `server/providers.js` against your vendor's Vahan/Sarathi response format.
 - **SMS:** OTP, trip-share, deviation and SOS messages go to `SMS_WEBHOOK_URL` (MSG91, Gupshup and similar), which needs DLT template registration in India. Staff a safety desk number in `SAFETY_DESK_PHONE`.
 - **Native app:** wrap the app (or rebuild it) as an Android/iOS app for background GPS during trips. Browsers stop location updates when the screen is off.
 - **Infrastructure:** Postgres (replace `sqlite-store.js`), Redis for the rate limits, a job runner for hold expiry and refunds, and push notifications.
-- **Payments:** Razorpay KYC for a marketplace, RazorpayX or Route for driver payouts, GST on the service fee, and TDS (194-O) review.
+- **Payments:** none needed in direct mode. If you later switch on `PAYMENT_MODE=online`: Razorpay marketplace KYC, RazorpayX or Route for driver payouts, GST on the service fee, and TDS (194-O) review.
