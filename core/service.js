@@ -288,7 +288,37 @@
         out.push(rideCard(r, { match: m, quote: q, ...(await timing(r, m, from, to)) }));
       }
       out.sort((a, b) => a.pickupAt - b.pickupAt);
-      return { from, to, results: out, bus: transit?.busOption(from, to) || null, metro: metro?.metroOption(from, to, after) || null, transit: transit?.available ? { attribution: transit.attribution } : null, market: { level: out[0]?.quote.level || 'balanced', supplySeats: out.reduce((a, r) => a + r.seatsLeft, 0) } };
+      const combos = metro?.available ? await comboSearch(uid, { from, to, after, until, seats, u }) : [];
+      return { from, to, results: out, combos, bus: transit?.busOption(from, to) || null, metro: metro?.metroOption(from, to, after) || null, transit: transit?.available ? { attribution: transit.attribution } : null, market: { level: out[0]?.quote.level || 'balanced', supplySeats: out.reduce((a, r) => a + r.seatsLeft, 0) } };
+    }
+
+    // Car + Metro: a shared car for the part the Metro does not cover (first or last mile, or a cross-town gap).
+    async function comboSearch(uid, { from, to, after, until, seats, u }) {
+      const direct = metro.metroOption(from, to, after);
+      const hubs = E.LOCALITIES.filter(l => l.code !== from && l.code !== to && metro.meetAt(l.code, 0.6));
+      const rides = S.find('rides', { status: 'scheduled' }, r => r.depart_at >= after - 30 * 6e4 && r.depart_at <= until && r.depart_at > now())
+        .filter(r => r.driver_id !== uid && r.seats_left >= seats && !(r.women_only && u.gender !== 'female'));
+      const cands = [];
+      for (const r of rides) for (const h of hubs) {
+        const m1 = E.match(r, from, h.code);            // car first, then Metro
+        if (m1) { const mo = metro.metroOption(h.code, to, after); if (mo && mo.rideMin >= 6 && mo.from.walkMin <= 8 && m1.segmentKm >= 2) cands.push({ r, m: m1, carFrom: from, carTo: h.code, mo, order: 'car-metro' }); }
+        const m2 = E.match(r, h.code, to);              // Metro first, then car
+        if (m2) { const mo = metro.metroOption(from, h.code, after); if (mo && mo.rideMin >= 6 && mo.to.walkMin <= 8 && m2.segmentKm >= 2) cands.push({ r, m: m2, carFrom: h.code, carTo: to, mo, order: 'metro-car' }); }
+      }
+      const out = [];
+      for (const c of cands) {
+        const t = await timing(c.r, c.m, c.carFrom, c.carTo);
+        let start, arrive;
+        if (c.order === 'car-metro') { start = t.pickupAt; arrive = t.dropAt + (c.mo.totalMin) * 6e4; }
+        else { start = t.pickupAt - c.mo.totalMin * 6e4; arrive = t.dropAt; if (start < after - 15 * 6e4) continue; }
+        const q = quoteFor(c.r, c.m, c.carFrom, c.carTo);
+        out.push({ ride: rideCard(c.r, { match: c.m, quote: q, ...t }), order: c.order, carFrom: c.carFrom, carTo: c.carTo, hub: E.BY_CODE[c.order === 'car-metro' ? c.carTo : c.carFrom].name,
+          metro: c.mo, startAt: start, arriveAt: arrive, totalMin: Math.round((arrive - start) / 6e4), price: q.total + (c.mo.fare || 0) * 100, carFare: q.total, metroFare: c.mo.fare, carKm: c.m.segmentKm });
+      }
+      // one best option per ride, fastest first; keep only ones that beat the Metro alone or fill a gap it can't
+      const best = new Map();
+      for (const o of out.sort((a, b) => a.arriveAt - b.arriveAt)) if (!best.has(o.ride.id)) best.set(o.ride.id, o);
+      return [...best.values()].filter(o => !direct || o.totalMin < direct.totalMin + 5).slice(0, 3);
     }
 
     async function getRide(uid, rideId, { from, to } = {}) {

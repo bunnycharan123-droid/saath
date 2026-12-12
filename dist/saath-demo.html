@@ -3331,7 +3331,37 @@ var qrcode = function() {
         out.push(rideCard(r, { match: m, quote: q, ...(await timing(r, m, from, to)) }));
       }
       out.sort((a, b) => a.pickupAt - b.pickupAt);
-      return { from, to, results: out, bus: transit?.busOption(from, to) || null, metro: metro?.metroOption(from, to, after) || null, transit: transit?.available ? { attribution: transit.attribution } : null, market: { level: out[0]?.quote.level || 'balanced', supplySeats: out.reduce((a, r) => a + r.seatsLeft, 0) } };
+      const combos = metro?.available ? await comboSearch(uid, { from, to, after, until, seats, u }) : [];
+      return { from, to, results: out, combos, bus: transit?.busOption(from, to) || null, metro: metro?.metroOption(from, to, after) || null, transit: transit?.available ? { attribution: transit.attribution } : null, market: { level: out[0]?.quote.level || 'balanced', supplySeats: out.reduce((a, r) => a + r.seatsLeft, 0) } };
+    }
+
+    // Car + Metro: a shared car for the part the Metro does not cover (first or last mile, or a cross-town gap).
+    async function comboSearch(uid, { from, to, after, until, seats, u }) {
+      const direct = metro.metroOption(from, to, after);
+      const hubs = E.LOCALITIES.filter(l => l.code !== from && l.code !== to && metro.meetAt(l.code, 0.6));
+      const rides = S.find('rides', { status: 'scheduled' }, r => r.depart_at >= after - 30 * 6e4 && r.depart_at <= until && r.depart_at > now())
+        .filter(r => r.driver_id !== uid && r.seats_left >= seats && !(r.women_only && u.gender !== 'female'));
+      const cands = [];
+      for (const r of rides) for (const h of hubs) {
+        const m1 = E.match(r, from, h.code);            // car first, then Metro
+        if (m1) { const mo = metro.metroOption(h.code, to, after); if (mo && mo.rideMin >= 6 && mo.from.walkMin <= 8 && m1.segmentKm >= 2) cands.push({ r, m: m1, carFrom: from, carTo: h.code, mo, order: 'car-metro' }); }
+        const m2 = E.match(r, h.code, to);              // Metro first, then car
+        if (m2) { const mo = metro.metroOption(from, h.code, after); if (mo && mo.rideMin >= 6 && mo.to.walkMin <= 8 && m2.segmentKm >= 2) cands.push({ r, m: m2, carFrom: h.code, carTo: to, mo, order: 'metro-car' }); }
+      }
+      const out = [];
+      for (const c of cands) {
+        const t = await timing(c.r, c.m, c.carFrom, c.carTo);
+        let start, arrive;
+        if (c.order === 'car-metro') { start = t.pickupAt; arrive = t.dropAt + (c.mo.totalMin) * 6e4; }
+        else { start = t.pickupAt - c.mo.totalMin * 6e4; arrive = t.dropAt; if (start < after - 15 * 6e4) continue; }
+        const q = quoteFor(c.r, c.m, c.carFrom, c.carTo);
+        out.push({ ride: rideCard(c.r, { match: c.m, quote: q, ...t }), order: c.order, carFrom: c.carFrom, carTo: c.carTo, hub: E.BY_CODE[c.order === 'car-metro' ? c.carTo : c.carFrom].name,
+          metro: c.mo, startAt: start, arriveAt: arrive, totalMin: Math.round((arrive - start) / 6e4), price: q.total + (c.mo.fare || 0) * 100, carFare: q.total, metroFare: c.mo.fare, carKm: c.m.segmentKm });
+      }
+      // one best option per ride, fastest first; keep only ones that beat the Metro alone or fill a gap it can't
+      const best = new Map();
+      for (const o of out.sort((a, b) => a.arriveAt - b.arriveAt)) if (!best.has(o.ride.id)) best.set(o.ride.id, o);
+      return [...best.values()].filter(o => !direct || o.totalMin < direct.totalMin + 5).slice(0, 3);
     }
 
     async function getRide(uid, rideId, { from, to } = {}) {
@@ -4086,6 +4116,7 @@ V.results = () => {
   <p class="sm mut" style="margin:4px 0 10px">${res.results.length} car${res.results.length === 1 ? '' : 's'} on your route · prices ${esc({ high: 'higher than usual — high demand', low: 'lower than usual', balanced: 'normal for this time' }[res.market.level])}</p>
   <div class="hscroll" style="margin-bottom:8px">${fl.map(([k, l]) => `<button class="chip" data-act="filter" data-k="${k}" aria-pressed="${S.filter === k}">${l}</button>`).join('')}</div>
   ${list.length ? list.map(rideOpt).join('') : `<div class="empty"><b>No cars on this route yet</b>Try a later time or a nearby pickup — or offer this ride yourself, others are searching too.<div class="sp"></div><button class="btn sm primary" data-act="go" data-v="drive">Offer this ride</button></div>`}
+  ${comboCards(res)}
   ${metroCard(res)}
   ${busCard(res)}
   ${sel ? `<div class="sticky"><button class="btn primary block" data-act="open" data-id="${esc(sel.id)}">Choose ${esc(sel.driver.name.split(' ')[0])} · ${rs(sel.quote.total * f.seats)}</button></div>` : ''}`;
@@ -4098,6 +4129,20 @@ function rideOpt(r) {
       <span class="meta" style="display:block">${hm(r.pickupAt)} pickup · ${esc(inMin(r.pickupAt))} · drop ${hm(r.dropAt)}</span>
       <span class="tags">${r.vehicle.fuel === 'ev' ? '<span class="tag g">Electric</span>' : ''}${r.womenOnly ? '<span class="tag b">Women only</span>' : ''}${q.level === 'high' ? '<span class="tag a">Busy</span>' : q.level === 'low' ? '<span class="tag g">Great price</span>' : ''}${tTag(r.traffic)}<span class="tag">${r.seatsLeft} left</span></span></span>
     <span class="pr"><b>${rs(q.total)}</b><s>${esc(r.vehicle.model)}</s></span></button>`;
+}
+const lf = () => S.leg?.from || S.find.from, lt = () => S.leg?.to || S.find.to;
+function comboCards(res) {
+  const cs = res.combos || []; if (!cs.length) return '';
+  return `<p class="sec">Car + Metro</p>` + cs.map(c => {
+    const r = c.ride, m = c.metro, pills = m.lines.map(l => `<span class="tag" style="background:${esc(l.color)};color:#fff">${esc(l.name)}</span>`).join(' ');
+    const legs = c.order === 'car-metro'
+      ? `${esc(r.driver.name.split(' ')[0])}'s car to <span style="font-weight:600;color:var(--ink,#111)">${esc(m.from.name)}</span> (${c.carKm} km), then Metro to ${esc(m.to.name)}`
+      : `Metro to <span style="font-weight:600;color:var(--ink,#111)">${esc(m.to.name)}</span>, then ${esc(r.driver.name.split(' ')[0])}'s car (${c.carKm} km) to your stop`;
+    return `<button class="opt ride" data-act="open" data-id="${esc(r.id)}" data-f="${esc(c.carFrom)}" data-t="${esc(c.carTo)}" style="grid-template-columns:76px minmax(0,1fr) auto">
+      ${carSvg(r.vehicle.color)}
+      <span><b>${hm(c.startAt)} → ${hm(c.arriveAt)}</b><span class="meta" style="display:block">${legs}${m.changeAt ? ` · change at ${esc(m.changeAt)}` : ''}</span><span class="tags">${pills}<span class="tag g">Car + Metro</span>${tTag(r.traffic)}</span></span>
+      <span class="pr"><b>${rs(c.price)}</b><s>${c.totalMin} min</s><s>car ${rs(c.carFare)} + metro ₹${m.fare ?? '–'}</s></span></button>`;
+  }).join('') + `<p class="xs mut" style="margin:4px 0 8px">Price = car seat + Metro fare. You pay the car seat here; buy the Metro ticket at the station or on the HMRL app.</p>`.replace("${'${'}fare}", '');
 }
 function metroCard(res) {
   const m = res.metro; if (!m) return '';
@@ -4123,8 +4168,8 @@ V.ride = () => {
   <p class="sm" style="margin:10px 0 2px">${esc(r.vehicle.color)} ${esc(r.vehicle.model)} · ${esc(fuelTag(r.vehicle.fuel))} · <span class="badge">${I.shield.replace('<svg', '<svg width="13" height="13"')}Private car, checked on Vahan</span></p>
   ${r.notes ? `<p class="sm mut">“${esc(r.notes)}”</p>` : ''}
   <div class="stops">
-    <div><b>${hm(r.pickupAt)} · ${esc(r.meetPickup ? r.meetPickup.name : name(S.find.from))}</b><small>${r.meetPickup ? (r.meetPickup.kind === 'metro' ? `Meet outside the station — CCTV-covered and staffed · ${r.meetPickup.walkMin} min walk from ${esc(name(S.find.from))}` : `Busy TGSRTC stop in ${esc(name(S.find.from))} — public, easy to find`) : `${esc(zoneOf(S.find.from))}${m.pickupDetourKm > 0.3 ? ` · ${m.pickupDetourKm} km from the car's route` : ' · on the car\'s route'}`}</small></div>
-    <div class="d"><b>${hm(r.dropAt)} · ${esc(r.meetDrop ? r.meetDrop.name : name(S.find.to))}</b><small>${m.segmentKm} km · ${r.traffic.durationMin} min · ${esc(TRAFFIC[r.traffic.level].toLowerCase())}${r.traffic.delayMin >= 3 ? ` (+${r.traffic.delayMin} min)` : ''}${r.traffic.source === 'google' ? ' · live' : ''}</small></div>
+    <div><b>${hm(r.pickupAt)} · ${esc(r.meetPickup ? r.meetPickup.name : name(lf()))}</b><small>${r.meetPickup ? (r.meetPickup.kind === 'metro' ? `Meet outside the station — CCTV-covered and staffed · ${r.meetPickup.walkMin} min walk from ${esc(name(lf()))}` : `Busy TGSRTC stop in ${esc(name(lf()))} — public, easy to find`) : `${esc(zoneOf(lf()))}${m.pickupDetourKm > 0.3 ? ` · ${m.pickupDetourKm} km from the car's route` : ' · on the car\'s route'}`}</small></div>
+    <div class="d"><b>${hm(r.dropAt)} · ${esc(r.meetDrop ? r.meetDrop.name : name(lt()))}</b><small>${m.segmentKm} km · ${r.traffic.durationMin} min · ${esc(TRAFFIC[r.traffic.level].toLowerCase())}${r.traffic.delayMin >= 3 ? ` (+${r.traffic.delayMin} min)` : ''}${r.traffic.source === 'google' ? ' · live' : ''}</small></div>
   </div>
   <details class="fare"><summary><span>Fare per seat</span><span>${rs(q.total)} ${I.chev}</span></summary>
     <div class="kv" style="padding-bottom:10px"><span>Fuel + upkeep share for ${m.segmentKm} km</span><span class="r">${rs(q.base)}</span>
@@ -4501,14 +4546,15 @@ const A = {
   filter: d => { S.filter = d.k; S.sel = null; render(); },
   sel: d => { S.sel = d.id; render(); },
   open: async d => {
-    const r = S.results.results.find(x => x.id === d.id);
-    S.ride = await api('GET', `/rides/${d.id}?from=${S.find.from}&to=${S.find.to}`);
+    const r = S.results.results.find(x => x.id === d.id) || (S.results.combos || []).map(c => c.ride).find(x => x.id === d.id);
+    S.leg = d.f ? { from: d.f, to: d.t } : null;
+    S.ride = await api('GET', `/rides/${d.id}?from=${lf()}&to=${lt()}`);
     S.rideSeats = Math.min(S.find.seats, r.seatsLeft);
-    S.focus = { codes: [r.origin, ...r.via, r.dest], from: S.find.from, to: S.find.to, rideId: r.id };
+    S.focus = { codes: [r.origin, ...r.via, r.dest], from: lf(), to: lt(), rideId: r.id };
     S.view = 'ride'; $('#view').scrollTop = 0; render();
   },
   seats: d => { S.rideSeats = Math.max(1, Math.min(S.ride.seatsLeft, 4, S.rideSeats + Number(d.d))); render(); },
-  book: async (d, el) => { el.disabled = true; try { openCheckout(await api('POST', '/bookings', { rideId: S.ride.id, from: S.find.from, to: S.find.to, seats: S.rideSeats })); } finally { el.disabled = false; } },
+  book: async (d, el) => { el.disabled = true; try { openCheckout(await api('POST', '/bookings', { rideId: S.ride.id, from: lf(), to: lt(), seats: S.rideSeats })); } finally { el.disabled = false; } },
   closesheet: async () => {
     stopCam(); sheet('');
     const c = S.checkout; S.checkout = null; clearInterval(holdTimer);
