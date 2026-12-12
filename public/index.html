@@ -1506,7 +1506,7 @@ async function savingsCard() {
   S.saveCard = { url, cv, s };
   const msg = `My month on Saath: saved ₹${Math.round(s.saved / 100)} and ${s.co2Kg} kg CO₂ by sharing rides in Hyderabad.`;
   sheet(`<div class="between"><h2>${esc(t('savings'))}</h2><button class="iconbtn" data-act="closesheet" aria-label="Close">✕</button></div><div class="sp2"></div><img class="savecard" src="${url}" alt="${esc(msg)}"><div class="sp2"></div>
-    <div class="row2"><button class="btn primary" data-act="sharecard">${esc(t('share'))}</button><a class="btn" href="${url}" download="saath-${esc(s.month)}.png">Download</a></div><div class="sp2"></div>
+    ${DEMO ? `<button class="btn primary block" data-act="sharecard">${esc(t('share'))}</button><p class="note" style="text-align:center">Long-press or right-click the card to save it.</p>` : `<div class="row2"><button class="btn primary" data-act="sharecard">${esc(t('share'))}</button><a class="btn" href="${url}" download="saath-${esc(s.month)}.png">Download</a></div>`}<div class="sp2"></div>
     <a class="btn block" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${I.wa.replace('<svg', '<svg width="20" height="20"')} Share on WhatsApp</a>
     <p class="note">Savings compare what you paid with the fuel and upkeep of driving the same km in your own petrol car.</p>`);
 }
