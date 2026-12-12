@@ -99,8 +99,10 @@ for (const [k, p] of pairs) outPairs[k] = [p.n, p.am, p.pm, [...p.r].sort((x, y)
 // Stop clusters by name
 const clusters = new Map();
 for (const s of stops.values()) {
-  const key = s.name.toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
-  let c = clusters.get(key); if (!c) clusters.set(key, (c = { name: s.name, lat: 0, lng: 0, n: 0, trips: 0 }));
+  // "KPHB Twd Koti" and "KPHB Twd Miyapur" are the two sides of one stop: cluster them
+  const clean = s.name.replace(/\s+(twd|towards)\b.*$/i, '').replace(/[\s,.-]+$/, '').trim();
+  const key = clean.toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  let c = clusters.get(key); if (!c) clusters.set(key, (c = { name: clean, lat: 0, lng: 0, n: 0, trips: 0 }));
   c.lat += s.lat; c.lng += s.lng; c.n++; c.trips += s.trips;
 }
 const cl = [...clusters.values()].map(c => ({ name: c.name, lat: +(c.lat / c.n).toFixed(5), lng: +(c.lng / c.n).toFixed(5), trips: c.trips })).sort((a, b) => b.trips - a.trips);

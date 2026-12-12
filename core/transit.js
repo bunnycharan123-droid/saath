@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function (E, D) {
   'use strict';
   const data = D && D.pairs ? D : { pairs: {}, pick: {}, hubs: [], summary: null };
-  const title = s => String(s).toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()).replace(/\b(Mmts|Ts|Rtc|Jntu|Hitec|Ibs|Ecil|Bhel|Nit|Hcu)\b/gi, w => w.toUpperCase());
+  const title = s => String(s).toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()).replace(/\b(Mmts|Ts|Rtc|Jntu|Hitec|Ibs|Ecil|Bhel|Nit|Hcu|Kphb|Iiit|Mgbs|Jbs|Cbs|Idpl|Rgia|Lb|Sr|X)\b/gi, w => w.toUpperCase());
 
   // Register busy bus hubs as additional localities (zone = nearest base locality's zone).
   const base = E.LOCALITIES.slice();
