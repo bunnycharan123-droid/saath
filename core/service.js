@@ -437,6 +437,7 @@
         farePerSeat: b.fare_per_seat, fare: b.fare, fee: b.fee, amount: b.amount, multiplier: b.multiplier,
         holdUntil: b.hold_until, pickupAt: b.pickup_at, otp: ['confirmed', 'boarded'].includes(b.status) ? b.otp : null,
         meetPickup: meet(b.pickup), refund: b.refund || 0, rated: !!b.rated_driver, ride: r && rideCard(r), createdAt: b.created_at,
+        match: r ? E.match(r, b.pickup, b.drop) : null, dropAt: b.pickup_at + Math.round(b.segment_km / 22 * 36e5),
         shareToken: ['confirmed', 'boarded', 'completed'].includes(b.status) ? b.share_token : null,
         boardedBy: b.boarded_by || null, sosAt: b.sos_at || null,
         payMode: b.pay_mode || 'online', paidAt: b.paid_at || null, payMethod: b.pay_method || null, ...(H.bookingExtra ? H.bookingExtra(b, b.rider_id) : {}),
@@ -732,7 +733,11 @@
       for (const d of S.find('demand', {}, d => d.created_at > t - DAY)) { (corridors[d.corridor] ||= { corridor: d.corridor, seats: 0, rides: 0, demand: 0 }).demand++; }
       const list = Object.values(corridors).map(c => ({ ...c, multiplier: E.marketMultiplier({ demand: c.demand, supply: c.seats, peak: E.isPeak(slot) }) })).sort((a, b) => (b.demand + b.seats) - (a.demand + a.seats));
       const done = S.find('bookings', { status: 'completed' });
+      // cars leaving in the next hour (start point + initials), for "neighbours leaving near you"
+      const leaving = S.find('rides', { status: 'scheduled' }, r => r.depart_at > t && r.depart_at < t + 36e5).slice(0, 60)
+        .map(r => ({ origin: r.origin, via: r.via || [], departAt: r.depart_at, initials: (S.get('users', r.driver_id)?.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(), seats: r.seats_left }));
       return {
+        leaving,
         corridors: list.slice(0, 12),
         totals: {
           liveRides: S.find('rides', { status: 'scheduled' }, r => r.depart_at > t).length,

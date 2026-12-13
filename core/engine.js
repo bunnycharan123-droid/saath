@@ -113,7 +113,10 @@
       dropDetourKm: Math.round(b.d * 10) / 10,
       segmentKm: Math.round(segKm * 10) / 10,
       // minutes after departure that the driver reaches the pickup (~24 km/h city avg)
-      pickupEtaMin: Math.round((a.along * CFG.ROAD_FACTOR / 24) * 60)
+      pickupEtaMin: Math.round((a.along * CFG.ROAD_FACTOR / 24) * 60),
+      // where the rider's stretch sits on the driver's route (0 = driver's start, 1 = driver's end), for the route ribbon
+      ...(() => { const stops = pts.map(q => project(pts, q).along), tot = stops[stops.length - 1] || 1, f = x => Math.round(Math.min(1, Math.max(0, x / tot)) * 1000) / 1000;
+        return { pickupFrac: f(a.along), dropFrac: f(b.along), stopFracs: stops.map(f) }; })()
     };
   }
 
