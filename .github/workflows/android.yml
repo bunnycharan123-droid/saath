@@ -1,0 +1,58 @@
+name: Android app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Build the web app
+        run: |
+          npm ci
+          node scripts/build-demo.js
+
+      - name: Build the Android app
+        working-directory: mobile
+        run: |
+          npm install
+          mkdir -p www && cp ../dist/saath-demo.html www/index.html
+          npx cap add android
+          # camera (QR boarding) and location (pickup, live trip sharing)
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
+          npx @capacitor/assets generate --android --iconBackgroundColor '#6b1424' --iconBackgroundColorDark '#6b1424' --splashBackgroundColor '#6b1424' --splashBackgroundColorDark '#6b1424'
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/saath.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: saath-apk
+          path: saath.apk
+
+      - name: Publish to the app-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete app-latest --yes --cleanup-tag || true
+          gh release create app-latest saath.apk \
+            --title "Saath for Android (latest)" \
+            --notes "Built from ${GITHUB_SHA::7}. Install: open saath.apk on your Android phone and allow installing from this source."

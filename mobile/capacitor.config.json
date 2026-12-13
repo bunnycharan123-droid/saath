@@ -1,0 +1,7 @@
+{
+  "appId": "in.saath.app",
+  "appName": "Saath",
+  "webDir": "www",
+  "backgroundColor": "#6b1424",
+  "android": { "allowMixedContent": false }
+}
