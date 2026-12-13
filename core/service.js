@@ -266,13 +266,16 @@
       let v;
       try { v = await traffic.estimate({ from, to, via, departAt: Math.max(at, now()) }); }
       catch { const km = E.routeKm([from, ...(via || []), to]), t = E.trafficModel(from, to, at); v = { source: 'model', distanceKm: km, freeMin: E.freeFlowMin(km), durationMin: Math.round(E.freeFlowMin(km) * t.factor), factor: t.factor, level: t.level }; }
-      tCache.set(k, { v, exp: now() + 10 * 6e4 });
+      tCache.set(k, { v, exp: now() + (v.source === 'google' ? 5 : 10) * 6e4 }); // live answers kept 5 min
       if (tCache.size > 2000) tCache.clear();
       return H.adjustTraffic ? H.adjustTraffic(v, from, to, via, at) : v;
     }
     async function timing(r, m, from, to) {
-      const lead = E.trafficModel(r.origin, from, r.depart_at).factor;
-      const pickupAt = r.depart_at + Math.round(m.pickupEtaMin * 0.75 * lead) * 6e4;
+      // Driver's leg from their start to your pickup: live from Google when configured.
+      let pickupAt;
+      if (r.origin === from) pickupAt = r.depart_at;
+      else if (traffic.name === 'google') { const leg = await trafficFor(r.origin, from, [], r.depart_at); pickupAt = r.depart_at + leg.durationMin * 6e4; }
+      else { const lead = E.trafficModel(r.origin, from, r.depart_at).factor; pickupAt = r.depart_at + Math.round(m.pickupEtaMin * 0.75 * lead) * 6e4; }
       const t = await trafficFor(from, to, [], pickupAt);
       return { pickupAt, dropAt: pickupAt + t.durationMin * 6e4, meetPickup: meet(from), meetDrop: meet(to), traffic: { level: t.level, factor: t.factor, durationMin: t.durationMin, delayMin: Math.max(0, t.durationMin - t.freeMin), source: t.source } };
     }

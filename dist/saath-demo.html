@@ -3412,7 +3412,22 @@ var qrcode = function() {
   ];
   const CORR_DEMAND = [['NW', 'WIT', 26], ['SEC', 'WIT', 18], ['EAST', 'WIT', 22], ['SEC', 'CEN', 6], ['WIT', 'SOUTH', 9], ['WIT', 'SEC', 12], ['WIT', 'NW', 15]];
 
-  return function seed(store, { now, id }) {
+  // Live demo: keep the sample drivers' trips rolling, so there are always cars to book in the next few hours.
+  function topUp(store, { now, id }) {
+    const t = now(); let added = 0;
+    RIDES.forEach(([di, origin, via, dest, h, seats, notes, women], k) => {
+      const d = store.find('users', { phone: DRIVERS[di][0] })[0]; if (!d) return;
+      const v = store.find('vehicles', { user_id: d.id })[0]; if (!v) return;
+      const live = store.find('rides', { driver_id: d.id, origin, dest }, r => r.status === 'scheduled' && r.depart_at > t + 10 * 6e4);
+      if (live.length) return;
+      const lead = 0.5 + ((h * 10 + k * 7) % 110) / 10; // 0.5–11.5 h ahead, spread across the day
+      const depart = Math.round((t + lead * 36e5) / 3e5) * 3e5;
+      store.insert('rides', { id: id('ride'), driver_id: d.id, vehicle_id: v.id, origin, dest, via, depart_at: depart, seats_total: seats, seats_left: seats, distance_km: E.routeKm([origin, ...via, dest]), price_mode: 'market', fixed_fare_per_km: null, women_only: women, notes, status: 'scheduled', created_at: t, auto_accept_min: k % 3 === 0 ? 4.5 : null });
+      added++;
+    });
+    return added;
+  }
+  function seed(store, { now, id }) {
     const t = now();
     const users = DRIVERS.map(([phone, name, gender, model, plate, color, seats, fuel, rs, rc]) => {
       const u = { id: id('usr'), phone, name, gender, email: null, verified: 1, id_verified: rc > 30 ? 1 : 0, id_doc_type: rc > 30 ? 'aadhaar' : null, id_last4: rc > 30 ? phone.slice(-4) : null, upi: name.split(' ')[0].toLowerCase() + '@okicici', contacts: [], auto_share: 0, rating_sum: Math.round(rc * (4.5 + (rs % 5) / 10)), rating_count: rc, trips: rc + 3, co2_g: rc * 2100, km_shared: rc * 17, created_at: t - 200 * 864e5 };
@@ -3460,7 +3475,9 @@ var qrcode = function() {
       store.insert('demand', { id: id('dem'), corridor: E.corridor(pick(a), pick(b)), slot: t + ((i % 6) / 2) * 36e5 + (a === 'WIT' ? 9 * 36e5 : 0), kind: 'search', created_at: t - (i % 5) * 36e5 });
     }
     return users.map(x => x.u);
-  };
+  }
+  seed.topUp = topUp;
+  return seed;
 });
 
 </script>
@@ -4357,13 +4374,16 @@ var qrcode = function() {
       let v;
       try { v = await traffic.estimate({ from, to, via, departAt: Math.max(at, now()) }); }
       catch { const km = E.routeKm([from, ...(via || []), to]), t = E.trafficModel(from, to, at); v = { source: 'model', distanceKm: km, freeMin: E.freeFlowMin(km), durationMin: Math.round(E.freeFlowMin(km) * t.factor), factor: t.factor, level: t.level }; }
-      tCache.set(k, { v, exp: now() + 10 * 6e4 });
+      tCache.set(k, { v, exp: now() + (v.source === 'google' ? 5 : 10) * 6e4 }); // live answers kept 5 min
       if (tCache.size > 2000) tCache.clear();
       return H.adjustTraffic ? H.adjustTraffic(v, from, to, via, at) : v;
     }
     async function timing(r, m, from, to) {
-      const lead = E.trafficModel(r.origin, from, r.depart_at).factor;
-      const pickupAt = r.depart_at + Math.round(m.pickupEtaMin * 0.75 * lead) * 6e4;
+      // Driver's leg from their start to your pickup: live from Google when configured.
+      let pickupAt;
+      if (r.origin === from) pickupAt = r.depart_at;
+      else if (traffic.name === 'google') { const leg = await trafficFor(r.origin, from, [], r.depart_at); pickupAt = r.depart_at + leg.durationMin * 6e4; }
+      else { const lead = E.trafficModel(r.origin, from, r.depart_at).factor; pickupAt = r.depart_at + Math.round(m.pickupEtaMin * 0.75 * lead) * 6e4; }
       const t = await trafficFor(from, to, [], pickupAt);
       return { pickupAt, dropAt: pickupAt + t.durationMin * 6e4, meetPickup: meet(from), meetDrop: meet(to), traffic: { level: t.level, factor: t.factor, durationMin: t.durationMin, delayMin: Math.max(0, t.durationMin - t.freeMin), source: t.source } };
     }
@@ -5299,7 +5319,7 @@ async function loadMarket() {
     S.market = await api('GET', '/market');
     const t = S.market.totals;
     const top = S.market.corridors[0];
-    $('#stats').innerHTML = (G.map ? '<span class="pill"><span class="lv"></span>Live traffic</span>' : '') + `<span class="pill"><span class="lv"></span>${t.liveRides} cars sharing now</span>` + (top ? `<span class="pill">Busiest: ${esc(top.corridor.split('>').map(z => (SHORTZ[z] || z).split(/[ –&]/)[0]).join(' → '))} · ×${top.multiplier.toFixed(2)}</span>` : '');
+    $('#stats').innerHTML = (S.config.liveTraffic ? '<span class="pill"><span class="lv"></span>Live traffic · Google</span>' : G.map ? '<span class="pill"><span class="lv"></span>Live traffic</span>' : '') + `<span class="pill"><span class="lv"></span>${t.liveRides} cars sharing now</span>` + (top ? `<span class="pill">Busiest: ${esc(top.corridor.split('>').map(z => (SHORTZ[z] || z).split(/[ –&]/)[0]).join(' → '))} · ×${top.multiplier.toFixed(2)}</span>` : '');
   } catch { /* non-critical */ }
 }
 
@@ -5475,7 +5495,7 @@ V.ride = () => {
   ${r.notes ? `<p class="sm mut">“${esc(r.notes)}”</p>` : ''}
   <div class="stops">
     <div><b>${hm(r.pickupAt)} · ${esc(r.meetPickup ? r.meetPickup.name : name(lf()))}${r.meetPickup?.entrance ? ' · ' + esc(r.meetPickup.entrance) : ''}</b>${r.pickupNote ? `<small>Driver's note: ${esc(r.pickupNote)}</small>` : ''}<small>${r.meetPickup ? (r.meetPickup.kind === 'metro' ? `Meet outside the station — CCTV-covered and staffed · ${r.meetPickup.walkMin} min walk from ${esc(name(lf()))}` : `Busy TGSRTC stop in ${esc(name(lf()))} — public, easy to find`) : `${esc(zoneOf(lf()))}${m.pickupDetourKm > 0.3 ? ` · ${m.pickupDetourKm} km from the car's route` : ' · on the car\'s route'}`}</small></div>
-    <div class="d"><b>${hm(r.dropAt)} · ${esc(r.meetDrop ? r.meetDrop.name : name(lt()))}</b><small>${m.segmentKm} km · ${r.traffic.durationMin} min · ${esc(TRAFFIC[r.traffic.level].toLowerCase())}${r.traffic.delayMin >= 3 ? ` (+${r.traffic.delayMin} min)` : ''}${r.traffic.source === 'google' ? ' · live' : ''}</small></div>
+    <div class="d"><b>${hm(r.dropAt)} · ${esc(r.meetDrop ? r.meetDrop.name : name(lt()))}</b><small>${m.segmentKm} km · ${r.traffic.durationMin} min · ${esc(TRAFFIC[r.traffic.level].toLowerCase())}${r.traffic.delayMin >= 3 ? ` (+${r.traffic.delayMin} min)` : ''}${r.traffic.source === 'google' ? ' · live (Google)' : ' · estimated'}</small></div>
   </div>
   <details class="fare"><summary><span>Fare per seat</span><span>${rs(q.total)} ${I.chev}</span></summary>
     <div class="kv" style="padding-bottom:10px"><span>Fuel + upkeep share for ${m.segmentKm} km</span><span class="r">${rs(q.base)}</span>
@@ -5697,7 +5717,7 @@ V.account = () => {
   <details><summary class="btn sm" style="list-style:none;margin-top:8px">+ Add a car</summary><div class="sp2"></div>${vehicleForm()}</details>
   ${DIRECT() ? `<p class="sec">Receiving payments</p><form class="form" data-form="upi"><label class="f">Your UPI ID<input name="upi" value="${esc(m.upi || '')}" placeholder="name@okhdfc"></label><button class="btn block">Save</button><p class="xs mut">Riders on your car see a UPI QR for this ID and pay you directly at the end of the trip. Saath takes no commission.</p></form>` : ''}
   ${DEMO ? `<div class="demo"><b>Demo tools</b><p class="xs mut" style="margin:4px 0 10px">See rain mode, and the SMS/WhatsApp messages Saath sends you (reminders, car nearby, reached-home check).</p><div class="chips"><button class="chip" data-act="rain" aria-pressed="${!!S.raining}">${I.rain} Make it rain</button><button class="chip" data-act="inbox">Messages sent to me</button></div></div>` : ''}
-  ${DEMO ? `<div class="demo"><b>Demo accounts</b><p class="xs mut" style="margin:4px 0 10px">Switch to a driver to start a trip, show the boarding QR and get paid. Priya's Kukatpally → HITEC ride leaves soonest.</p><div class="chips">${[['9800000001', 'Priya (driver)'], ['9800000002', 'Arjun (EV driver)'], [S.homePhone || '9876543210', 'Back to my account']].map(([p, l]) => `<button class="chip" data-act="demoas" data-p="${p}">${l}</button>`).join('')}</div></div>` : ''}
+  ${DEMO || S.config.demo ? `<div class="demo"><b>Demo accounts</b><p class="xs mut" style="margin:4px 0 10px">Switch to a driver to start a trip, show the boarding QR and get paid. Priya's Kukatpally → HITEC ride leaves soonest.</p><div class="chips">${[['9800000001', 'Priya (driver)'], ['9800000002', 'Arjun (EV driver)'], [S.homePhone || '9876543210', 'Back to my account']].map(([p, l]) => `<button class="chip" data-act="demoas" data-p="${p}">${l}</button>`).join('')}</div></div>` : ''}
   <div class="sp"></div><button class="btn ghost block" data-act="signout">${I.out.replace('<svg', '<svg width="18" height="18"')} Sign out</button>
   <p class="xs mut" style="margin-top:14px">${S.metroAttr ? esc(S.metroAttr) + ' ' : ''}${window.SaathTransit?.available || S.config.transit ? 'Bus routes and stops: Contains data provided by TGSRTC.' : ''}</p>`;
 };
@@ -6082,7 +6102,7 @@ document.addEventListener('change', e => {
   if (!['notes', 'women', 'autoAccept', 'detour', 'circle', 'pickupNote', 'usual'].includes(n)) refreshQuote();
 });
 const F = {
-  otp: async fd => { const phone = fd.get('phone').replace(/\D/g, '').slice(-10); S.pendingName = fd.get('name'); const r = await api('POST', '/auth/otp', { phone }); S.otpPhone = phone; if (r.devCode) { S.demoCodes[phone] = r.devCode; toast(`${DEMO ? 'Demo' : 'Dev'} OTP ${r.devCode} — filled in for you`); } render(); },
+  otp: async fd => { const phone = fd.get('phone').replace(/\D/g, '').slice(-10); S.pendingName = fd.get('name'); const r = await api('POST', '/auth/otp', { phone }); S.otpPhone = phone; if (r.devCode) { S.demoCodes[phone] = r.devCode; toast(`${DEMO || S.config.demo ? 'Demo' : 'Dev'} OTP ${r.devCode} — filled in for you`); } render(); },
   verify: async fd => {
     S.homePhone ||= S.otpPhone; const keepRide = S.ride, after = S.afterLogin;
     await signIn(await api('POST', '/auth/verify', { phone: S.otpPhone, code: fd.get('code'), name: S.pendingName })); if (!S.find.from) S.find.from = 'KPY';

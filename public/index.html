@@ -712,7 +712,7 @@ async function loadMarket() {
     S.market = await api('GET', '/market');
     const t = S.market.totals;
     const top = S.market.corridors[0];
-    $('#stats').innerHTML = (G.map ? '<span class="pill"><span class="lv"></span>Live traffic</span>' : '') + `<span class="pill"><span class="lv"></span>${t.liveRides} cars sharing now</span>` + (top ? `<span class="pill">Busiest: ${esc(top.corridor.split('>').map(z => (SHORTZ[z] || z).split(/[ –&]/)[0]).join(' → '))} · ×${top.multiplier.toFixed(2)}</span>` : '');
+    $('#stats').innerHTML = (S.config.liveTraffic ? '<span class="pill"><span class="lv"></span>Live traffic · Google</span>' : G.map ? '<span class="pill"><span class="lv"></span>Live traffic</span>' : '') + `<span class="pill"><span class="lv"></span>${t.liveRides} cars sharing now</span>` + (top ? `<span class="pill">Busiest: ${esc(top.corridor.split('>').map(z => (SHORTZ[z] || z).split(/[ –&]/)[0]).join(' → '))} · ×${top.multiplier.toFixed(2)}</span>` : '');
   } catch { /* non-critical */ }
 }
 
@@ -888,7 +888,7 @@ V.ride = () => {
   ${r.notes ? `<p class="sm mut">“${esc(r.notes)}”</p>` : ''}
   <div class="stops">
     <div><b>${hm(r.pickupAt)} · ${esc(r.meetPickup ? r.meetPickup.name : name(lf()))}${r.meetPickup?.entrance ? ' · ' + esc(r.meetPickup.entrance) : ''}</b>${r.pickupNote ? `<small>Driver's note: ${esc(r.pickupNote)}</small>` : ''}<small>${r.meetPickup ? (r.meetPickup.kind === 'metro' ? `Meet outside the station — CCTV-covered and staffed · ${r.meetPickup.walkMin} min walk from ${esc(name(lf()))}` : `Busy TGSRTC stop in ${esc(name(lf()))} — public, easy to find`) : `${esc(zoneOf(lf()))}${m.pickupDetourKm > 0.3 ? ` · ${m.pickupDetourKm} km from the car's route` : ' · on the car\'s route'}`}</small></div>
-    <div class="d"><b>${hm(r.dropAt)} · ${esc(r.meetDrop ? r.meetDrop.name : name(lt()))}</b><small>${m.segmentKm} km · ${r.traffic.durationMin} min · ${esc(TRAFFIC[r.traffic.level].toLowerCase())}${r.traffic.delayMin >= 3 ? ` (+${r.traffic.delayMin} min)` : ''}${r.traffic.source === 'google' ? ' · live' : ''}</small></div>
+    <div class="d"><b>${hm(r.dropAt)} · ${esc(r.meetDrop ? r.meetDrop.name : name(lt()))}</b><small>${m.segmentKm} km · ${r.traffic.durationMin} min · ${esc(TRAFFIC[r.traffic.level].toLowerCase())}${r.traffic.delayMin >= 3 ? ` (+${r.traffic.delayMin} min)` : ''}${r.traffic.source === 'google' ? ' · live (Google)' : ' · estimated'}</small></div>
   </div>
   <details class="fare"><summary><span>Fare per seat</span><span>${rs(q.total)} ${I.chev}</span></summary>
     <div class="kv" style="padding-bottom:10px"><span>Fuel + upkeep share for ${m.segmentKm} km</span><span class="r">${rs(q.base)}</span>

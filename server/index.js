@@ -84,7 +84,7 @@ function createApp(opts = {}) {
     return m ? { from: m.from, text: m.text?.body || m.button?.text || '' } : req.body;
   };
   app.get('/api/health', (req, res) => res.json({ ok: true, provider: payments.name }));
-  app.get('/api/config', (req, res) => res.json({ waSim: !prod || demo, whatsappNumber: env.WHATSAPP_NUMBER || null, payMode: (env.PAYMENT_MODE || 'direct') === 'online' ? 'online' : 'direct', provider: payments.name, razorpayKeyId: env.RAZORPAY_KEY_ID || null, googleMapsKey: env.GOOGLE_MAPS_BROWSER_KEY || null, traffic: traffic.name, kyc: kyc.name, transit: transit.available ? { feedVersion: transit.feedVersion, attribution: transit.attribution } : null, demo: !prod || demo }));
+  app.get('/api/config', (req, res) => res.json({ waSim: !prod || demo, whatsappNumber: env.WHATSAPP_NUMBER || null, payMode: (env.PAYMENT_MODE || 'direct') === 'online' ? 'online' : 'direct', provider: payments.name, razorpayKeyId: env.RAZORPAY_KEY_ID || null, googleMapsKey: env.GOOGLE_MAPS_BROWSER_KEY || null, traffic: traffic.name, liveTraffic: traffic.name === 'google', kyc: kyc.name, transit: transit.available ? { feedVersion: transit.feedVersion, attribution: transit.attribution } : null, demo: !prod || demo }));
 
   for (const [method, p, auth, handler] of routes) {
     if (p === '/payments/mock/pay' && payments.name !== 'mock') continue;
