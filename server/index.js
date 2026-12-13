@@ -45,6 +45,7 @@ function createApp(opts = {}) {
   const svc = createService({ store, payments, kyc, traffic, notify, transit, metro, now, id, randomDigits, randomToken, exposeOtp: !prod || demo, appUrl: env.APP_URL || '', payMode: env.PAYMENT_MODE || 'direct', weather, trains, flights, calls, rail, hotspots, adminToken: env.ADMIN_TOKEN || null });
 
   if (env.SEED !== 'false' && !store.find('users', {}).length) seed(store, { now, id });
+  if (demo) seed.schoolRun(store, { now, id });
 
   // ---- tokens (HS256 JWT) ----
   const b64 = s => Buffer.from(s).toString('base64url');

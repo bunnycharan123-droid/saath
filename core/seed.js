@@ -50,6 +50,37 @@
     });
     return added;
   }
+  // School Run sample: four Green Meadows families take turns to Little Oaks School (fictional names).
+  // Also run on its own (live demo servers created before this feature).
+  function schoolRun(store, { now, id }) {
+    const t = now(), meadows = store.find('circles', { kind: 'society', code: '482193' })[0];
+    if (!meadows || store.find('pools', { circle_id: meadows.id }).length) return false;
+    const byPhone = ['9800000001', '9800000002', '9800000003', '9800000004', '9800000005', '9800000006', '9800000007', '9800000008'].map(ph => ({ u: store.find('users', { phone: ph })[0] }));
+    if ([3, 4, 5, 6].some(i => !byPhone[i].u)) return false;
+    const users = byPhone;
+    for (const i of [3, 4, 5, 6]) if (!store.find('members', { circle_id: meadows.id, user_id: users[i].u.id }).length) store.insert('members', { id: id('mem'), circle_id: meadows.id, user_id: users[i].u.id, status: 'active', joined_at: t - 30 * 864e5 });
+    {
+      const pad = n => String(n).padStart(2, '0'), ymd = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+      const pool = { id: id('pool'), circle_id: meadows.id, school: 'Little Oaks School', area: 'KDP', home: 'MYP', direction: 'to_school', time: '07:45', days: [1, 2, 3, 4, 5], seats: 4, created_by: users[5].u.id, active: 1, created_at: t - 40 * 864e5 };
+      store.insert('pools', pool);
+      let n = 0; const kid = (name, grade) => ({ id: id('kid'), name, grade, code: 'SRK-' + String(10000000 + (++n) * 7919).slice(-8) });
+      const fam = [[5, [kid('Aarav', 'Class 4')]], [6, [kid('Diya', 'Class 2'), kid('Kabir', 'Class 5')]], [3, [kid('Ishaan', 'Class 3')]], [4, [kid('Anaya', 'Class 4')]]];
+      fam.forEach(([i, kids], k) => store.insert('poolmembers', { id: id('pm'), pool_id: pool.id, user_id: users[i].u.id, kids, can_drive: 1, seats: 4, status: 'active', kids_off: [], cant_drive: [], volunteer: [], joined_at: pool.created_at + k * 6e4 }));
+      const all = fam.flatMap(([i, kids]) => kids.map(x => ({ kid_id: x.id, parent_id: users[i].u.id, name: x.name, grade: x.grade })));
+      const rota = [5, 6, 3, 4, 6, 5, 4, 3, 6];
+      let day = t - 15 * 864e5, k = 0;
+      while (day < t - 864e5 && k < rota.length) {
+        const dow = new Date(day).getDay();
+        if (dow >= 1 && dow <= 5) {
+          const d = new Date(day), at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 7, 45).getTime(), drv = users[rota[k++]].u.id;
+          const events = all.flatMap((x, j) => [{ kid_id: x.kid_id, stage: 'boarded', at: at + j * 6e4, how: j % 2 ? 'tap' : 'scan' }, { kid_id: x.kid_id, stage: 'dropped', at: at + 22 * 6e4, how: 'tap' }]);
+          store.insert('runs', { id: id('run'), pool_id: pool.id, date: ymd(day), at, driver_id: drv, kids: all, events, status: 'done', reminded_at: at - 13 * 36e5, started_at: at - 4 * 6e4, done_at: at + 23 * 6e4, created_at: at - 14 * 36e5 });
+        }
+        day += 864e5;
+      }
+    }
+    return true;
+  }
   function seed(store, { now, id }) {
     const t = now();
     const users = DRIVERS.map(([phone, name, gender, model, plate, color, seats, fuel, rs, rc]) => {
@@ -79,27 +110,7 @@
     const acme = circle('Acme Technologies', 'office', { domain: 'acme.in' }, [1, 3]);
     const women = circle('Women commuters · IT corridor', 'women', {}, [0, 2, 4, 7]);
     const meadows = circle('Green Meadows Society', 'society', { code: '482193' }, [5, 6, 3, 4]);
-    // School Run: four Green Meadows families take turns to Little Oaks School (fictional names).
-    {
-      const pad = n => String(n).padStart(2, '0'), ymd = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-      const pool = { id: id('pool'), circle_id: meadows.id, school: 'Little Oaks School', area: 'KDP', home: 'MYP', direction: 'to_school', time: '07:45', days: [1, 2, 3, 4, 5], seats: 4, created_by: users[5].u.id, active: 1, created_at: t - 40 * 864e5 };
-      store.insert('pools', pool);
-      let n = 0; const kid = (name, grade) => ({ id: id('kid'), name, grade, code: 'SRK-' + String(10000000 + (++n) * 7919).slice(-8) });
-      const fam = [[5, [kid('Aarav', 'Class 4')]], [6, [kid('Diya', 'Class 2'), kid('Kabir', 'Class 5')]], [3, [kid('Ishaan', 'Class 3')]], [4, [kid('Anaya', 'Class 4')]]];
-      fam.forEach(([i, kids], k) => store.insert('poolmembers', { id: id('pm'), pool_id: pool.id, user_id: users[i].u.id, kids, can_drive: 1, seats: 4, status: 'active', kids_off: [], cant_drive: [], volunteer: [], joined_at: pool.created_at + k * 6e4 }));
-      const all = fam.flatMap(([i, kids]) => kids.map(x => ({ kid_id: x.id, parent_id: users[i].u.id, name: x.name, grade: x.grade })));
-      const rota = [5, 6, 3, 4, 6, 5, 4, 3, 6];
-      let day = t - 15 * 864e5, k = 0;
-      while (day < t - 864e5 && k < rota.length) {
-        const dow = new Date(day).getDay();
-        if (dow >= 1 && dow <= 5) {
-          const d = new Date(day), at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 7, 45).getTime(), drv = users[rota[k++]].u.id;
-          const events = all.flatMap((x, j) => [{ kid_id: x.kid_id, stage: 'boarded', at: at + j * 6e4, how: j % 2 ? 'tap' : 'scan' }, { kid_id: x.kid_id, stage: 'dropped', at: at + 22 * 6e4, how: 'tap' }]);
-          store.insert('runs', { id: id('run'), pool_id: pool.id, date: ymd(day), at, driver_id: drv, kids: all, events, status: 'done', reminded_at: at - 13 * 36e5, started_at: at - 4 * 6e4, done_at: at + 23 * 6e4, created_at: at - 14 * 36e5 });
-        }
-        day += 864e5;
-      }
-    }
+    schoolRun(store, { now, id });
     for (const r of store.find('rides', { driver_id: users[2].u.id })) store.update('rides', r.id, { circle_id: women.id });
     for (const r of store.find('rides', { driver_id: users[1].u.id })) store.update('rides', r.id, { circle_id: acme.id });
     // Past shared trips within circles (last few weeks): drives the green leaderboard and reliability badges.
@@ -121,5 +132,6 @@
     return users.map(x => x.u);
   }
   seed.topUp = topUp;
+  seed.schoolRun = schoolRun;
   return seed;
 });
