@@ -3,5 +3,9 @@
   "appName": "Saath",
   "webDir": "www",
   "backgroundColor": "#6b1424",
+  "server": {
+    "url": "https://saath-production-b217e0f5.up.railway.app",
+    "errorPath": "index.html"
+  },
   "android": { "allowMixedContent": false }
 }
