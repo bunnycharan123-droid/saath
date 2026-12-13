@@ -54,18 +54,28 @@
   // Also run on its own (live demo servers created before this feature).
   function schoolRun(store, { now, id }) {
     const t = now(), meadows = store.find('circles', { kind: 'society', code: '482193' })[0];
-    if (!meadows || store.find('pools', { circle_id: meadows.id }).length) return false;
+    if (!meadows) return false;
+    const existing = store.find('pools', { circle_id: meadows.id, school: 'Little Oaks School' })[0];
+    if (existing) {
+      // Earlier sample used 4 seats, which needed a second car for one child every day.
+      if (existing.seats === 4) {
+        store.update('pools', existing.id, { seats: 5 });
+        for (const m of store.find('poolmembers', { pool_id: existing.id }, m => m.seats === 4)) store.update('poolmembers', m.id, { seats: 5 });
+        for (const r of store.find('runs', { pool_id: existing.id, status: 'planned' })) store.update('runs', r.id, { status: 'cancelled' });
+      }
+      return false;
+    }
     const byPhone = ['9800000001', '9800000002', '9800000003', '9800000004', '9800000005', '9800000006', '9800000007', '9800000008'].map(ph => ({ u: store.find('users', { phone: ph })[0] }));
     if ([3, 4, 5, 6].some(i => !byPhone[i].u)) return false;
     const users = byPhone;
     for (const i of [3, 4, 5, 6]) if (!store.find('members', { circle_id: meadows.id, user_id: users[i].u.id }).length) store.insert('members', { id: id('mem'), circle_id: meadows.id, user_id: users[i].u.id, status: 'active', joined_at: t - 30 * 864e5 });
     {
       const pad = n => String(n).padStart(2, '0'), ymd = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-      const pool = { id: id('pool'), circle_id: meadows.id, school: 'Little Oaks School', area: 'KDP', home: 'MYP', direction: 'to_school', time: '07:45', days: [1, 2, 3, 4, 5], seats: 4, created_by: users[5].u.id, active: 1, created_at: t - 40 * 864e5 };
+      const pool = { id: id('pool'), circle_id: meadows.id, school: 'Little Oaks School', area: 'KDP', home: 'MYP', direction: 'to_school', time: '07:45', days: [1, 2, 3, 4, 5], seats: 5, created_by: users[5].u.id, active: 1, created_at: t - 40 * 864e5 };
       store.insert('pools', pool);
       let n = 0; const kid = (name, grade) => ({ id: id('kid'), name, grade, code: 'SRK-' + String(10000000 + (++n) * 7919).slice(-8) });
       const fam = [[5, [kid('Aarav', 'Class 4')]], [6, [kid('Diya', 'Class 2'), kid('Kabir', 'Class 5')]], [3, [kid('Ishaan', 'Class 3')]], [4, [kid('Anaya', 'Class 4')]]];
-      fam.forEach(([i, kids], k) => store.insert('poolmembers', { id: id('pm'), pool_id: pool.id, user_id: users[i].u.id, kids, can_drive: 1, seats: 4, status: 'active', kids_off: [], cant_drive: [], volunteer: [], joined_at: pool.created_at + k * 6e4 }));
+      fam.forEach(([i, kids], k) => store.insert('poolmembers', { id: id('pm'), pool_id: pool.id, user_id: users[i].u.id, kids, can_drive: 1, seats: 5, status: 'active', kids_off: [], cant_drive: [], volunteer: [], joined_at: pool.created_at + k * 6e4 }));
       const all = fam.flatMap(([i, kids]) => kids.map(x => ({ kid_id: x.id, parent_id: users[i].u.id, name: x.name, grade: x.grade })));
       const rota = [5, 6, 3, 4, 6, 5, 4, 3, 6];
       let day = t - 15 * 864e5, k = 0;
