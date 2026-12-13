@@ -24,13 +24,15 @@ function createApp(opts = {}) {
   loadEnv();
   const env = { ...process.env, ...opts.env };
   const prod = env.NODE_ENV === 'production';
+  // DEMO_MODE: a public demo — sign-in codes shown on screen (no SMS needed), WhatsApp simulator on, sample rides kept topped up.
+  const demo = env.DEMO_MODE === 'true';
   const JWT_SECRET = env.JWT_SECRET || (prod ? null : 'dev-only-secret-change-me');
   if (!JWT_SECRET) throw new Error('JWT_SECRET is required in production');
 
   const payments = env.RAZORPAY_KEY_ID
     ? providers.razorpay({ keyId: env.RAZORPAY_KEY_ID, keySecret: env.RAZORPAY_KEY_SECRET, webhookSecret: env.RAZORPAY_WEBHOOK_SECRET, payoutAccount: env.RAZORPAYX_ACCOUNT })
     : providers.mock();
-  if (prod && payments.name === 'mock') throw new Error('Configure Razorpay keys for production');
+  if (prod && !demo && env.PAYMENT_MODE === 'online' && payments.name === 'mock') throw new Error('Configure Razorpay keys for PAYMENT_MODE=online');
 
   const store = opts.store || createSqliteStore(env.DB_FILE || path.join(__dirname, '..', 'data', 'saath.db'));
   const now = opts.now || (() => Date.now());
@@ -39,9 +41,8 @@ function createApp(opts = {}) {
   const { traffic, kyc, notify, weather, trains, flights, calls } = { ...services.fromEnv(env), ...(opts.providers || {}) };
   const rail = require('../core/rail');
   const hotspots = (() => { try { return require(env.HOTSPOTS_FILE || '../core/hotspots-data'); } catch { return []; } })();
-  if (prod && (kyc.name === 'mock')) throw new Error('Configure KYC_API_BASE for licence and RC verification in production');
   const randomToken = () => crypto.randomBytes(12).toString('hex');
-  const svc = createService({ store, payments, kyc, traffic, notify, transit, metro, now, id, randomDigits, randomToken, exposeOtp: !prod, appUrl: env.APP_URL || '', payMode: env.PAYMENT_MODE || 'direct', weather, trains, flights, calls, rail, hotspots, adminToken: env.ADMIN_TOKEN || null });
+  const svc = createService({ store, payments, kyc, traffic, notify, transit, metro, now, id, randomDigits, randomToken, exposeOtp: !prod || demo, appUrl: env.APP_URL || '', payMode: env.PAYMENT_MODE || 'direct', weather, trains, flights, calls, rail, hotspots, adminToken: env.ADMIN_TOKEN || null });
 
   if (env.SEED !== 'false' && !store.find('users', {}).length) seed(store, { now, id });
 
@@ -77,13 +78,13 @@ function createApp(opts = {}) {
   app.get('/api/whatsapp/inbound', (req, res) => (req.query['hub.verify_token'] && req.query['hub.verify_token'] === env.WHATSAPP_VERIFY_TOKEN ? res.send(String(req.query['hub.challenge'] || '')) : res.sendStatus(403)));
   const whatsappBody = req => {
     if (!env.WHATSAPP_WEBHOOK_SECRET || req.get('x-saath-webhook') !== env.WHATSAPP_WEBHOOK_SECRET) {
-      if (prod || env.WHATSAPP_WEBHOOK_SECRET) throw new AppError(403, 'FORBIDDEN', 'Webhook secret missing');
+      if ((prod && !demo) || env.WHATSAPP_WEBHOOK_SECRET) throw new AppError(403, 'FORBIDDEN', 'Webhook secret missing');
     }
     const m = req.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
     return m ? { from: m.from, text: m.text?.body || m.button?.text || '' } : req.body;
   };
   app.get('/api/health', (req, res) => res.json({ ok: true, provider: payments.name }));
-  app.get('/api/config', (req, res) => res.json({ waSim: !prod, whatsappNumber: env.WHATSAPP_NUMBER || null, payMode: (env.PAYMENT_MODE || 'direct') === 'online' ? 'online' : 'direct', provider: payments.name, razorpayKeyId: env.RAZORPAY_KEY_ID || null, googleMapsKey: env.GOOGLE_MAPS_BROWSER_KEY || null, traffic: traffic.name, kyc: kyc.name, transit: transit.available ? { feedVersion: transit.feedVersion, attribution: transit.attribution } : null, demo: !prod }));
+  app.get('/api/config', (req, res) => res.json({ waSim: !prod || demo, whatsappNumber: env.WHATSAPP_NUMBER || null, payMode: (env.PAYMENT_MODE || 'direct') === 'online' ? 'online' : 'direct', provider: payments.name, razorpayKeyId: env.RAZORPAY_KEY_ID || null, googleMapsKey: env.GOOGLE_MAPS_BROWSER_KEY || null, traffic: traffic.name, kyc: kyc.name, transit: transit.available ? { feedVersion: transit.feedVersion, attribution: transit.attribution } : null, demo: !prod || demo }));
 
   for (const [method, p, auth, handler] of routes) {
     if (p === '/payments/mock/pay' && payments.name !== 'mock') continue;
@@ -112,7 +113,8 @@ function createApp(opts = {}) {
   app.get('/vendor/jsQR.js', (req, res) => res.sendFile(require.resolve('jsqr/dist/jsQR.js')));
   app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
 
-  const timer = setInterval(() => svc.tick().catch(e => console.error('tick', e)), 60e3); timer.unref();
+  const timer = setInterval(() => { svc.tick().catch(e => console.error('tick', e)); if (demo) seed.topUp(store, { now, id }); }, 60e3); timer.unref();
+  if (demo) seed.topUp(store, { now, id });
   return { app, svc, store, payments };
 }
 

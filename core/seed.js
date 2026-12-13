@@ -35,7 +35,22 @@
   ];
   const CORR_DEMAND = [['NW', 'WIT', 26], ['SEC', 'WIT', 18], ['EAST', 'WIT', 22], ['SEC', 'CEN', 6], ['WIT', 'SOUTH', 9], ['WIT', 'SEC', 12], ['WIT', 'NW', 15]];
 
-  return function seed(store, { now, id }) {
+  // Live demo: keep the sample drivers' trips rolling, so there are always cars to book in the next few hours.
+  function topUp(store, { now, id }) {
+    const t = now(); let added = 0;
+    RIDES.forEach(([di, origin, via, dest, h, seats, notes, women], k) => {
+      const d = store.find('users', { phone: DRIVERS[di][0] })[0]; if (!d) return;
+      const v = store.find('vehicles', { user_id: d.id })[0]; if (!v) return;
+      const live = store.find('rides', { driver_id: d.id, origin, dest }, r => r.status === 'scheduled' && r.depart_at > t + 10 * 6e4);
+      if (live.length) return;
+      const lead = 0.5 + ((h * 10 + k * 7) % 110) / 10; // 0.5–11.5 h ahead, spread across the day
+      const depart = Math.round((t + lead * 36e5) / 3e5) * 3e5;
+      store.insert('rides', { id: id('ride'), driver_id: d.id, vehicle_id: v.id, origin, dest, via, depart_at: depart, seats_total: seats, seats_left: seats, distance_km: E.routeKm([origin, ...via, dest]), price_mode: 'market', fixed_fare_per_km: null, women_only: women, notes, status: 'scheduled', created_at: t, auto_accept_min: k % 3 === 0 ? 4.5 : null });
+      added++;
+    });
+    return added;
+  }
+  function seed(store, { now, id }) {
     const t = now();
     const users = DRIVERS.map(([phone, name, gender, model, plate, color, seats, fuel, rs, rc]) => {
       const u = { id: id('usr'), phone, name, gender, email: null, verified: 1, id_verified: rc > 30 ? 1 : 0, id_doc_type: rc > 30 ? 'aadhaar' : null, id_last4: rc > 30 ? phone.slice(-4) : null, upi: name.split(' ')[0].toLowerCase() + '@okicici', contacts: [], auto_share: 0, rating_sum: Math.round(rc * (4.5 + (rs % 5) / 10)), rating_count: rc, trips: rc + 3, co2_g: rc * 2100, km_shared: rc * 17, created_at: t - 200 * 864e5 };
@@ -83,5 +98,7 @@
       store.insert('demand', { id: id('dem'), corridor: E.corridor(pick(a), pick(b)), slot: t + ((i % 6) / 2) * 36e5 + (a === 'WIT' ? 9 * 36e5 : 0), kind: 'search', created_at: t - (i % 5) * 36e5 });
     }
     return users.map(x => x.u);
-  };
+  }
+  seed.topUp = topUp;
+  return seed;
 });
