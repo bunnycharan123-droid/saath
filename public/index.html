@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1b2a6b">
+<meta name="theme-color" content="#6b1424">
 <title>Saath — Hyderabad carpool</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<script>try{var sv=localStorage.getItem('saath_saver')==='1'||(navigator.connection&&navigator.connection.saveData);document.documentElement.dataset.size=localStorage.getItem('saath_size')||'m';if(!sv){['anek-latin','anek-telugu','anek-devanagari'].forEach(function(f){var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fontsource-variable/'+f+'@5.3.1/wdth.css';document.head.appendChild(l)})}}catch(e){}</script>
+<script>try{var sv=localStorage.getItem('saath_saver')==='1'||(navigator.connection&&navigator.connection.saveData);document.documentElement.dataset.size=localStorage.getItem('saath_size')||'m';var qp=(location.search.match(/palette=(\w+)/)||[])[1];document.documentElement.dataset.palette=qp||localStorage.getItem('saath_palette')||'maroon';if(!sv){['anek-latin','anek-telugu','anek-devanagari'].forEach(function(f){var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fontsource-variable/'+f+'@5.3.1/wdth.css';document.head.appendChild(l)})}}catch(e){}</script>
 <style>
 /*
 VOICE: a shipped ride-hailing product — calm, black and white, nothing decorative.
@@ -365,6 +365,29 @@ input:focus,select:focus{border-color:var(--ink)}
 .inplate{padding-right:9px}.inplate i{margin-right:8px}.inplate{padding-top:6px;padding-bottom:6px}.inplate i{margin:-6px 8px -6px 0}
 .ticket .st{grid-column:2}.ticket .side{grid-column:3;grid-row:1/3}.ticket .ln{grid-column:1;grid-row:1/3}
 .opt.alt{grid-template-columns:44px minmax(0,1fr) auto;border-radius:18px}
+/* ---------- palettes (html[data-palette]) ---------- */
+:root[data-palette=maroon]{
+--bg:light-dark(#fffdfb,#1c1012);--paper:light-dark(#f6f2ef,#140b0d);
+--ink:light-dark(#6b1424,#f3e4e6);--ink2:light-dark(#6e5d60,#c2aeb1);--ink3:light-dark(#9a8a8d,#8a777a);
+--fill:light-dark(#f0e9e6,#2a181b);--fill2:light-dark(#e3d8d4,#3a2226);--line:light-dark(#ebe2de,#33201f);
+--land:light-dark(#efe9e5,#150c0e);--block:light-dark(#e6ddd8,#1d1214);--road:light-dark(#fffdfb,#2a1a1c);--water:light-dark(#cfdde0,#1d2a30);
+--you:#b8913a;--youInk:#2d1d00;--youBg:light-dark(#f6ecd6,#3a2c12);--green:light-dark(#2f6b4f,#6cc49a);--greenBg:light-dark(#e3f0e8,#12291d);--blue:#6b1424}
+:root[data-palette=graphite]{
+--bg:light-dark(#ffffff,#161718);--paper:light-dark(#f4f4f3,#0f1011);
+--ink:light-dark(#1f2328,#eceef0);--ink2:light-dark(#5f646b,#a8adb3);--ink3:light-dark(#8e939a,#71767c);
+--fill:light-dark(#ececea,#222427);--fill2:light-dark(#dededb,#2e3135);--line:light-dark(#e6e6e3,#26292c);
+--land:light-dark(#ebebe8,#121314);--block:light-dark(#e1e1dd,#1a1b1d);--road:light-dark(#ffffff,#26282b);--water:light-dark(#d3dde3,#1b2530);
+--you:#9b1b30;--youInk:#ffffff;--youBg:light-dark(#f7e4e7,#3a1219);--green:light-dark(#2e6d55,#5fc39c);--greenBg:light-dark(#e2efe9,#10261d);--blue:#1f2328}
+:root[data-palette=plum]{
+--bg:light-dark(#fffcfd,#1a1219);--paper:light-dark(#f5f1f4,#120c12);
+--ink:light-dark(#3b1f3a,#f1e6f0);--ink2:light-dark(#685a67,#bfb0be);--ink3:light-dark(#978a96,#857684);
+--fill:light-dark(#eee7ec,#271b26);--fill2:light-dark(#e0d5de,#352434);--line:light-dark(#e9e1e7,#2e202d);
+--land:light-dark(#ede7eb,#130d13);--block:light-dark(#e3dbe1,#1b131b);--road:light-dark(#fffcfd,#281c28);--water:light-dark(#cfdbe2,#1c2532);
+--you:#e39b1b;--youInk:#2d1a00;--youBg:light-dark(#fbefd6,#3a2a0c);--green:light-dark(#2f6b5a,#68c4a6);--greenBg:light-dark(#e2efea,#10261f);--blue:#3b1f3a}
+.palpick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.palpick button{all:unset;cursor:pointer;border-radius:14px;border:1.5px solid var(--line);padding:10px;background:var(--bg);font-size:13px;font-weight:600}
+.palpick button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
+.palpick .sw{display:flex;gap:4px;margin-bottom:6px}.palpick .sw i{width:22px;height:22px;border-radius:50%}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1067,6 +1090,8 @@ V.account = () => {
     <label class="f">Luggage<select name="luggage">${[['small', 'Small bag'], ['boot', 'Boot space']].map(([v, l]) => `<option value="${v}"${(m.prefs.luggage || 'small') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
     <label class="f">"Reached home?" check<select name="reachedCheck">${[['night', 'After late-night trips (9 pm – 6 am)'], ['always', 'After every trip'], ['off', 'Off']].map(([v, l]) => `<option value="${v}"${(m.prefs.reachedCheck || 'night') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
     <button class="btn block">${esc(t('save'))}</button></form>
+  <p class="sec">Look</p>
+  <div class="palpick">${[['maroon', 'Nizami Maroon', ['#6b1424', '#b8913a', '#f6f2ef']], ['graphite', 'Graphite & Garnet', ['#1f2328', '#9b1b30', '#f4f4f3']], ['plum', 'Plum & Saffron', ['#3b1f3a', '#e39b1b', '#f5f1f4']]].map(([k, l, c]) => `<button data-act="palette" data-v="${k}" aria-pressed="${document.documentElement.dataset.palette === k}"><span class="sw">${c.map(x => `<i style="background:${x};box-shadow:inset 0 0 0 1px rgb(0 0 0/.08)"></i>`).join('')}</span>${l}</button>`).join('')}</div>
   <p class="sec">${esc(t('language'))} · ${esc(t('text_size'))}</p>
   <div class="chips">${langChips()}</div><div class="sp2"></div>
   <div class="chips">${[['m', 'A'], ['l', 'A+'], ['xl', 'A++']].map(([v, l]) => `<button class="chip" data-act="size" data-v="${v}" aria-pressed="${(document.documentElement.dataset.size || 'm') === v}">${l}</button>`).join('')}
@@ -1752,6 +1777,7 @@ Object.assign(A, {
   wa: () => waSheet(),
   wasay: d => waSend(d.q),
   setlang: async d => { S.lang = d.v; store.set('saath_lang', d.v); if (S.token) api('PATCH', '/me', { lang: d.v }).catch(() => {}); render(); },
+  palette: d => { document.documentElement.dataset.palette = d.v; store.set('saath_palette', d.v); document.querySelector('meta[name=theme-color]')?.setAttribute('content', { maroon: '#6b1424', graphite: '#1f2328', plum: '#3b1f3a' }[d.v]); drawMap(); render(); },
   size: d => { document.documentElement.dataset.size = d.v; store.set('saath_size', d.v); render(); },
   saver: () => { const on = store.get('saath_saver') !== '1'; store.set('saath_saver', on ? '1' : null); toast(on ? 'Data saver on: standard map, no web fonts, slower refresh. Reload to apply fully.' : 'Data saver off'); render(); },
   rain: () => { S.raining = !S.raining; SaathDemoBackend.setRain(S.raining ? 9 : 0); toast(S.raining ? 'Demo: heavy rain in Hyderabad — travel times and alerts update within a minute' : 'Demo: rain stopped'); setTimeout(loadCommute, 500); render(); },
