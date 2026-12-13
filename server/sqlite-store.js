@@ -13,6 +13,9 @@ const SCHEMA = {
   calls: { booking_id: 'TEXT', from_id: 'TEXT', session: 'TEXT', at: 'INTEGER' },
   events: { name: 'TEXT', place: 'TEXT', lat: 'REAL', lng: 'REAL', radius_km: 'REAL', starts_at: 'INTEGER', ends_at: 'INTEGER', factor: 'REAL', created_at: 'INTEGER' },
   wa: { lang: 'TEXT', options: 'JSON', updated_at: 'INTEGER' },
+  pools: { circle_id: 'TEXT', school: 'TEXT', area: 'TEXT', home: 'TEXT', direction: 'TEXT', time: 'TEXT', days: 'JSON', seats: 'INTEGER', created_by: 'TEXT', active: 'INTEGER', created_at: 'INTEGER' },
+  poolmembers: { pool_id: 'TEXT', user_id: 'TEXT', kids: 'JSON', can_drive: 'INTEGER', seats: 'INTEGER', status: 'TEXT', kids_off: 'JSON', cant_drive: 'JSON', volunteer: 'JSON', joined_at: 'INTEGER' },
+  runs: { pool_id: 'TEXT', date: 'TEXT', at: 'INTEGER', driver_id: 'TEXT', kids: 'JSON', events: 'JSON', status: 'TEXT', reminded_at: 'INTEGER', started_at: 'INTEGER', done_at: 'INTEGER', last_lat: 'REAL', last_lng: 'REAL', last_at: 'INTEGER', late_alerted: 'INTEGER', practice: 'INTEGER', created_at: 'INTEGER' },
   users: { phone: 'TEXT UNIQUE NOT NULL', name: 'TEXT', email: 'TEXT', gender: 'TEXT', verified: 'INTEGER', rating_sum: 'INTEGER', rating_count: 'INTEGER', trips: 'INTEGER', co2_g: 'INTEGER', km_shared: 'REAL', created_at: 'INTEGER', dl_verified: 'INTEGER', dl_number: 'TEXT', dl_name: 'TEXT', contacts: 'JSON', auto_share: 'INTEGER', id_verified: 'INTEGER', id_doc_type: 'TEXT', id_last4: 'TEXT', upi: 'TEXT', late_cancels: 'INTEGER' , commute: 'JSON', prefs: 'JSON', lang: 'TEXT', via: 'TEXT'},
   otps: { code: 'TEXT', expires_at: 'INTEGER', attempts: 'INTEGER' },
   vehicles: { user_id: 'TEXT', model: 'TEXT', plate: 'TEXT', color: 'TEXT', seats: 'INTEGER', fuel: 'TEXT', created_at: 'INTEGER', verified: 'INTEGER', reg_type: 'TEXT', vehicle_class: 'TEXT', owner_name: 'TEXT', owner_relation: 'TEXT', rc_checked_at: 'INTEGER', self_declared: 'INTEGER', declared_at: 'INTEGER' },
@@ -29,7 +32,7 @@ const SCHEMA = {
 };
 const INDEXES = [
   'rides(status, depart_at)', 'rides(driver_id)', 'bookings(ride_id)', 'bookings(rider_id)', 'bookings(status)',
-  'payments(booking_id)', 'payments(order_id)', 'ledger(account)', 'ledger(ref)', 'demand(corridor, created_at)', 'vehicles(user_id)', 'vehicles(plate)', 'payouts(user_id)', 'bookings(share_token)', 'users(dl_number)', 'alerts(ride_id)', 'incidents(booking_id)', 'members(user_id)', 'members(circle_id)', 'subs(driver_id)', 'plans(driver_id)', 'requests(status)', 'messages(booking_id)', 'nudges(key)'
+  'payments(booking_id)', 'payments(order_id)', 'ledger(account)', 'ledger(ref)', 'demand(corridor, created_at)', 'vehicles(user_id)', 'vehicles(plate)', 'payouts(user_id)', 'bookings(share_token)', 'users(dl_number)', 'alerts(ride_id)', 'incidents(booking_id)', 'members(user_id)', 'members(circle_id)', 'subs(driver_id)', 'plans(driver_id)', 'requests(status)', 'messages(booking_id)', 'nudges(key)', 'pools(circle_id)', 'poolmembers(pool_id)', 'poolmembers(user_id)', 'runs(pool_id, date)'
 ];
 
 function createSqliteStore(file = ':memory:') {

@@ -3455,7 +3455,28 @@ var qrcode = function() {
     const circle = (name, kind, extra, members) => { const c = { id: id('cir'), name, kind, owner_id: users[members[0]].u.id, created_at: t - 60 * 864e5, ...extra }; store.insert('circles', c); for (const i of members) store.insert('members', { id: id('mem'), circle_id: c.id, user_id: users[i].u.id, status: 'active', joined_at: t - 50 * 864e5 }); return c; };
     const acme = circle('Acme Technologies', 'office', { domain: 'acme.in' }, [1, 3]);
     const women = circle('Women commuters · IT corridor', 'women', {}, [0, 2, 4, 7]);
-    circle('Green Meadows Society', 'society', { code: '482193' }, [5, 6]);
+    const meadows = circle('Green Meadows Society', 'society', { code: '482193' }, [5, 6, 3, 4]);
+    // School Run: four Green Meadows families take turns to Little Oaks School (fictional names).
+    {
+      const pad = n => String(n).padStart(2, '0'), ymd = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+      const pool = { id: id('pool'), circle_id: meadows.id, school: 'Little Oaks School', area: 'KDP', home: 'MYP', direction: 'to_school', time: '07:45', days: [1, 2, 3, 4, 5], seats: 4, created_by: users[5].u.id, active: 1, created_at: t - 40 * 864e5 };
+      store.insert('pools', pool);
+      let n = 0; const kid = (name, grade) => ({ id: id('kid'), name, grade, code: 'SRK-' + String(10000000 + (++n) * 7919).slice(-8) });
+      const fam = [[5, [kid('Aarav', 'Class 4')]], [6, [kid('Diya', 'Class 2'), kid('Kabir', 'Class 5')]], [3, [kid('Ishaan', 'Class 3')]], [4, [kid('Anaya', 'Class 4')]]];
+      fam.forEach(([i, kids], k) => store.insert('poolmembers', { id: id('pm'), pool_id: pool.id, user_id: users[i].u.id, kids, can_drive: 1, seats: 4, status: 'active', kids_off: [], cant_drive: [], volunteer: [], joined_at: pool.created_at + k * 6e4 }));
+      const all = fam.flatMap(([i, kids]) => kids.map(x => ({ kid_id: x.id, parent_id: users[i].u.id, name: x.name, grade: x.grade })));
+      const rota = [5, 6, 3, 4, 6, 5, 4, 3, 6];
+      let day = t - 15 * 864e5, k = 0;
+      while (day < t - 864e5 && k < rota.length) {
+        const dow = new Date(day).getDay();
+        if (dow >= 1 && dow <= 5) {
+          const d = new Date(day), at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 7, 45).getTime(), drv = users[rota[k++]].u.id;
+          const events = all.flatMap((x, j) => [{ kid_id: x.kid_id, stage: 'boarded', at: at + j * 6e4, how: j % 2 ? 'tap' : 'scan' }, { kid_id: x.kid_id, stage: 'dropped', at: at + 22 * 6e4, how: 'tap' }]);
+          store.insert('runs', { id: id('run'), pool_id: pool.id, date: ymd(day), at, driver_id: drv, kids: all, events, status: 'done', reminded_at: at - 13 * 36e5, started_at: at - 4 * 6e4, done_at: at + 23 * 6e4, created_at: at - 14 * 36e5 });
+        }
+        day += 864e5;
+      }
+    }
     for (const r of store.find('rides', { driver_id: users[2].u.id })) store.update('rides', r.id, { circle_id: women.id });
     for (const r of store.find('rides', { driver_id: users[1].u.id })) store.update('rides', r.id, { circle_id: acme.id });
     // Past shared trips within circles (last few weeks): drives the green leaderboard and reliability badges.
@@ -3478,6 +3499,352 @@ var qrcode = function() {
   }
   seed.topUp = topUp;
   return seed;
+});
+
+</script>
+<script>/* core/schoolrun.js */
+/*
+ * Saath School Run — parents in the same society take turns driving their children to the same school.
+ *   · Trust comes from the society circle (invite code), not from KYC: only members see a pool's children.
+ *   · No money changes hands. A running "turns" balance keeps it fair: the driver earns one credit for every
+ *     other family's child carried; each family spends one credit per child carried by someone else.
+ *   · The roster picks the next driver automatically (volunteers first, then the lowest balance).
+ *   · Gate-to-gate handover: the driver checks each child in (scan the child's card or tap) at pickup and
+ *     out at drop; the parent gets a WhatsApp message at both points, and a late alert if a drop is overdue.
+ * Runs on the server and in the browser demo, over the same store interface as service.js.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine'));
+  else root.SaathSchoolRun = factory(root.SaathEngine);
+})(typeof self !== 'undefined' ? self : this, function (E) {
+  'use strict';
+
+  function createSchoolRun(ctx) {
+    const { S, now, id, user, must, fail, send, randomDigits, exposeOtp } = ctx;
+    const DAY = 864e5, MIN = 6e4, AHEAD = 5;
+    const first = n => String(n || '').split(' ')[0];
+    const nm = c => E.BY_CODE[c]?.name || c;
+    const pad = n => String(n).padStart(2, '0');
+    const hm = ts => { const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+    const ymd = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+    const atOn = (date, hhmm) => { const [y, mo, d] = date.split('-').map(Number), [h, m] = hhmm.split(':').map(Number); return new Date(y, mo - 1, d, h, m).getTime(); };
+    const isTime = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ''));
+    const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+    const dayName = date => new Date(atOn(date, '12:00')).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+
+    const circlesOf = uid => S.find('members', { user_id: uid, status: 'active' }).map(m => m.circle_id);
+    const poolOr404 = pid => S.get('pools', pid) || fail(404, 'NO_POOL', 'School run not found');
+    const membersOf = pid => S.find('poolmembers', { pool_id: pid, status: 'active' }).sort((a, b) => a.joined_at - b.joined_at);
+    const memberOf = (pid, uid) => S.find('poolmembers', { pool_id: pid, user_id: uid, status: 'active' })[0];
+    const inCircle = (uid, circleId) => circlesOf(uid).includes(circleId);
+    const places = p => {
+      const gate = `${S.get('circles', p.circle_id)?.name || 'Society'} gate`;
+      return p.direction === 'from_school' ? { pickup: p.school, drop: gate } : { pickup: gate, drop: p.school };
+    };
+    const cleanKids = kids => (Array.isArray(kids) ? kids : []).slice(0, 4).map(k => ({ name: String(k?.name || '').trim().slice(0, 24), grade: String(k?.grade || '').trim().slice(0, 12) })).filter(k => k.name.length >= 2);
+
+    // ---------- turns balance (from completed runs) ----------
+    function balances(pid) {
+      const bal = {}, drives = {};
+      for (const m of membersOf(pid)) { bal[m.user_id] = 0; drives[m.user_id] = 0; }
+      for (const r of S.find('runs', { pool_id: pid, status: 'done' })) apply(bal, drives, r.driver_id, r.kids.filter(k => r.events.some(e => e.kid_id === k.kid_id && e.stage === 'dropped')));
+      return { bal, drives };
+    }
+    function apply(bal, drives, driverId, kids) {
+      drives[driverId] = (drives[driverId] || 0) + 1;
+      for (const k of kids) if (k.parent_id !== driverId) { bal[driverId] = (bal[driverId] || 0) + 1; bal[k.parent_id] = (bal[k.parent_id] || 0) - 1; }
+    }
+
+    // ---------- roster ----------
+    function schoolDays(p, from = now(), n = AHEAD) {
+      const out = []; let t = from;
+      for (let i = 0; out.length < n && i < 21; i++, t += DAY) {
+        const date = ymd(t);
+        if (!p.days.includes(new Date(atOn(date, '12:00')).getDay())) continue;
+        if (atOn(date, p.time) + 2 * 3600e3 < from) continue; // today's run is long over
+        out.push(date);
+      }
+      return out;
+    }
+    function kidsGoing(pid, date) {
+      const out = [];
+      for (const m of membersOf(pid)) if (!(m.kids_off || []).includes(date)) for (const k of m.kids) out.push({ kid_id: k.id, parent_id: m.user_id, name: k.name, grade: k.grade });
+      return out;
+    }
+    // Choose drivers for one date: volunteers first, then lowest balance, fewest drives, longest member.
+    function allocate(p, date, bal, drives) {
+      const kids = kidsGoing(p.id, date);
+      if (!kids.length) return { cars: [], unassigned: [] };
+      const mem = membersOf(p.id);
+      const order = mem.filter(m => m.can_drive && !(m.cant_drive || []).includes(date))
+        .map((m, i) => ({ m, i, vol: (m.volunteer || []).includes(date) ? 0 : 1, own: kids.some(k => k.parent_id === m.user_id) ? 0 : 1 }))
+        .sort((a, b) => a.vol - b.vol || a.own - b.own || (bal[a.m.user_id] || 0) - (bal[b.m.user_id] || 0) || (drives[a.m.user_id] || 0) - (drives[b.m.user_id] || 0) || a.i - b.i);
+      const cars = [], left = [...kids];
+      for (const { m } of order) {
+        if (!left.length) break;
+        const cap = Math.max(1, Math.min(7, m.seats || p.seats || 4));
+        const mine = left.filter(k => k.parent_id === m.user_id), rest = left.filter(k => k.parent_id !== m.user_id);
+        const load = [...mine, ...rest].slice(0, cap);
+        for (const k of load) left.splice(left.indexOf(k), 1);
+        cars.push({ driver_id: m.user_id, kids: load });
+      }
+      return { cars, unassigned: left };
+    }
+    // Projected roster for the coming school days; persisted runs (today / tomorrow) are shown as they are.
+    function roster(p) {
+      const { bal, drives } = balances(p.id), proj = { ...bal }, pd = { ...drives }, days = [];
+      for (const date of schoolDays(p)) {
+        const saved = S.find('runs', { pool_id: p.id, date }, r => r.status !== 'cancelled');
+        let cars, unassigned = [];
+        if (saved.length) cars = saved.map(r => ({ driver_id: r.driver_id, kids: r.kids, run_id: r.id, status: r.status }));
+        else { const a = allocate(p, date, proj, pd); cars = a.cars || []; unassigned = a.unassigned || []; }
+        for (const c of cars) apply(proj, pd, c.driver_id, c.kids);
+        days.push({ date, at: atOn(date, p.time), cars, unassigned });
+      }
+      return { days, bal, drives };
+    }
+    // Fix the runs for today and tomorrow, so drivers get their reminder and can start.
+    async function materialize(p, { notify = true } = {}) {
+      const r = roster(p), horizon = ymd(now() + DAY);
+      for (const d of r.days) {
+        if (d.date > horizon || d.cars.some(c => c.run_id)) continue;
+        for (const c of d.cars) {
+          const run = { id: id('run'), pool_id: p.id, date: d.date, at: d.at, driver_id: c.driver_id, kids: c.kids, events: [], status: 'planned', created_at: now() };
+          S.insert('runs', run);
+          if (notify) await remindDriver(p, run);
+        }
+      }
+    }
+    async function remindDriver(p, run) {
+      if (run.reminded_at) return;
+      const u = S.get('users', run.driver_id), pl = places(p);
+      const when = run.date === ymd(now()) ? 'today' : run.date === ymd(now() + DAY) ? 'tomorrow' : dayName(run.date);
+      await send(u.phone, `Saath School Run: your turn ${when} at ${p.time} — ${pl.pickup} → ${pl.drop}. Children: ${run.kids.map(k => k.name).join(', ')}. Can't make it? Tap "I can't drive" in the app and the next parent is asked.`, 'school_turn');
+      S.update('runs', run.id, { reminded_at: now() });
+    }
+
+    // ---------- views ----------
+    function kidView(k, mine) { return { id: k.id, name: k.name, grade: k.grade, ...(mine ? { code: k.code } : {}) }; }
+    function poolCard(p, uid) {
+      const mem = membersOf(p.id), me = uid ? memberOf(p.id, uid) : null, c = S.get('circles', p.circle_id);
+      return { id: p.id, school: p.school, area: p.area, areaName: nm(p.area), home: p.home, homeName: nm(p.home), direction: p.direction, time: p.time, days: p.days, seats: p.seats,
+        circle: c ? { id: c.id, name: c.name } : null, families: mem.length, kids: mem.reduce((a, m) => a + m.kids.length, 0), drivers: mem.filter(m => m.can_drive).length, joined: !!me, ...places(p) };
+    }
+    function runView(r, uid, p) {
+      const isDriver = r.driver_id === uid, d = S.get('users', r.driver_id), v = S.find('vehicles', { user_id: r.driver_id })[0];
+      const kids = r.kids.filter(k => isDriver || k.parent_id === uid || memberOf(p.id, uid));
+      return { id: r.id, date: r.date, at: r.at, status: r.status, isDriver, driver: { id: d.id, name: first(d.name) }, car: v ? { model: v.model, plate: v.plate, color: v.color } : null,
+        kids: kids.map(k => { const ev = r.events.filter(e => e.kid_id === k.kid_id); const b = ev.find(e => e.stage === 'boarded'), dr = ev.find(e => e.stage === 'dropped');
+          return { id: k.kid_id, name: k.name, grade: k.grade, mine: k.parent_id === uid, parent: first(S.get('users', k.parent_id)?.name), boardedAt: b?.at || null, droppedAt: dr?.at || null, how: b?.how || null }; }),
+        live: r.status === 'started' && r.last_at ? { lat: r.last_lat, lng: r.last_lng, at: r.last_at } : null, startedAt: r.started_at || null, doneAt: r.done_at || null };
+    }
+
+    // ---------- API ----------
+    async function listPools(uid) {
+      const mine = uid ? circlesOf(uid) : [];
+      const societies = mine.map(c => S.get('circles', c)).filter(c => c && c.kind === 'society');
+      const pools = S.find('pools', { active: 1 }, p => mine.includes(p.circle_id)).map(p => poolCard(p, uid)).sort((a, b) => b.joined - a.joined || a.time.localeCompare(b.time));
+      const today = [];
+      if (uid) for (const p of S.find('pools', { active: 1 }, p => memberOf(p.id, uid))) {
+        await materialize(p);
+        for (const r of S.find('runs', { pool_id: p.id, date: ymd(now()) }, r => r.status !== 'cancelled' && (r.driver_id === uid || r.kids.some(k => k.parent_id === uid)))) today.push({ pool: poolCard(p, uid), run: runView(r, uid, p) });
+      }
+      return { societies: societies.map(c => ({ id: c.id, name: c.name })), pools, today, demo: !!exposeOtp };
+    }
+    async function createPool(uid, { circleId, school, area, home, direction, time, days, seats, kids, canDrive }) {
+      user(uid);
+      const c = S.get('circles', circleId);
+      must(c && c.kind === 'society', 400, 'SOCIETY', 'Choose your society — school runs are only shared inside a society');
+      must(inCircle(uid, c.id), 403, 'NOT_MEMBER', 'Join your society on Saath first');
+      school = String(school || '').trim().slice(0, 60);
+      must(school.length >= 3, 400, 'SCHOOL', 'Enter the school name');
+      must(E.BY_CODE[area], 400, 'AREA', 'Choose the area the school is in');
+      must(!home || E.BY_CODE[home], 400, 'HOME', 'Choose the area your society is in');
+      must(['to_school', 'from_school'].includes(direction || 'to_school'), 400, 'DIRECTION', 'Choose morning drop or afternoon pickup');
+      must(isTime(time), 400, 'TIME', 'Set the time, e.g. 07:45');
+      days = [...new Set((Array.isArray(days) && days.length ? days : [1, 2, 3, 4, 5]).map(Number).filter(d => d >= 0 && d <= 6))].sort();
+      must(!S.find('pools', { circle_id: c.id, active: 1 }, p => p.school.toLowerCase() === school.toLowerCase() && p.direction === (direction || 'to_school') && p.time === time).length, 409, 'EXISTS', 'This school run already exists — join it instead');
+      const p = { id: id('pool'), circle_id: c.id, school, area, home: home || null, direction: direction || 'to_school', time, days, seats: Math.max(1, Math.min(7, Number(seats) || 4)), created_by: uid, active: 1, created_at: now() };
+      S.insert('pools', p);
+      if (cleanKids(kids).length) await joinPool(uid, p.id, { kids, canDrive, seats });
+      return poolDetail(uid, p.id);
+    }
+    async function joinPool(uid, pid, { kids, canDrive = true, seats } = {}) {
+      const p = poolOr404(pid);
+      must(inCircle(uid, p.circle_id), 403, 'NOT_MEMBER', 'Only members of this society can join its school runs');
+      kids = cleanKids(kids);
+      must(kids.length, 400, 'KIDS', "Add your child's name");
+      const row = { kids: kids.map(k => ({ id: id('kid'), ...k, code: 'SRK-' + randomDigits(8) })), can_drive: canDrive ? 1 : 0, seats: Math.max(1, Math.min(7, Number(seats) || p.seats)), status: 'active' };
+      const ex = S.find('poolmembers', { pool_id: pid, user_id: uid })[0];
+      if (ex) S.update('poolmembers', ex.id, { ...row, kids: [...(ex.status === 'active' ? ex.kids : []), ...row.kids].slice(0, 4) });
+      else S.insert('poolmembers', { id: id('pm'), pool_id: pid, user_id: uid, ...row, kids_off: [], cant_drive: [], volunteer: [], joined_at: now() });
+      await replanOpen(p, null);
+      return poolDetail(uid, pid);
+    }
+    async function leavePool(uid, pid) {
+      const p = poolOr404(pid), m = memberOf(pid, uid);
+      if (m) { S.update('poolmembers', m.id, { status: 'left' }); await replanOpen(p, null); }
+      return { ok: true };
+    }
+    async function poolDetail(uid, pid) {
+      const p = poolOr404(pid), me = memberOf(pid, uid);
+      must(inCircle(uid, p.circle_id), 403, 'NOT_MEMBER', 'Only members of this society can see this school run');
+      const card = poolCard(p, uid);
+      if (!me) return { pool: card, joined: false };
+      await materialize(p);
+      const r = roster(p), mem = membersOf(pid);
+      const name = u => first(S.get('users', u)?.name);
+      return { pool: card, joined: true,
+        me: { kids: me.kids.map(k => kidView(k, true)), canDrive: !!me.can_drive, seats: me.seats, balance: r.bal[uid] || 0, drives: r.drives[uid] || 0, kidsOff: me.kids_off || [], cantDrive: me.cant_drive || [], volunteer: me.volunteer || [] },
+        families: mem.map(m => ({ id: m.user_id, name: name(m.user_id), you: m.user_id === uid, kids: m.kids.map(k => ({ name: k.name, grade: k.grade })), canDrive: !!m.can_drive, balance: r.bal[m.user_id] || 0, drives: r.drives[m.user_id] || 0 })),
+        roster: r.days.map(d => ({ date: d.date, label: dayName(d.date), at: d.at, unassigned: d.unassigned.map(k => k.name),
+          cars: d.cars.map(c => ({ driver: { id: c.driver_id, name: name(c.driver_id), you: c.driver_id === uid }, kids: c.kids.map(k => ({ name: k.name, mine: k.parent_id === uid })), runId: c.run_id || null, status: c.status || 'planned' })),
+          myKidsOff: (me.kids_off || []).includes(d.date), iCantDrive: (me.cant_drive || []).includes(d.date), iVolunteer: (me.volunteer || []).includes(d.date) })),
+        runs: S.find('runs', { pool_id: pid }, x => x.status !== 'cancelled' && x.date >= ymd(now() - DAY)).sort((a, b) => a.at - b.at).map(x => runView(x, uid, p)),
+        history: S.find('runs', { pool_id: pid, status: 'done' }).sort((a, b) => b.at - a.at).slice(0, 6).map(x => ({ date: x.date, label: dayName(x.date), driver: name(x.driver_id), kids: x.kids.length })) };
+    }
+    // Re-plan any not-yet-started runs (on/after `onlyDate` if given) after a change, and tell drivers who changed.
+    async function replanOpen(p, onlyDate) {
+      const open = S.find('runs', { pool_id: p.id, status: 'planned' }, r => r.date >= ymd(now()) && (!onlyDate || r.date === onlyDate));
+      const before = {};
+      const told = {};
+      for (const r of open) { (before[r.date] ||= []).push(r.driver_id); if (r.reminded_at) (told[r.date] ||= []).push(r.driver_id); S.update('runs', r.id, { status: 'cancelled' }); }
+      await materialize(p, { notify: false });
+      for (const r of S.find('runs', { pool_id: p.id, status: 'planned' }, r => !r.reminded_at && !before[r.date])) await remindDriver(p, r);
+      for (const date of Object.keys(before)) {
+        const now_ = S.find('runs', { pool_id: p.id, date, status: 'planned' });
+        for (const r of now_) if ((told[date] || []).includes(r.driver_id)) S.update('runs', r.id, { reminded_at: now() }); else await remindDriver(p, r);
+        for (const old of before[date]) if (!now_.some(r => r.driver_id === old)) await send(S.get('users', old).phone, `Saath School Run: you're no longer driving on ${dayName(date)} — ${now_.map(r => first(S.get('users', r.driver_id).name)).join(' & ') || 'no car needed'} will take the children.`, 'school_change');
+      }
+    }
+    async function setDay(uid, pid, { date, kidsOff, cantDrive, volunteer }) {
+      const p = poolOr404(pid), m = memberOf(pid, uid);
+      must(m, 403, 'NOT_IN_POOL', 'Join this school run first');
+      must(isDate(date) && date >= ymd(now()), 400, 'DATE', 'Choose a coming school day');
+      must(!S.find('runs', { pool_id: pid, date }, r => ['started', 'done'].includes(r.status)).length, 409, 'STARTED', "That day's run has already started");
+      const tog = (list, on) => { const s = new Set(list || []); on ? s.add(date) : s.delete(date); return [...s].filter(d => d >= ymd(now())).sort(); };
+      const patch = {};
+      if (kidsOff !== undefined) patch.kids_off = tog(m.kids_off, !!kidsOff);
+      if (cantDrive !== undefined) { patch.cant_drive = tog(m.cant_drive, !!cantDrive); if (cantDrive) patch.volunteer = tog(m.volunteer, false); }
+      if (volunteer !== undefined) { must(m.can_drive, 400, 'NO_DRIVE', 'Turn on "I can drive" first'); patch.volunteer = tog(m.volunteer, !!volunteer); if (volunteer) patch.cant_drive = tog(m.cant_drive, false); }
+      S.update('poolmembers', m.id, patch);
+      await replanOpen(p, date);
+      return poolDetail(uid, pid);
+    }
+    async function updateMe(uid, pid, { canDrive, seats }) {
+      const p = poolOr404(pid), m = memberOf(pid, uid);
+      must(m, 403, 'NOT_IN_POOL', 'Join this school run first');
+      S.update('poolmembers', m.id, { ...(canDrive !== undefined ? { can_drive: canDrive ? 1 : 0 } : {}), ...(seats ? { seats: Math.max(1, Math.min(7, Number(seats))) } : {}) });
+      await replanOpen(p, null);
+      return poolDetail(uid, pid);
+    }
+    function runFor(uid, runId, driverOnly = true) {
+      const r = S.get('runs', runId) || fail(404, 'NO_RUN', 'Run not found');
+      if (driverOnly) must(r.driver_id === uid, 403, 'NOT_DRIVER', 'Only the driver on turn can do this');
+      return { r, p: poolOr404(r.pool_id) };
+    }
+    const parentPhones = r => [...new Set(r.kids.map(k => k.parent_id))].filter(x => x !== r.driver_id).map(x => S.get('users', x).phone);
+    async function startRun(uid, runId) {
+      const { r, p } = runFor(uid, runId);
+      must(r.status === 'planned', 409, 'STATE', r.status === 'started' ? 'Already started' : 'This run is over');
+      must(exposeOtp || r.at - now() < 90 * MIN, 400, 'EARLY', `You can start from ${hm(r.at - 90 * MIN)}`);
+      S.update('runs', r.id, { status: 'started', started_at: now() });
+      const d = first(S.get('users', uid).name), v = S.find('vehicles', { user_id: uid })[0], pl = places(p);
+      for (const ph of parentPhones(r)) await send(ph, `Saath School Run: ${d} has started today's run to ${pl.drop}${v ? ` in a ${v.color} ${v.model} (${v.plate})` : ''}. You'll get a message when your child gets in and when they're dropped.`, 'school_start');
+      return runView(S.get('runs', r.id), uid, p);
+    }
+    async function checkin(uid, runId, { kidId, code, stage }) {
+      const { r, p } = runFor(uid, runId);
+      must(r.status === 'started', 409, 'STATE', r.status === 'planned' ? 'Start the run first' : 'This run is over');
+      must(['boarded', 'dropped'].includes(stage), 400, 'STAGE', 'Choose in car or dropped');
+      let kid = null, how = 'tap';
+      if (code) {
+        const mem = membersOf(p.id), hit = mem.flatMap(m => m.kids).find(k => k.code === String(code).trim());
+        kid = hit && r.kids.find(k => k.kid_id === hit.id);
+        must(kid, 400, 'WRONG_CHILD', hit ? `${hit.name} isn't in your car today` : "That card isn't from this school run");
+        how = 'scan';
+      } else kid = r.kids.find(k => k.kid_id === kidId) || fail(404, 'NO_KID', 'Child not in this run');
+      const has = s => r.events.some(e => e.kid_id === kid.kid_id && e.stage === s);
+      must(!has(stage), 409, 'DONE', stage === 'boarded' ? `${kid.name} is already in the car` : `${kid.name} is already dropped`);
+      if (stage === 'dropped') must(has('boarded'), 400, 'NOT_BOARDED', `Check ${kid.name} into the car first`);
+      const events = [...r.events, { kid_id: kid.kid_id, stage, at: now(), how }];
+      const allDropped = r.kids.every(k => events.some(e => e.kid_id === k.kid_id && e.stage === 'dropped'));
+      S.update('runs', r.id, { events, ...(allDropped ? { status: 'done', done_at: now() } : {}) });
+      const d = first(S.get('users', uid).name), v = S.find('vehicles', { user_id: uid })[0], pl = places(p);
+      if (kid.parent_id !== uid) {
+        const msg = stage === 'boarded'
+          ? `Saath School Run: ${kid.name} is in ${d}'s car${v ? ` (${v.plate})` : ''} at ${pl.pickup}, ${hm(now())}${how === 'scan' ? ' — card scanned' : ''}.`
+          : `Saath School Run: ${kid.name} has been dropped at ${pl.drop} at ${hm(now())} by ${d}. ✅`;
+        await send(S.get('users', kid.parent_id).phone, msg, stage === 'boarded' ? 'school_boarded' : 'school_dropped');
+      }
+      if (allDropped) {
+        const others = new Set(r.kids.filter(k => k.parent_id !== uid).map(k => k.parent_id)).size;
+        await send(S.get('users', uid).phone, `Saath School Run: all children dropped — thanks, ${d}! You earned ${r.kids.filter(k => k.parent_id !== uid).length} turn credit${r.kids.filter(k => k.parent_id !== uid).length === 1 ? '' : 's'} from ${others} famil${others === 1 ? 'y' : 'ies'}.`, 'school_done');
+      }
+      return runView(S.get('runs', r.id), uid, p);
+    }
+    async function runLocation(uid, runId, { lat, lng }) {
+      const { r } = runFor(uid, runId);
+      must(r.status === 'started', 409, 'STATE', 'Run not started');
+      must(Number.isFinite(+lat) && Number.isFinite(+lng), 400, 'LOCATION', 'Bad location');
+      S.update('runs', r.id, { last_lat: +lat, last_lng: +lng, last_at: now() });
+      return { ok: true };
+    }
+    async function getRun(uid, runId) {
+      const r = S.get('runs', runId) || fail(404, 'NO_RUN', 'Run not found'), p = poolOr404(r.pool_id);
+      must(r.driver_id === uid || memberOf(p.id, uid), 403, 'FORBIDDEN', 'Not your school run');
+      return runView(r, uid, p);
+    }
+    // Demo only: a practice run right now with today's children, so the flow can be tried on any day.
+    async function practiceRun(uid, pid) {
+      must(exposeOtp, 404, 'NOT_AVAILABLE', 'Not available');
+      const p = poolOr404(pid), m = memberOf(pid, uid);
+      must(m && m.can_drive, 400, 'NO_DRIVE', 'Join as a parent who can drive');
+      const date = ymd(now()), all = kidsGoing(pid, date), kids = [...all.filter(k => k.parent_id === uid), ...all.filter(k => k.parent_id !== uid)].slice(0, Math.max(1, m.seats));
+      for (const r of S.find('runs', { pool_id: pid, date }, r => r.status === 'planned')) S.update('runs', r.id, { status: 'cancelled' });
+      const run = { id: id('run'), pool_id: pid, date, at: now() + 5 * MIN, driver_id: uid, kids, events: [], status: 'planned', practice: 1, reminded_at: now(), created_at: now() };
+      S.insert('runs', run);
+      return poolDetail(uid, pid);
+    }
+
+    // ---------- every minute ----------
+    async function tick(t = now()) {
+      for (const p of S.find('pools', { active: 1 })) {
+        // Evening before (from 6 pm) — and on the morning itself — fix the run and remind the driver.
+        const h = new Date(t).getHours();
+        if (h >= 18 || (h >= 5 && atOn(ymd(t), p.time) > t)) await materialize(p);
+        for (const r of S.find('runs', { pool_id: p.id, status: 'started' })) {
+          // Late-drop alert: a child got in but hasn't been dropped 75 minutes after the start time.
+          if (!r.late_alerted && t > Math.max(r.at, r.started_at || 0) + 75 * MIN) {
+            const stuck = r.kids.filter(k => r.events.some(e => e.kid_id === k.kid_id && e.stage === 'boarded') && !r.events.some(e => e.kid_id === k.kid_id && e.stage === 'dropped'));
+            if (stuck.length) {
+              const d = S.get('users', r.driver_id);
+              for (const k of stuck) if (k.parent_id !== r.driver_id) await send(S.get('users', k.parent_id).phone, `Saath School Run: ${k.name} hasn't been marked as dropped yet. Call ${first(d.name)} on ${d.phone} to check.`, 'school_late');
+              await send(d.phone, `Saath School Run: please mark ${stuck.map(k => k.name).join(', ')} as dropped, or call their parents.`, 'school_late');
+              S.update('runs', r.id, { late_alerted: t });
+            }
+          }
+        }
+      }
+    }
+
+    // Demo only: the WhatsApp/SMS messages Saath sent to this user, so testers can see the alerts.
+    async function myMessages(uid) {
+      must(exposeOtp, 404, 'NOT_AVAILABLE', 'Not available');
+      const u = user(uid);
+      return S.find('notifications', { to_phone: u.phone }).sort((a, b) => b.created_at - a.created_at).slice(0, 30).map(n => ({ text: n.text, kind: n.kind, at: n.created_at }));
+    }
+
+    return {
+      tick,
+      api: { myMessages,
+        schoolPools: listPools, schoolCreate: createPool, schoolJoin: joinPool, schoolLeave: leavePool, schoolPool: poolDetail,
+        schoolDay: setDay, schoolMe: updateMe, schoolStart: startRun, schoolCheckin: checkin, schoolLocation: runLocation, schoolRun: getRun, schoolPractice: practiceRun
+      }
+    };
+  }
+
+  return { createSchoolRun };
 });
 
 </script>
@@ -4115,9 +4482,9 @@ var qrcode = function() {
  * payments: createOrder, verifySignature, refund, payout  (all async)
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine'), require('./extras'));
-  else root.SaathService = factory(root.SaathEngine, root.SaathExtras);
-})(typeof self !== 'undefined' ? self : this, function (E, Extras) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine'), require('./extras'), require('./schoolrun'));
+  else root.SaathService = factory(root.SaathEngine, root.SaathExtras, root.SaathSchoolRun);
+})(typeof self !== 'undefined' ? self : this, function (E, Extras, SchoolRun) {
   'use strict';
 
   class AppError extends Error {
@@ -4862,8 +5229,9 @@ var qrcode = function() {
     const X = Extras.createExtras({ S, api, now, id, user, rideOr404, bookingOr404, rideCard, bookingView, publicUser, send, meet, contactsOf, shareUrl, must, fail, metro, transit, rail, token, randomDigits, exposeOtp, adminToken, hotspots,
       providers: { weather, trains, flights, calls } });
     H = X.hooks;
-    async function tick() { expireHolds(); await X.hooks.tick(); return { ok: true }; }
-    return Object.assign(api, X.api, {
+    const SR = SchoolRun.createSchoolRun({ S, now, id, user, must, fail, send, randomDigits, exposeOtp });
+    async function tick() { expireHolds(); await X.hooks.tick(); await SR.tick(); return { ok: true }; }
+    return Object.assign(api, X.api, SR.api, {
       tick, requestOtp, verifyOtp, me, updateProfile, addVehicle, suggestPrice, createRide, search, getRide,
       createBooking, confirmPayment, handleWebhook, cancelBooking, cancelRide, myTrips, myDrives,
       startRide, boardRider, completeRide, rate, wallet, withdraw, market, expireHolds,
@@ -4935,6 +5303,20 @@ var qrcode = function() {
     ['POST', '/circles/:id/verify', true, (s, c) => s.verifyCircle(c.uid, { ...c.body, circleId: c.params.id })],
     ['POST', '/circles/:id/leave', true, (s, c) => s.leaveCircle(c.uid, c.params.id)],
     ['GET', '/leaderboard', false, s => s.leaderboard()],
+    // School Run (society parents take turns driving children to school)
+    ['GET', '/me/messages', true, (s, c) => s.myMessages(c.uid)],
+    ['GET', '/school', true, (s, c) => s.schoolPools(c.uid)],
+    ['POST', '/school/pools', true, (s, c) => s.schoolCreate(c.uid, c.body)],
+    ['GET', '/school/pools/:id', true, (s, c) => s.schoolPool(c.uid, c.params.id)],
+    ['POST', '/school/pools/:id/join', true, (s, c) => s.schoolJoin(c.uid, c.params.id, c.body)],
+    ['POST', '/school/pools/:id/leave', true, (s, c) => s.schoolLeave(c.uid, c.params.id)],
+    ['POST', '/school/pools/:id/day', true, (s, c) => s.schoolDay(c.uid, c.params.id, c.body)],
+    ['POST', '/school/pools/:id/me', true, (s, c) => s.schoolMe(c.uid, c.params.id, c.body)],
+    ['POST', '/school/pools/:id/practice', true, (s, c) => s.schoolPractice(c.uid, c.params.id)],
+    ['GET', '/school/runs/:id', true, (s, c) => s.schoolRun(c.uid, c.params.id)],
+    ['POST', '/school/runs/:id/start', true, (s, c) => s.schoolStart(c.uid, c.params.id)],
+    ['POST', '/school/runs/:id/checkin', true, (s, c) => s.schoolCheckin(c.uid, c.params.id, c.body)],
+    ['POST', '/school/runs/:id/location', true, (s, c) => s.schoolLocation(c.uid, c.params.id, c.body)],
     // demand, requests, approvals, backup
     ['POST', '/requests', true, (s, c) => s.requestRide(c.uid, c.body)],
     ['GET', '/requests', true, (s, c) => s.myRequests(c.uid)],
@@ -5032,7 +5414,7 @@ const STRINGS = {
     tab_home: 'Home', tab_drive: 'Drive', tab_activity: 'Activity', tab_account: 'Account',
     greet_m: 'Good morning', greet_a: 'Good afternoon', greet_e: 'Good evening', welcome: 'Welcome to Saath',
     where_going: 'Where are you going?', where_to: 'Where to?', now: 'Now', suggestions: 'More ways to travel',
-    t_ride: 'Ride', t_offer: 'Offer', t_transit: 'Metro & bus', t_train: 'Train arrival', t_airport: 'Airport', t_whatsapp: 'WhatsApp', t_circles: 'Circles', t_safety: 'Safety',
+    t_ride: 'Ride', t_offer: 'Offer', t_transit: 'Metro & bus', t_train: 'Train arrival', t_airport: 'Airport', t_whatsapp: 'WhatsApp', t_circles: 'Circles', t_safety: 'Safety', t_school: 'School run',
     your_commute: 'Your commute', to_office: 'To office', to_home: 'Home', book_seat: 'Book', booked: 'Booked', every_weekday: 'Every weekday with',
     set_commute: 'Set up your commute', set_commute_sub: 'Save home, office and times once — then book your daily ride in one tap.',
     publish_drive: 'Publish', riders_want: 'riders want this',
@@ -5048,7 +5430,7 @@ const STRINGS = {
     tab_home: 'హోమ్', tab_drive: 'డ్రైవ్', tab_activity: 'యాక్టివిటీ', tab_account: 'ఖాతా',
     greet_m: 'శుభోదయం', greet_a: 'నమస్కారం', greet_e: 'శుభ సాయంత్రం', welcome: 'సాథ్‌కు స్వాగతం',
     where_going: 'ఎక్కడికి వెళ్తున్నారు?', where_to: 'ఎక్కడికి?', now: 'ఇప్పుడు', suggestions: 'ఇతర మార్గాలు',
-    t_ride: 'రైడ్', t_offer: 'సీట్ ఇవ్వండి', t_transit: 'మెట్రో & బస్సు', t_train: 'రైలు రాక', t_airport: 'ఎయిర్‌పోర్ట్', t_whatsapp: 'వాట్సాప్', t_circles: 'సర్కిల్స్', t_safety: 'భద్రత',
+    t_ride: 'రైడ్', t_offer: 'సీట్ ఇవ్వండి', t_transit: 'మెట్రో & బస్సు', t_train: 'రైలు రాక', t_airport: 'ఎయిర్‌పోర్ట్', t_whatsapp: 'వాట్సాప్', t_circles: 'సర్కిల్స్', t_safety: 'భద్రత', t_school: 'స్కూల్ రన్',
     your_commute: 'మీ రోజువారీ ప్రయాణం', to_office: 'ఆఫీసుకు', to_home: 'ఇంటికి', book_seat: 'బుక్', booked: 'బుక్ అయింది', every_weekday: 'ప్రతి పని దినం',
     set_commute: 'మీ రోజువారీ ప్రయాణం సెట్ చేయండి', set_commute_sub: 'ఇల్లు, ఆఫీసు, సమయాలు ఒక్కసారి సేవ్ చేయండి — తర్వాత ఒక్క ట్యాప్‌లో బుక్ చేయండి.',
     publish_drive: 'ప్రచురించండి', riders_want: 'మంది ప్రయాణికులు కావాలి',
@@ -5064,7 +5446,7 @@ const STRINGS = {
     tab_home: 'होम', tab_drive: 'ड्राइव', tab_activity: 'गतिविधि', tab_account: 'खाता',
     greet_m: 'सुप्रभात', greet_a: 'नमस्ते', greet_e: 'शुभ संध्या', welcome: 'साथ में आपका स्वागत है',
     where_going: 'कहाँ जाना है?', where_to: 'कहाँ?', now: 'अभी', suggestions: 'और तरीके',
-    t_ride: 'राइड', t_offer: 'सीट दें', t_transit: 'मेट्रो और बस', t_train: 'ट्रेन आगमन', t_airport: 'एयरपोर्ट', t_whatsapp: 'व्हाट्सऐप', t_circles: 'सर्किल', t_safety: 'सुरक्षा',
+    t_ride: 'राइड', t_offer: 'सीट दें', t_transit: 'मेट्रो और बस', t_train: 'ट्रेन आगमन', t_airport: 'एयरपोर्ट', t_whatsapp: 'व्हाट्सऐप', t_circles: 'सर्किल', t_safety: 'सुरक्षा', t_school: 'स्कूल रन',
     your_commute: 'आपका रोज़ का सफ़र', to_office: 'ऑफिस', to_home: 'घर', book_seat: 'बुक', booked: 'बुक हो गया', every_weekday: 'हर कार्यदिवस',
     set_commute: 'अपना रोज़ का सफ़र सेट करें', set_commute_sub: 'घर, ऑफिस और समय एक बार सेव करें — फिर रोज़ एक टैप में बुक करें।',
     publish_drive: 'प्रकाशित करें', riders_want: 'यात्री चाहते हैं',
@@ -5080,7 +5462,7 @@ const STRINGS = {
     tab_home: 'ہوم', tab_drive: 'ڈرائیو', tab_activity: 'سرگرمی', tab_account: 'اکاؤنٹ',
     greet_m: 'صبح بخیر', greet_a: 'آداب', greet_e: 'شام بخیر', welcome: 'ساتھ میں خوش آمدید',
     where_going: 'کہاں جانا ہے؟', where_to: 'کہاں؟', now: 'ابھی', suggestions: 'سفر کے اور طریقے',
-    t_ride: 'سواری', t_offer: 'سیٹ دیں', t_transit: 'میٹرو اور بس', t_train: 'ٹرین کی آمد', t_airport: 'ایئرپورٹ', t_whatsapp: 'واٹس ایپ', t_circles: 'حلقے', t_safety: 'حفاظت',
+    t_ride: 'سواری', t_offer: 'سیٹ دیں', t_transit: 'میٹرو اور بس', t_train: 'ٹرین کی آمد', t_airport: 'ایئرپورٹ', t_whatsapp: 'واٹس ایپ', t_circles: 'حلقے', t_safety: 'حفاظت', t_school: 'اسکول رن',
     your_commute: 'آپ کا روزانہ سفر', to_office: 'دفتر', to_home: 'گھر', book_seat: 'بک کریں', booked: 'بک ہو گیا', every_weekday: 'ہر کام کے دن',
     set_commute: 'اپنا روزانہ سفر ترتیب دیں', set_commute_sub: 'گھر، دفتر اور اوقات ایک بار محفوظ کریں — پھر روز ایک ٹیپ میں بک کریں۔',
     publish_drive: 'شائع کریں', riders_want: 'مسافر چاہتے ہیں',
@@ -5134,6 +5516,7 @@ const I = {
   train: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-4 0-8 .5-8 4v9.5A3.5 3.5 0 0 0 7.5 19L6 20.5v.5h2l2-2h4l2 2h2v-.5L16.5 19a3.5 3.5 0 0 0 3.5-3.5V6c0-3.5-4-4-8-4zM7.5 17a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3.5-7H6V6h5zm2 0V6h5v4zm3.5 7a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>',
   plane: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>',
   wa: '<svg viewBox="0 0 24 24" fill="#25d366"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7a11.8 11.8 0 0 1-4.6-4.1c-.4-.5-1-1.6-1-3s.8-2.2 1.1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.1.3.7 1.1 1.4 1.8.9.8 1.7 1.1 2 1.2.2.1.4.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.4z"/></svg>',
+  school: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 7.5 12 13l9-4.5V15h2V7.5zM5 11.2V16c0 1.9 3.1 4 7 4s7-2.1 7-4v-4.8L12 15z"/></svg>',
   people: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="3"/><path d="M1 20c.6-4 3.4-6 7-6s6.4 2 7 6zm14.5 0c-.2-2-1-3.7-2.3-4.9 1-.6 2.2-.9 3.8-.9 3 0 5.2 1.8 6 5.8z"/></svg>',
   rain: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 15a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 8a4 4 0 0 1-1 7.9zm1 2-1 3h2l1-3zm4 0-1 3h2l1-3zm4 0-1 3h2l1-3z"/></svg>',
   cal: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2v2H4v17h16V4h-3V2h-2v2H9V2zM6 9h12v10H6z"/></svg>'
@@ -5372,7 +5755,9 @@ V.home = () => {
     ${way('wa', I.wa, 't_whatsapp', '#25a35a')}
     ${way('go', I.people, 't_circles', 'var(--green)', 'data-v="circles"')}
     ${way('go', I.shield, 't_safety', '#c2410c', 'data-v="account" data-s="safety"')}
+    <button class="way" data-act="go" data-v="school" style="--c:#0f766e;grid-column:1/-1"><span class="ti">${I.school}</span>${esc(t('t_school'))}<small class="xs mut" style="margin-left:auto;font-weight:500">Take turns with your society</small></button>
   </div>
+  ${me ? schoolHomeCard() : ''}
   ${me ? `<button class="impact2" data-act="savings"><span class="n">${(me.co2SavedG / 1000).toFixed(1)} kg</span><span>CO₂ you've kept off Hyderabad's roads across ${me.trips} shared trip${me.trips === 1 ? '' : 's'}. Tap for your monthly card.</span></button>`
     : `<div class="impact2" style="cursor:default"><span class="n">${S.market?.totals ? S.market.totals.co2SavedKg : 0} kg</span><span>CO₂ saved so far by people sharing ${S.market?.totals?.seatsShared || 0} seats on Saath. Browse rides now — sign in only when you book.</span></div>`}`;
 };
@@ -5717,7 +6102,7 @@ V.account = () => {
   <details><summary class="btn sm" style="list-style:none;margin-top:8px">+ Add a car</summary><div class="sp2"></div>${vehicleForm()}</details>
   ${DIRECT() ? `<p class="sec">Receiving payments</p><form class="form" data-form="upi"><label class="f">Your UPI ID<input name="upi" value="${esc(m.upi || '')}" placeholder="name@okhdfc"></label><button class="btn block">Save</button><p class="xs mut">Riders on your car see a UPI QR for this ID and pay you directly at the end of the trip. Saath takes no commission.</p></form>` : ''}
   ${DEMO ? `<div class="demo"><b>Demo tools</b><p class="xs mut" style="margin:4px 0 10px">See rain mode, and the SMS/WhatsApp messages Saath sends you (reminders, car nearby, reached-home check).</p><div class="chips"><button class="chip" data-act="rain" aria-pressed="${!!S.raining}">${I.rain} Make it rain</button><button class="chip" data-act="inbox">Messages sent to me</button></div></div>` : ''}
-  ${DEMO || S.config.demo ? `<div class="demo"><b>Demo accounts</b><p class="xs mut" style="margin:4px 0 10px">Switch to a driver to start a trip, show the boarding QR and get paid. Priya's Kukatpally → HITEC ride leaves soonest.</p><div class="chips">${[['9800000001', 'Priya (driver)'], ['9800000002', 'Arjun (EV driver)'], [S.homePhone || '9876543210', 'Back to my account']].map(([p, l]) => `<button class="chip" data-act="demoas" data-p="${p}">${l}</button>`).join('')}</div></div>` : ''}
+  ${DEMO || S.config.demo ? `<div class="demo"><b>Demo accounts</b><p class="xs mut" style="margin:4px 0 10px">Switch to a driver to start a trip, show the boarding QR and get paid. Priya's Kukatpally → HITEC ride leaves soonest.</p><div class="chips">${[['9800000001', 'Priya (driver)'], ['9800000002', 'Arjun (EV driver)'], ['9800000006', 'Vikram (school-run parent)'], ['9800000007', 'Ravi (school-run parent)'], [S.homePhone || '9876543210', 'Back to my account']].map(([p, l]) => `<button class="chip" data-act="demoas" data-p="${p}">${l}</button>`).join('')}</div></div>` : ''}
   <div class="sp"></div><button class="btn ghost block" data-act="signout">${I.out.replace('<svg', '<svg width="18" height="18"')} Sign out</button>
   <p class="xs mut" style="margin-top:14px">${S.metroAttr ? esc(S.metroAttr) + ' ' : ''}${window.SaathTransit?.available || S.config.transit ? 'Bus routes and stops: Contains data provided by TGSRTC.' : ''}</p>`;
 };
@@ -5740,7 +6125,7 @@ V.track = () => {
 };
 
 // ---------- render & navigation ----------
-const TABFOR = { search: 'home', results: 'home', ride: 'home', trip: 'activity', wallet: 'account', travel: 'home', circles: 'account', login: 'account' };
+const TABFOR = { school: 'home', pool: 'home', search: 'home', results: 'home', ride: 'home', trip: 'activity', wallet: 'account', travel: 'home', circles: 'account', login: 'account' };
 function render() {
   const GUEST = ['home', 'search', 'results', 'ride', 'travel', 'circles', 'login'];
   const view = S.trackToken ? 'track' : S.token || GUEST.includes(S.view) ? S.view : 'login';
@@ -5750,16 +6135,18 @@ function render() {
   const tf = TABFOR[view] || view;
   document.querySelectorAll('#tabs button').forEach(b => b.dataset.v === tf ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const p = $('#panel');
-  if (narrowUI()) { p.classList.toggle('tall', ['search', 'drive', 'account', 'activity', 'wallet', 'login', 'travel', 'circles'].includes(view)); p.classList.toggle('short', ['home'].includes(view)); }
+  if (narrowUI()) { p.classList.toggle('tall', ['search', 'drive', 'account', 'activity', 'wallet', 'login', 'travel', 'circles', 'school', 'pool'].includes(view)); p.classList.toggle('short', ['home'].includes(view)); }
   if (view === 'search') { const inp = $(S.pick === 'from' ? '#qfrom' : '#qto'); if (inp && document.activeElement?.tagName !== 'INPUT') { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } }
   drawMap();
 }
 async function go(v) {
-  if (!S.token && ['drive', 'activity', 'account', 'trip', 'wallet'].includes(v)) { S.view = 'login'; S.afterLogin = v; render(); return; }
+  if (!S.token && ['drive', 'activity', 'account', 'trip', 'wallet', 'school', 'pool'].includes(v)) { S.view = 'login'; S.afterLogin = v; render(); return; }
   S.view = v; $('#view').scrollTop = 0;
   clearInterval(S.poll);
-  if (v === 'home' && S.token) loadCommute();
+  if (v === 'home' && S.token) { loadCommute(); api('GET', '/school').then(x => { S.schoolPeek = x.today; S.school = x; if (S.view === 'home') render(); }).catch(() => {}); }
   if (v === 'circles') loadCircles();
+  if (v === 'school') { S.school = null; loadSchool(); }
+  if (v === 'pool' && S.pool) { S.poll = setInterval(() => { if (S.view === 'pool' && !document.querySelector('.sheet')) loadPool(S.pool.pool.id, true).catch(() => {}); }, 15e3); }
   if (v === 'home') { S.focus = S.find.from ? { codes: [S.find.from], from: S.find.from } : null; S.live = null; }
   if (v === 'results') S.focus = { codes: [S.find.from, S.find.to], from: S.find.from, to: S.find.to };
   if (v === 'activity' || v === 'drive') {
@@ -5838,6 +6225,7 @@ async function decodeQrFromImage(img) {
 let camStream, camTimer;
 function stopCam() { clearInterval(camTimer); camStream?.getTracks().forEach(t => t.stop()); camStream = null; }
 async function submitScan(bookingId, code) {
+  if (S.kidScan) return kidScanned(code);
   stopCam();
   const r = await api('POST', `/bookings/${bookingId}/scan`, { code });
   sheet(`<div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg></div>
@@ -6019,7 +6407,7 @@ const A = {
       <div class="qrbox">${qrSvg(q.payload)}</div><p class="xs mut" style="text-align:center;word-break:break-all">${esc(q.payload)}</p><div class="sp2"></div><button class="btn primary block" data-act="closesheet">Close</button>`);
   },
   scan: async d => {
-    S.scanFor = d.id;
+    S.scanFor = d.id; S.kidScan = null;
     const demoBtn = DEMO && Object.keys(S.demoQr).length ? `<button class="btn primary block" data-act="demoscan">Demo: scan the QR on the driver's phone</button><div class="sp2"></div>` : '';
     sheet(`<h2>Scan the driver's QR</h2><p class="mut sm" style="margin:6px 0 12px">Ask the driver to open "Boarding QR". Scanning confirms you're getting into the right car.</p>
       <video id="cam" class="cam" playsinline muted hidden></video><div class="sp2"></div>${demoBtn}
@@ -6041,7 +6429,28 @@ const A = {
     v.hidden = false; v.srcObject = camStream; await v.play();
     camTimer = setInterval(async () => { const code = await decodeQrFromImage(v).catch(() => null); if (code) { clearInterval(camTimer); guard(submitScan)(S.scanFor, code); } }, 500);
   },
-  closescan: () => { stopCam(); sheet(''); },
+  closescan: () => { stopCam(); S.kidScan = null; sheet(''); },
+  pool: async d => { S.pool = null; S.view = 'pool'; render(); if (!S.school) loadSchool(); await loadPool(d.id); go('pool'); },
+  sday: async d => { S.pool = await api('POST', `/school/pools/${S.pool.pool.id}/day`, { date: d.d, [d.f]: !!d.on }); toast(d.f === 'cantDrive' ? (d.on ? 'Done — the next parent has been asked' : 'You are back on the roster') : d.f === 'volunteer' ? (d.on ? "Thanks — you're driving that day" : 'Removed') : d.on ? 'Marked off for that day' : 'Marked as going'); render(); },
+  sstart: async d => { await api('POST', `/school/runs/${d.r}/start`); toast('Run started — parents have been told'); await loadPool(S.pool.pool.id); },
+  scheck: async d => { await api('POST', `/school/runs/${d.r}/checkin`, { kidId: d.k, stage: d.s }); toast(d.s === 'boarded' ? 'In the car — parent told' : 'Dropped — parent told'); await loadPool(S.pool.pool.id); },
+  sscan: d => {
+    S.kidScan = d.r; S.scanFor = null;
+    sheet(`<h2>Scan the child's card</h2><p class="mut sm" style="margin:6px 0 12px">Point the camera at the QR on the child's card or the parent's phone.</p><video id="cam" class="cam" playsinline muted hidden></video><div class="sp2"></div>
+      <div class="row2"><button class="btn" data-act="camstart">Use camera</button><label class="btn" style="font-size:16px">From photo<input type="file" accept="image/*" id="qrfile" hidden></label></div>
+      <div class="sp2"></div><form class="otpin" data-form="scancode" style="display:grid;grid-template-columns:minmax(0,1fr) auto"><input name="code" placeholder="Or type the code under the QR" aria-label="Card code" style="width:auto;letter-spacing:0;text-align:left"><button class="btn primary sm">Check in</button></form>
+      <div class="sp2"></div><button class="back" data-act="closescan">Cancel</button>`);
+    $('#qrfile').addEventListener('change', guard(async e => { const f = e.target.files[0]; if (!f) return; const img = new Image(); img.src = URL.createObjectURL(f); await img.decode(); const code = await decodeQrFromImage(img); if (!code) return toast('No QR found in that photo', true); await kidScanned(code); }));
+  },
+  skidcard: async d => {
+    const k = S.pool.me.kids.find(x => x.id === d.k);
+    await loadScript(DEMO ? 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js' : '/vendor/qrcode.js', () => window.qrcode);
+    sheet(`<div class="between"><h2>${esc(k.name)}'s card</h2><button class="iconbtn" data-act="closesheet" aria-label="Close">✕</button></div><div class="card" style="text-align:center;margin-top:10px;background:var(--bg);border:2px solid var(--line)"><b style="font-size:20px">${esc(k.name)}</b><p class="sm mut">${esc(k.grade || '')} · ${esc(S.pool.pool.school)}</p><div style="width:220px;margin:10px auto">${qrSvg(k.code)}</div><p class="xs mut">${esc(k.code)}</p><p class="xs mut">Saath School Run · ${esc(S.pool.pool.circle?.name || '')}</p></div><div class="sp2"></div><button class="btn block" data-act="printcard">Print</button><p class="note">Only drivers in this school run can check ${esc(k.name)} in with this card.</p>`);
+  },
+  printcard: () => { const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print', true); w.document.write(`<title>Card</title><body style="font-family:sans-serif;display:grid;place-items:center">${$('.sheet .card').outerHTML}<script>print()<\/script>`); w.document.close(); },
+  spractice: async d => { S.pool = await api('POST', `/school/pools/${d.id}/practice`); toast('Practice run ready — tap Start the run'); render(); },
+  sleave: async d => { if (!confirmLeave()) return; await api('POST', `/school/pools/${d.id}/leave`); toast('Left the school run'); go('school'); },
+  smsgs: async () => { const list = await api('GET', '/me/messages'); sheet(`<div class="between"><h2>Messages sent to you</h2><button class="iconbtn" data-act="closesheet" aria-label="Close">✕</button></div><p class="xs mut" style="margin:4px 0 10px">In the live app these arrive on WhatsApp.</p>${list.map(m => `<div class="ent"><span>${esc(m.text)}</span><span class="r xs mut">${hm(m.at)}</span></div>`).join('') || '<p class="sm mut">Nothing yet.</p>'}`); },
   demoscan: () => submitScan(S.scanFor, Object.values(S.demoQr).pop()),
   sharetrip: d => {
     const url = location.href.split('#')[0] + '#trip-' + d.t;
@@ -6115,7 +6524,10 @@ const F = {
   idcheck: async fd => { S.me = await api('POST', '/me/id', Object.fromEntries(fd)); toast('ID verified — badge added to your profile'); render(); },
   upi: async fd => { S.me = await api('PATCH', '/me', { upi: fd.get('upi').trim() }); toast(S.me.upi ? 'UPI ID saved' : 'UPI ID removed'); render(); },
   contacts: async fd => { const contacts = [0, 1, 2].map(i => ({ name: fd.get('cn' + i).trim(), phone: fd.get('cp' + i).trim() })).filter(c => c.name || c.phone); S.me = await api('PATCH', '/me', { contacts, autoShare: fd.get('autoShare') === 'on' }); toast('Safety settings saved'); render(); },
-  scancode: async fd => submitScan(S.scanFor, fd.get('code').trim()),
+  scancode: async fd => S.kidScan ? kidScanned(fd.get('code').trim()) : submitScan(S.scanFor, fd.get('code').trim()),
+  schoolnew: async fd => { const d = await api('POST', '/school/pools', { circleId: fd.get('circleId'), school: fd.get('school'), area: fd.get('area'), home: fd.get('home'), direction: fd.get('direction'), time: fd.get('time'), seats: Number(fd.get('seats')), canDrive: !!fd.get('canDrive'), kids: [{ name: fd.get('kid'), grade: fd.get('grade') }] }); toast('School run created — share it with your neighbours'); S.pool = d; go('pool'); },
+  schooljoin: async (fd, f) => { const kids = [{ name: fd.get('kid'), grade: fd.get('grade') }, { name: fd.get('kid2'), grade: fd.get('grade2') }].filter(k => (k.name || '').trim()); S.pool = await api('POST', `/school/pools/${f.dataset.id}/join`, { kids, canDrive: !!fd.get('canDrive'), seats: Number(fd.get('seats')) }); toast('Joined — see when your turn is'); render(); },
+  schoolme: async (fd, f) => { S.pool = await api('POST', `/school/pools/${f.dataset.id}/me`, { canDrive: !!fd.get('canDrive'), seats: Number(fd.get('seats')) }); toast('Saved'); render(); },
   offer: async () => {
     const o = S.offer;
     const [cid, only] = String(o.circle || '').split('|');
@@ -6278,6 +6690,109 @@ V.circles = () => {
     <p class="sec">Green leaderboard · last 30 days</p>
     ${C.leaderboard.length ? C.leaderboard.map((x, i) => `<div class="lb"><b>${i + 1}</b><span><b>${esc(x.name)}</b><br><span class="xs mut">${x.members} members · ${x.seats} seats shared · ${x.km} km</span></span><b style="color:var(--green)">${x.co2Kg} kg</b></div>`).join('') : '<p class="sm mut">Shared trips by circle members show up here.</p>'}`;
 };
+// ---------- School Run ----------
+const confirmLeave = () => window.confirm('Leave this school run? Your children will be taken off the roster.');
+
+const sched = p => `${esc(p.pickup)} → ${esc(p.drop)} · ${esc(p.time)} · ${daysLabel(p.days)}`;
+const balTxt = b => b > 0 ? `+${b} ahead` : b < 0 ? `${b} to give back` : 'even';
+async function loadSchool() { try { S.school = await api('GET', '/school'); } catch { S.school = { societies: [], pools: [], today: [] }; } if (S.view === 'school') render(); }
+async function loadPool(id, quiet) {
+  const d = await api('GET', `/school/pools/${id}`); S.pool = d;
+  S.focus = { codes: [d.pool.home, d.pool.area].filter(Boolean), from: d.pool.home || null, to: d.pool.area };
+  const mine = (d.runs || []).find(r => r.isDriver && r.status === 'started');
+  if (!DEMO && mine) startTracking(`/school/runs/${mine.id}/location`);
+  if (!quiet || S.view === 'pool') render();
+}
+function schoolHomeCard() {
+  const T = S.schoolPeek; if (!T || !T.length) return '';
+  const x = T[0], r = x.run, done = r.kids.filter(k => k.droppedAt).length;
+  const line = r.status === 'done' ? `All ${r.kids.length} children dropped` : r.status === 'started' ? `${done}/${r.kids.length} dropped · ${r.isDriver ? 'you are driving' : esc(r.driver.name) + ' is driving'}` : r.isDriver ? `Your turn at ${hm(r.at)}` : `${esc(r.driver.name)} drives at ${hm(r.at)}`;
+  return `<button class="impact2" data-act="pool" data-id="${esc(x.pool.id)}" style="margin-top:10px;background:var(--youBg);color:var(--ink)"><span class="n" style="font-size:15px">${I.school}</span><span><b>School run · ${esc(x.pool.school)}</b><br>${line}</span></button>`;
+}
+V.school = () => {
+  const D = S.school, head = `<div class="head"><button class="iconbtn" data-act="go" data-v="home" aria-label="Back">${I.back}</button><div class="t"><h3>${esc(t('t_school'))}</h3></div></div>`;
+  if (!D) return head + '<div class="spin"></div>';
+  const mine = D.pools.filter(p => p.joined), other = D.pools.filter(p => !p.joined);
+  const row = p => `<button class="rowi" data-act="pool" data-id="${esc(p.id)}"><span class="ic">${I.school}</span><span><b>${esc(p.school)}</b><small>${sched(p)} · ${p.families} famil${p.families === 1 ? 'y' : 'ies'}, ${p.kids} child${p.kids === 1 ? '' : 'ren'}</small></span>${p.joined ? '<span class="badge">Joined</span>' : I.chev}</button>`;
+  const opts = S.locs.map(l => `<option value="${esc(l.code)}">${esc(l.name)}</option>`).join('');
+  return head + `<p class="sm mut">Parents in your society take turns driving their children to the same school. No money changes hands — Saath keeps the turns fair, and you get a WhatsApp message when your child gets in the car and when they reach.</p>
+    ${D.today.length ? `<p class="sec">Today</p>${D.today.map(x => `<button class="card" data-act="pool" data-id="${esc(x.pool.id)}" style="display:block;width:100%;text-align:left;border:0;margin-bottom:8px;cursor:pointer"><b>${esc(x.pool.school)}</b><p class="sm">${x.run.isDriver ? 'You drive' : esc(x.run.driver.name) + ' drives'} at ${hm(x.run.at)} · ${x.run.status === 'done' ? 'done ✓' : x.run.status === 'started' ? 'on the way' : 'not started'}</p></button>`).join('')}` : ''}
+    ${!D.societies.length ? `<div class="card" style="margin-top:12px"><b>Join your society first</b><p class="sm" style="margin:6px 0 10px">School runs are shared only inside your apartment society, so only your neighbours see your children's names.</p><button class="btn primary sm" data-act="go" data-v="circles">Find my society</button>${D.demo ? '<p class="note">Demo: search code <b>482193</b> to join Green Meadows Society, which already has a school run.</p>' : ''}</div>` : ''}
+    ${mine.length ? `<p class="sec">Your school runs</p><div class="rows">${mine.map(row).join('')}</div>` : ''}
+    ${other.length ? `<p class="sec">In your society</p><div class="rows">${other.map(row).join('')}</div>` : ''}
+    ${D.societies.length ? `<details style="margin-top:12px"${D.pools.length ? '' : ' open'}><summary class="btn sm" style="list-style:none">+ Start a school run</summary><div class="sp2"></div>
+      <form class="form" data-form="schoolnew">
+        <select name="circleId" aria-label="Society">${D.societies.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select>
+        <input name="school" required placeholder="School name" aria-label="School name">
+        <label class="f">School area<select name="area" required>${opts}</select></label>
+        <label class="f">Your society's area<select name="home">${opts}</select></label>
+        <div class="row2"><label class="f">Trip<select name="direction"><option value="to_school">Morning drop</option><option value="from_school">Afternoon pickup</option></select></label><label class="f">Time<input name="time" type="time" value="07:45" required></label></div>
+        <div class="row2"><input name="kid" required placeholder="Your child's first name" aria-label="Child's name"><input name="grade" placeholder="Class, e.g. Class 4" aria-label="Class"></div>
+        <label class="toggle"><input type="checkbox" name="canDrive" checked> I can drive on my turn</label>
+        <label class="f">Children I can take<select name="seats">${[2, 3, 4, 5, 6].map(n => `<option${n === 4 ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+        <button class="btn primary block">Create school run</button></form></details>` : ''}`;
+};
+function runCard(r, P) {
+  const car = r.car ? `${esc(r.car.color)} ${esc(r.car.model)} <span class="plate" style="background:var(--bg);font-size:12px;padding:2px 6px">${esc(r.car.plate)}</span>` : '';
+  const kidRow = k => {
+    const st = k.droppedAt ? `<span class="badge">Dropped ${hm(k.droppedAt)}</span>` : k.boardedAt ? `<span class="badge" style="color:var(--amber)">In car ${hm(k.boardedAt)}</span>` : '<span class="xs mut">Waiting</span>';
+    const btn = r.isDriver && r.status === 'started' ? (!k.boardedAt ? `<button class="btn sm primary" data-act="scheck" data-r="${esc(r.id)}" data-k="${esc(k.id)}" data-s="boarded">In car</button>` : !k.droppedAt ? `<button class="btn sm primary" data-act="scheck" data-r="${esc(r.id)}" data-k="${esc(k.id)}" data-s="dropped">Dropped</button>` : '') : '';
+    return `<div class="rowi" style="cursor:default"><span class="ic" style="font-weight:800">${esc(k.name[0])}</span><span><b>${esc(k.name)}${k.mine ? ' (yours)' : ''}</b><small>${esc(k.grade || '')}${k.parent ? ' · ' + esc(k.parent) + "'s" : ''}${k.how === 'scan' ? ' · card scanned' : ''}</small></span><span style="display:flex;gap:6px;align-items:center">${st}${btn}</span></div>`;
+  };
+  const head = r.status === 'done' ? `All dropped at ${hm(r.doneAt)} ✓` : r.status === 'started' ? `On the way · started ${hm(r.startedAt)}` : r.isDriver ? `Your turn · ${hm(r.at)}` : `${esc(r.driver.name)} drives · ${hm(r.at)}`;
+  return `<div class="card" style="margin-top:10px"><div class="between"><b>${head}</b><span class="xs mut">${esc(r.date)}</span></div>
+    <p class="sm" style="margin:4px 0 6px">${r.isDriver ? 'You' : esc(r.driver.name)}${car ? ' · ' + car : ''}</p>
+    ${r.live ? `<p class="sm">📍 Last seen ${hm(r.live.at)} · <a href="https://maps.google.com/?q=${r.live.lat},${r.live.lng}" target="_blank" rel="noopener">Open in Google Maps</a></p>` : ''}
+    <div class="rows">${r.kids.map(kidRow).join('')}</div>
+    ${r.isDriver && r.status === 'planned' ? `<div class="sp2"></div><button class="btn primary block" data-act="sstart" data-r="${esc(r.id)}">Start the run</button><p class="note">Parents are told you've left. Check each child in at ${esc(P.pickup)} and out at ${esc(P.drop)}.</p>` : ''}
+    ${r.isDriver && r.status === 'started' ? `<div class="sp2"></div><button class="btn block" data-act="sscan" data-r="${esc(r.id)}">${I.qr.replace('<svg', '<svg width="18" height="18"')} Scan a child's card</button>` : ''}</div>`;
+}
+V.pool = () => {
+  const D = S.pool, head = `<div class="head"><button class="iconbtn" data-act="go" data-v="school" aria-label="Back">${I.back}</button><div class="t"><h3>${D ? esc(D.pool.school) : ''}</h3>${D ? `<p class="xs mut">${sched(D.pool)}</p>` : ''}</div></div>`;
+  if (!D) return head + '<div class="spin"></div>';
+  const P = D.pool;
+  if (!D.joined) return head + `<p class="sm mut">${P.families} famil${P.families === 1 ? 'y' : 'ies'} from ${esc(P.circle?.name || 'your society')} share this run · ${P.drivers} can drive. Join with your child to see the roster.</p>
+    <form class="form" data-form="schooljoin" data-id="${esc(P.id)}" style="margin-top:12px">
+      <div class="row2"><input name="kid" required placeholder="Child's first name" aria-label="Child's name"><input name="grade" placeholder="Class" aria-label="Class"></div>
+      <div class="row2"><input name="kid2" placeholder="Second child (optional)" aria-label="Second child's name"><input name="grade2" placeholder="Class" aria-label="Class"></div>
+      <label class="toggle"><input type="checkbox" name="canDrive" checked> I can drive on my turn</label>
+      <label class="f">Children I can take<select name="seats">${[2, 3, 4, 5, 6].map(n => `<option${n === P.seats ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      <button class="btn primary block">Join school run</button></form>`;
+  const me = D.me, live = (D.runs || []).filter(r => r.status === 'started' || r.date === new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10));
+  const dayRow = d => {
+    const cars = d.cars.map(c => `<b>${c.driver.you ? 'You drive' : esc(c.driver.name) + ' drives'}</b> <span class="xs mut">· ${c.kids.map(k => esc(k.name)).join(', ')}</span>`).join('<br>') || '<span class="xs mut">No children going</span>';
+    const iDrive = d.cars.some(c => c.driver.you), started = d.cars.some(c => c.status && c.status !== 'planned');
+    const chips = started ? '' : `<div class="chips" style="margin-top:6px">
+      ${me.canDrive ? (iDrive || d.iCantDrive ? `<button class="chip" data-act="sday" data-d="${d.date}" data-f="cantDrive" data-on="${d.iCantDrive ? '' : '1'}" aria-pressed="${d.iCantDrive}">${d.iCantDrive ? 'Undo "can\'t drive"' : "I can't drive"}</button>` : `<button class="chip" data-act="sday" data-d="${d.date}" data-f="volunteer" data-on="${d.iVolunteer ? '' : '1'}" aria-pressed="${d.iVolunteer}">${d.iVolunteer ? 'Undo volunteer' : "I'll drive"}</button>`) : ''}
+      <button class="chip" data-act="sday" data-d="${d.date}" data-f="kidsOff" data-on="${d.myKidsOff ? '' : '1'}" aria-pressed="${d.myKidsOff}">${d.myKidsOff ? 'My child is going' : 'My child is off'}</button></div>`;
+    return `<div class="rowi" style="cursor:default;align-items:start"><span class="ic" style="font-size:12px;font-weight:800">${esc(d.label.split(' ')[0].replace(',', ''))}</span><span><b style="font-weight:600">${esc(d.label)} · ${hm(d.at)}</b><small style="display:block;margin-top:2px">${cars}${d.unassigned.length ? ` · <span style="color:var(--red)">no seat for ${esc(d.unassigned.join(', '))}</span>` : ''}</small>${chips}</span><span></span></div>`;
+  };
+  const maxAbs = Math.max(1, ...D.families.map(f => Math.abs(f.balance)));
+  return head + `
+    ${live.map(r => runCard(r, P)).join('')}
+    ${me.canDrive && D.demoPractice !== false && S.school?.demo ? `<button class="btn sm" data-act="spractice" data-id="${esc(P.id)}" style="margin-top:10px">Demo: practice run now</button>` : ''}
+    <p class="sec">Coming days</p><div class="rows">${D.roster.map(dayRow).join('') || '<p class="sm mut">No school days scheduled.</p>'}</div>
+    <p class="note">Saath picks the driver: volunteers first, then the family with the fewest turns. Tomorrow's driver is fixed at 6 pm and gets a WhatsApp reminder.</p>
+    <p class="sec">Turns · fair share</p>
+    ${D.families.map(f => `<div class="lb"><b>${f.you ? 'You' : esc(f.name)}</b><span><span class="xs mut">${f.kids.map(k => esc(k.name)).join(', ')} · ${f.drives} drive${f.drives === 1 ? '' : 's'}${f.canDrive ? '' : ' · not driving'}</span><span style="display:block;height:6px;border-radius:3px;background:var(--line);margin-top:5px;position:relative;overflow:hidden"><i style="position:absolute;top:0;bottom:0;${f.balance >= 0 ? 'left:50%' : 'right:50%'};width:${Math.round(Math.abs(f.balance) / maxAbs * 50)}%;background:${f.balance >= 0 ? 'var(--green)' : 'var(--amber)'}"></i></span></span><b style="color:${f.balance > 0 ? 'var(--green)' : f.balance < 0 ? 'var(--amber)' : 'var(--ink2)'};font-size:13px">${balTxt(f.balance)}</b></div>`).join('')}
+    <p class="note">One credit for every other family's child you drive; one used for each of your children someone else drives. It always adds up to zero.</p>
+    <p class="sec">Your child's card</p>
+    <div class="chips">${me.kids.map(k => `<button class="chip" data-act="skidcard" data-k="${esc(k.id)}">${I.qr.replace('<svg', '<svg width="16" height="16"')} ${esc(k.name)}</button>`).join('')}</div>
+    <p class="note">The driver scans it when your child gets in. Keep a printout in the school bag.</p>
+    <details style="margin-top:12px"><summary class="btn sm" style="list-style:none">Settings</summary><div class="sp2"></div>
+      <form class="form" data-form="schoolme" data-id="${esc(P.id)}"><label class="toggle"><input type="checkbox" name="canDrive"${me.canDrive ? ' checked' : ''}> I can drive on my turn</label>
+      <label class="f">Children I can take<select name="seats">${[2, 3, 4, 5, 6].map(n => `<option${n === me.seats ? ' selected' : ''}>${n}</option>`).join('')}</select></label><button class="btn block">Save</button></form>
+      <div class="sp2"></div><button class="btn ghost block" data-act="sleave" data-id="${esc(P.id)}">Leave this school run</button></details>
+    ${S.school?.demo ? `<button class="chip" data-act="smsgs" style="margin-top:12px">Messages sent to me</button>` : ''}
+    ${D.history.length ? `<p class="sec">Recent runs</p>${D.history.map(h => `<div class="ent"><span>${esc(h.label)} · ${esc(h.driver)} drove ${h.kids} children</span><span class="r xs mut">✓</span></div>`).join('')}` : ''}`;
+};
+async function kidScanned(code) {
+  stopCam();
+  const r = await api('POST', `/school/runs/${S.kidScan}/checkin`, { code, stage: 'boarded' });
+  const k = r.kids.find(x => x.how === 'scan' && x.boardedAt && Date.now() - x.boardedAt < 6e4) || {};
+  sheet(`<div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg></div><h2>${esc(k.name || 'Child')} is in the car</h2><p class="mut" style="margin:8px 0 14px">Their parent has been told on WhatsApp.</p><button class="btn primary block" data-act="closesheet">Done</button>`);
+  S.kidScan = null; loadPool(S.pool.pool.id);
+}
 // monthly savings card
 async function savingsCard() {
   const s = await api('GET', '/savings');

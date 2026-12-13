@@ -29,6 +29,15 @@ There is no licence or RC check, so there is no per-driver verification cost and
 4. **Reputation:** star ratings, trip count, and late cancellations (under 2 hours) shown on the profile.
 5. **Behaviour caps that keep it carpooling, not cab work:** at most **2 rides a day** and **10 a week** per driver, and fares capped at a share of running cost.
 
+## School Run
+
+Parents in the same apartment society take turns driving their children to the same school — no money changes hands.
+
+- **Trust from the society**, not KYC: only members of the society circle (joined with its invite code) can see or join its school runs and the children's first names.
+- **Fair turns**: the driver earns one credit for every other family's child carried; each family uses one for every child someone else drives. Balances always add up to zero. The roster picks volunteers first, then the family with the fewest turns, and adds a second car when children outnumber seats.
+- **Gate-to-gate handover**: the driver checks each child in (scanning the child's QR card, or a tap) and out at the drop. The parent gets a WhatsApp message at both points, a live location link while the run is on, and a late alert if a child is in the car but not dropped 75 minutes after the start.
+- **Changes in one tap**: "I can't drive" (the next parent is asked and told), "I'll drive" (volunteer) and "My child is off" for any coming day. Tomorrow's driver is fixed at 6 pm and reminded.
+
 ## Deploy a live demo
 
 Railway (or any Docker host): deploy this repo with the Dockerfile and set `NODE_ENV=production`, `DEMO_MODE=true`, `JWT_SECRET=<long random string>`, `TZ=Asia/Kolkata`. Mount a volume at `/data` to keep sign-ups and bookings across restarts. In demo mode anyone can sign in (the code is shown on screen), the sample drivers' rides are topped up every minute, and nothing is charged.

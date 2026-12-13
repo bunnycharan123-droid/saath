@@ -78,7 +78,28 @@
     const circle = (name, kind, extra, members) => { const c = { id: id('cir'), name, kind, owner_id: users[members[0]].u.id, created_at: t - 60 * 864e5, ...extra }; store.insert('circles', c); for (const i of members) store.insert('members', { id: id('mem'), circle_id: c.id, user_id: users[i].u.id, status: 'active', joined_at: t - 50 * 864e5 }); return c; };
     const acme = circle('Acme Technologies', 'office', { domain: 'acme.in' }, [1, 3]);
     const women = circle('Women commuters · IT corridor', 'women', {}, [0, 2, 4, 7]);
-    circle('Green Meadows Society', 'society', { code: '482193' }, [5, 6]);
+    const meadows = circle('Green Meadows Society', 'society', { code: '482193' }, [5, 6, 3, 4]);
+    // School Run: four Green Meadows families take turns to Little Oaks School (fictional names).
+    {
+      const pad = n => String(n).padStart(2, '0'), ymd = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+      const pool = { id: id('pool'), circle_id: meadows.id, school: 'Little Oaks School', area: 'KDP', home: 'MYP', direction: 'to_school', time: '07:45', days: [1, 2, 3, 4, 5], seats: 4, created_by: users[5].u.id, active: 1, created_at: t - 40 * 864e5 };
+      store.insert('pools', pool);
+      let n = 0; const kid = (name, grade) => ({ id: id('kid'), name, grade, code: 'SRK-' + String(10000000 + (++n) * 7919).slice(-8) });
+      const fam = [[5, [kid('Aarav', 'Class 4')]], [6, [kid('Diya', 'Class 2'), kid('Kabir', 'Class 5')]], [3, [kid('Ishaan', 'Class 3')]], [4, [kid('Anaya', 'Class 4')]]];
+      fam.forEach(([i, kids], k) => store.insert('poolmembers', { id: id('pm'), pool_id: pool.id, user_id: users[i].u.id, kids, can_drive: 1, seats: 4, status: 'active', kids_off: [], cant_drive: [], volunteer: [], joined_at: pool.created_at + k * 6e4 }));
+      const all = fam.flatMap(([i, kids]) => kids.map(x => ({ kid_id: x.id, parent_id: users[i].u.id, name: x.name, grade: x.grade })));
+      const rota = [5, 6, 3, 4, 6, 5, 4, 3, 6];
+      let day = t - 15 * 864e5, k = 0;
+      while (day < t - 864e5 && k < rota.length) {
+        const dow = new Date(day).getDay();
+        if (dow >= 1 && dow <= 5) {
+          const d = new Date(day), at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 7, 45).getTime(), drv = users[rota[k++]].u.id;
+          const events = all.flatMap((x, j) => [{ kid_id: x.kid_id, stage: 'boarded', at: at + j * 6e4, how: j % 2 ? 'tap' : 'scan' }, { kid_id: x.kid_id, stage: 'dropped', at: at + 22 * 6e4, how: 'tap' }]);
+          store.insert('runs', { id: id('run'), pool_id: pool.id, date: ymd(day), at, driver_id: drv, kids: all, events, status: 'done', reminded_at: at - 13 * 36e5, started_at: at - 4 * 6e4, done_at: at + 23 * 6e4, created_at: at - 14 * 36e5 });
+        }
+        day += 864e5;
+      }
+    }
     for (const r of store.find('rides', { driver_id: users[2].u.id })) store.update('rides', r.id, { circle_id: women.id });
     for (const r of store.find('rides', { driver_id: users[1].u.id })) store.update('rides', r.id, { circle_id: acme.id });
     // Past shared trips within circles (last few weeks): drives the green leaderboard and reliability badges.

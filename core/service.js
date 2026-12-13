@@ -7,9 +7,9 @@
  * payments: createOrder, verifySignature, refund, payout  (all async)
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine'), require('./extras'));
-  else root.SaathService = factory(root.SaathEngine, root.SaathExtras);
-})(typeof self !== 'undefined' ? self : this, function (E, Extras) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine'), require('./extras'), require('./schoolrun'));
+  else root.SaathService = factory(root.SaathEngine, root.SaathExtras, root.SaathSchoolRun);
+})(typeof self !== 'undefined' ? self : this, function (E, Extras, SchoolRun) {
   'use strict';
 
   class AppError extends Error {
@@ -754,8 +754,9 @@
     const X = Extras.createExtras({ S, api, now, id, user, rideOr404, bookingOr404, rideCard, bookingView, publicUser, send, meet, contactsOf, shareUrl, must, fail, metro, transit, rail, token, randomDigits, exposeOtp, adminToken, hotspots,
       providers: { weather, trains, flights, calls } });
     H = X.hooks;
-    async function tick() { expireHolds(); await X.hooks.tick(); return { ok: true }; }
-    return Object.assign(api, X.api, {
+    const SR = SchoolRun.createSchoolRun({ S, now, id, user, must, fail, send, randomDigits, exposeOtp });
+    async function tick() { expireHolds(); await X.hooks.tick(); await SR.tick(); return { ok: true }; }
+    return Object.assign(api, X.api, SR.api, {
       tick, requestOtp, verifyOtp, me, updateProfile, addVehicle, suggestPrice, createRide, search, getRide,
       createBooking, confirmPayment, handleWebhook, cancelBooking, cancelRide, myTrips, myDrives,
       startRide, boardRider, completeRide, rate, wallet, withdraw, market, expireHolds,
